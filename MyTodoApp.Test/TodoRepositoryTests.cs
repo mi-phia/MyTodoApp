@@ -880,6 +880,134 @@ namespace MyTodoApp.Test
             Assert.Equal(db.DatabasePath, path);
         }
 
+// タグ関連
+        // タグの追加
+        [Fact]
+        public void InsertTag_ShouldSaveTag()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // タグを登録
+            int id = repository.InsertTag("勉強");
+
+            // 登録したタグを取得
+            var tag = Assert.Single(repository.GetAllTags());
+
+            // 結果を確認
+            Assert.Equal(id, tag.Id);
+            Assert.Equal("勉強", tag.Name);
+        }
+
+        // 同じタグが重複して登録されないことを確認
+        [Fact]
+        public void InsertTag_ShouldReturnSameId_WhenTagAlreadyExists()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            int firstId = repository.InsertTag("勉強");
+            int secondId = repository.InsertTag(" 勉強 ");
+
+            Assert.Equal(firstId, secondId);
+            Assert.Single(repository.GetAllTags());
+        }
+
+        // タスクとタグの紐づけを確認
+        [Fact]
+        public void SetTodoTags_ShouldSaveRelationships()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // タスクを登録
+            int todoId = repository.InsertTodo("C#の勉強");
+
+            // タグを登録
+            int studyId = repository.InsertTag("勉強");
+            int workId = repository.InsertTag("仕事");
+
+            // タスクにタグを設定
+            repository.SetTodoTags(
+                todoId,
+                new[] { studyId, workId, studyId });
+
+            // タグを取得
+            var tags = repository.GetTagsForTodo(todoId);
+
+            // 結果を確認
+            Assert.Equal(
+                new[] { studyId, workId },
+                tags.Select(tag => tag.Id));
+        }
+
+        // タスクとタグを一緒に取得できることを確認
+        [Fact]
+        public void GetAllTodos_ShouldLoadAssignedTags()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // タスクを登録
+            int todoId = repository.InsertTodo("C#の勉強");
+
+            // タグを登録
+            int studyId = repository.InsertTag("勉強");
+            int programmingId = repository.InsertTag("プログラミング");
+
+            // タスクにタグを設定
+            repository.SetTodoTags(
+                todoId,
+                new[] { studyId, programmingId });
+
+            // タスクを取得
+            TodoItem todo = Assert.Single(
+                repository.GetAllTodos());
+
+            // タグ情報を確認
+            Assert.Equal(
+                new[] { studyId, programmingId },
+                todo.Tags.Select(tag => tag.Id));
+        }
+
+        // タグを削除してもタスク本体は残ることを確認
+        [Fact]
+        public void DeleteTag_ShouldKeepTodoAndRemoveRelationship()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // タスクを登録
+            int todoId = repository.InsertTodo("C#の勉強");
+
+            // タグを登録
+            int tagId = repository.InsertTag("勉強");
+
+            // タスクにタグを設定
+            repository.SetTodoTags(
+                todoId,
+                new[] { tagId });
+
+            // タグを削除
+            bool result = repository.DeleteTag(tagId);
+
+            // タスクを再取得
+            TodoItem todo = Assert.Single(
+                repository.GetAllTodos());
+
+            // 削除結果を確認
+            Assert.True(result);
+
+            // タスクは残っている
+            Assert.Equal(todoId, todo.Id);
+
+            // タグの紐づけは削除されている
+            Assert.Empty(todo.Tags);
+
+            // タグ自体も削除されている
+            Assert.Empty(repository.GetAllTags());
+        }
+
         // 接続準備
         private sealed class TestDatabase : IDisposable
         {

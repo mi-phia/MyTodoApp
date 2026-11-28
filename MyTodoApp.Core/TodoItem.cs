@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel;
+using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 
 namespace MyTodoApp
@@ -12,6 +13,9 @@ namespace MyTodoApp
         private bool _isCompleted;
         private DateTime? _dueDate;
         private TodoPriority _priority = TodoPriority.Medium;
+
+        // タスクに付いているタグ
+        public ObservableCollection<Tag> Tags { get; } = new();
 
         // プロパティ変更通知イベント
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -106,5 +110,15 @@ namespace MyTodoApp
         Low = 1,
         Medium = 2,
         High = 3
+    }
+
+    // タグ用クラス
+    public class Tag
+    {
+        // タグID
+        public int Id { get; set; }
+
+        // タグ名
+        public string Name { get; set; } = "";
     }
 }

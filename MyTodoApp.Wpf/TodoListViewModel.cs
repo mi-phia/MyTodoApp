@@ -16,6 +16,14 @@ namespace MyTodoApp.Wpf
         // 検索用の一覧
         public ListCollectionView TodosView { get; }
 
+        // 選択できるタグ
+        public ObservableCollection<Tag> AvailableTags { get; }
+            = new();
+
+        // 絞り込み用のタグ
+        public ObservableCollection<Tag> TagFilters { get; }
+            = new();
+
         // 検索・絞り込み後のタスク件数
         public int FilteredCount =>
             TodosView.Cast<TodoItem>().Count();
@@ -82,8 +90,32 @@ namespace MyTodoApp.Wpf
             }
         }
 
+        // 選択中のタグID
+        private int _selectedTagId = 0;
+
+        public int SelectedTagId
+        {
+            get => _selectedTagId;
+
+            set
+            {
+                if (_selectedTagId == value) return;
+
+                _selectedTagId = value;
+
+                OnPropertyChanged();
+
+                // 絞り込み結果を更新
+                TodosView.Refresh();
+
+                OnPropertyChanged(nameof(FilteredCount));
+            }
+        }
+
         // コンストラクター
-        public TodoListViewModel(TodoManager manager)
+        public TodoListViewModel(
+            TodoManager manager,
+            TodoRepository repository)
         {
             // 表示用のタスク一覧を取得
             Todos = manager.Todos;
@@ -93,17 +125,19 @@ namespace MyTodoApp.Wpf
                 CollectionViewSource.GetDefaultView(Todos);
 
             // 検索メソッドを設定
-                // ()がないメソッドは必要回数呼び出しが可能
             TodosView.Filter = FilterTodos;
 
-            // 検索件数の変更の監視を追加
+            // タグ一覧を取得
+            LoadTags(repository);
+
+            // 検索件数の変更を監視
             Todos.CollectionChanged += (sender, e) =>
             {
                 OnPropertyChanged(nameof(FilteredCount));
             };
         }
 
-// 以下、処理メソッド
+        // 以下、処理メソッド
         // 検索処理
         private bool FilterTodos(object item)
         {
@@ -129,18 +163,30 @@ namespace MyTodoApp.Wpf
 
             // 完了状態による絞り込み
                 // 1:未完了 l 2:完了 l 3:期限切れ
-            return FilterMode switch
+            bool matchesStatus = FilterMode switch
             {
                 0 => true,
+
                 1 => !todo.IsCompleted,
+
                 2 => todo.IsCompleted,
-                
+
                 3 => !todo.IsCompleted
                     && todo.DueDate.HasValue
                     && todo.DueDate.Value.Date < DateTime.Today,
 
                 _ => true
-            };            
+            };
+
+            // 状態の条件に一致しなければ非表示
+            if (!matchesStatus)
+            {
+                return false;
+            }
+
+            // タグによる絞り込み
+            return SelectedTagId == 0 ||
+                todo.Tags.Any(tag => tag.Id == SelectedTagId);
         }
 
         // 並び替え処理
@@ -224,6 +270,30 @@ namespace MyTodoApp.Wpf
                 return result != 0
                     ? result
                     : a.Id.CompareTo(b.Id);
+            }
+        }
+
+        // タグ一覧を読み込む
+        public void LoadTags(TodoRepository repository)
+        {
+            // 既存の一覧をクリア
+            AvailableTags.Clear();
+            TagFilters.Clear();
+
+            // 絞り込み用の「すべて」を追加
+            TagFilters.Add(new Tag
+            {
+                Id = 0,
+                Name = "すべて"
+            });
+
+            // DBからタグを取得
+            List<Tag> tags = repository.GetAllTags();
+
+            foreach (Tag tag in tags)
+            {
+                AvailableTags.Add(tag);
+                TagFilters.Add(tag);
             }
         }
 

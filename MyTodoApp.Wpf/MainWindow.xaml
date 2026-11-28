@@ -751,6 +751,22 @@
 
                                 </ComboBox>
 
+                                <!-- タグによる絞り込み -->
+                                <TextBlock
+                                    Text="タグ"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,5"/>
+
+                                <ComboBox
+                                    Width="200"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource InputComboBoxStyle}"
+                                    ItemsSource="{Binding TagFilters}"
+                                    DisplayMemberPath="Name"
+                                    SelectedValuePath="Id"
+                                    SelectedValue="{Binding SelectedTagId, Mode=TwoWay}"
+                                    Margin="0,0,0,15"/>
+
                                 <!-- 並び替え -->
                                 <TextBlock
                                     Text="並び替え"
@@ -769,6 +785,73 @@
                                     <ComboBoxItem Content="優先度が高い順"/>
 
                                 </ComboBox>
+
+                            </StackPanel>
+
+                        </Expander>
+
+                        <!-- タグ管理 -->
+                        <Expander
+                            IsExpanded="False"
+                            Margin="0,0,0,15"
+                            Foreground="#52627F">
+
+                            <Expander.Header>
+
+                                <TextBlock
+                                    Text="タグ管理"
+                                    FontSize="15"
+                                    FontWeight="Bold"/>
+
+                            </Expander.Header>
+
+                            <StackPanel Margin="8,12,0,0">
+
+                                <!-- 説明 -->
+                                <TextBlock
+                                    Text="登録済みのタグ"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,8"/>
+
+                                <!-- タグ一覧 -->
+                                <ListBox
+                                    ItemsSource="{Binding AvailableTags}"
+                                    MaxHeight="200"
+                                    BorderThickness="0"
+                                    Background="Transparent"
+                                    HorizontalContentAlignment="Stretch">
+
+                                    <ListBox.ItemTemplate>
+
+                                        <DataTemplate>
+
+                                            <Grid Margin="0,3">
+
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- タグ名 -->
+                                                <TextBlock
+                                                    Text="{Binding Name}"
+                                                    VerticalAlignment="Center"/>
+
+                                                <!-- 削除ボタン -->
+                                                <Button
+                                                    Grid.Column="1"
+                                                    Content="削除"
+                                                    Padding="8,2"
+                                                    Style="{StaticResource DangerButtonStyle}"
+                                                    Click="DeleteTagButton_Click"/>
+
+                                            </Grid>
+
+                                        </DataTemplate>
+
+                                    </ListBox.ItemTemplate>
+
+                                </ListBox>
 
                             </StackPanel>
 
@@ -1028,7 +1111,58 @@
 
             </Grid>
 
-<!-- 追加・入力リセットボタン -->
+<!-- タグ選択 -->
+                <StackPanel Margin="0,10,0,0">
+
+                    <TextBlock
+                        Text="タグ"
+                        FontWeight="Bold"
+                        Margin="0,0,0,5"/>
+
+                    <Grid>
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- タグ一覧 -->
+                        <ListBox
+                            x:Name="TagSelectionListBox"
+                            Grid.Column="0"
+                            ItemsSource="{Binding AvailableTags}"
+                            DisplayMemberPath="Name"
+                            SelectionMode="Multiple"
+                            Height="65"
+                            Width="210"
+                            HorizontalAlignment="Left"/>
+
+                        <!-- 新しいタグの追加 -->
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+
+                            <TextBox
+                                x:Name="NewTagTextBox"
+                                Width="130"
+                                MaxLength="30"
+                                Style="{StaticResource InputTextBoxStyle}"/>
+
+                            <Button
+                                Content="タグ追加"
+                                Width="100"
+                                Margin="0,5,0,0"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Click="AddTagButton_Click"/>
+
+                        </StackPanel>
+
+                    </Grid>
+
+                </StackPanel>
+
+            <!-- 追加・入力リセットボタン -->
             <StackPanel
                 Orientation="Horizontal"
                 Margin="0,10,0,0">
@@ -1168,15 +1302,19 @@
                                         <ColumnDefinition Width="70"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- タスク名 -->
-                                    <CheckBox
-                                        Grid.Column="0"
-                                        IsChecked="{Binding IsCompleted, Mode=TwoWay}"
-                                        Checked="TaskCheckBox_Changed"
-                                        Unchecked="TaskCheckBox_Changed"
-                                        VerticalAlignment="Center">
+                                            <!-- タスク名とタグ -->
+                                            <StackPanel
+                                                Grid.Column="0"
+                                                VerticalAlignment="Center">
 
-                                        <TextBlock Text="{Binding Title}">
+                                                <!-- タスク名 -->
+                                                <CheckBox
+                                                    IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                                    Checked="TaskCheckBox_Changed"
+                                                    Unchecked="TaskCheckBox_Changed"
+                                                    VerticalAlignment="Center">
+                                                    
+                                                    <TextBlock Text="{Binding Title}">
 
                                             <!-- 完了状態による文字の変更 -->
                                             <TextBlock.Style>
@@ -1208,12 +1346,46 @@
                                                 </Style>
  
                                             </TextBlock.Style>
-                              
-                                        </TextBlock>
-                                   
-                                    </CheckBox>
 
-                                    <!-- 期限 -->
+                                                    </TextBlock>
+
+                                                </CheckBox>
+
+                                                <!-- タグ一覧 -->
+                                                <ItemsControl
+                                                    ItemsSource="{Binding Tags}"
+                                                    Margin="24,3,0,0">
+
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+
+                                                            <Border
+                                                                Background="#DBEAFE"
+                                                                CornerRadius="8"
+                                                                Padding="6,1"
+                                                                Margin="0,0,5,2">
+
+                                                                <TextBlock
+                                                                    Text="{Binding Name}"
+                                                                    FontSize="10"
+                                                                    Foreground="#1D4ED8"/>
+
+                                                            </Border>
+
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+
+                                                </ItemsControl>
+
+                                            </StackPanel>
+                                        
+                                            <!-- 期限 -->
                                     <TextBlock
                                         Grid.Column="1"
                                         Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, TargetNullValue=未設定}"

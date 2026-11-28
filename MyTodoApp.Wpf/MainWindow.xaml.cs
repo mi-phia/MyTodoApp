@@ -53,7 +53,9 @@ namespace MyTodoApp.Wpf
             _manager.LoadTodosFromDatabase(_repository);
 
             // ViewModelを作成
-            _viewModel = new TodoListViewModel(_manager);
+            _viewModel = new TodoListViewModel(
+                _manager,
+                _repository);
 
             // DataContextにViewModelを設定
             DataContext = _viewModel;
@@ -116,6 +118,17 @@ namespace MyTodoApp.Wpf
                 _ => TodoPriority.Medium
             };
 
+            // 選択されているタグのIDを取得
+            List<int> selectedTagIds = new();
+
+            foreach (object item in TagSelectionListBox.SelectedItems)
+            {
+                if (item is Tag tag)
+                {
+                    selectedTagIds.Add(tag.Id);
+                }
+            }
+
             // 編集か追加かで処理を分ける
             if (_editingTodo != null)
             {
@@ -125,7 +138,8 @@ namespace MyTodoApp.Wpf
                     taskTitle,
                     dueDate,
                     priority,
-                    _repository);
+                    _repository,
+                    selectedTagIds);
 
                 if (!updated)
                 {
@@ -143,7 +157,8 @@ namespace MyTodoApp.Wpf
                     taskTitle,
                     _repository,
                     dueDate,
-                    priority);
+                    priority,
+                    selectedTagIds);
             }
 
             // 入力フォームをリセット
@@ -230,6 +245,22 @@ namespace MyTodoApp.Wpf
                 TodoPriority.High => 2,
                 _ => 1
             };
+
+            // タグの選択状態をリセット
+            TagSelectionListBox.SelectedItems.Clear();
+
+            // タスクに付いているタグを選択状態にする
+            foreach (Tag taskTag in todo.Tags)
+            {
+                foreach (Tag availableTag in _viewModel.AvailableTags)
+                {
+                    if (availableTag.Id == taskTag.Id)
+                    {
+                        TagSelectionListBox.SelectedItems.Add(
+                            availableTag);
+                    }
+                }
+            }
 
             // 入力欄にフォーカスを戻す
             TaskInputTextBox.Focus();
@@ -342,6 +373,127 @@ namespace MyTodoApp.Wpf
 
             // タスク名の入力欄にフォーカスを戻す
             TaskInputTextBox.Focus();
+
+            // タグの選択を解除
+            TagSelectionListBox.SelectedItems.Clear();
+
+            // 新しいタグの入力欄をクリア
+            NewTagTextBox.Clear();
+        }
+
+        // タグ追加ボタン
+        private void AddTagButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            string tagName = NewTagTextBox.Text.Trim();
+
+            // 空欄チェック
+            if (string.IsNullOrWhiteSpace(tagName))
+            {
+                MessageBox.Show("タグ名を入力してください。");
+                return;
+            }
+
+            try
+            {
+                // DBにタグを追加
+                int tagId = _repository.InsertTag(tagName);
+
+                // タグ一覧を再読み込み
+                _viewModel.LoadTags(_repository);
+
+                // 選択状態をリセット
+                TagSelectionListBox.SelectedItems.Clear();
+
+                // 追加したタグを選択状態にする
+                foreach (Tag tag in _viewModel.AvailableTags)
+                {
+                    if (tag.Id == tagId)
+                    {
+                        TagSelectionListBox.SelectedItems.Add(tag);
+                        break;
+                    }
+                }
+
+                NewTagTextBox.Clear();
+
+                TaskStatusTextBlock.Text =
+                    $"タグ「{tagName}」を追加しました。";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"タグの追加に失敗しました。\n{ex.Message}",
+                    "タグ追加エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        // タグ削除ボタン
+        private void DeleteTagButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンを取得
+            if (sender is not Button button ||
+                button.DataContext is not Tag tag)
+            {
+                return;
+            }
+
+            // 削除確認
+            MessageBoxResult result = MessageBox.Show(
+                $"タグ「{tag.Name}」を削除しますか？\n\n" +
+                "このタグとタスクの紐づけが削除されます。\n" +
+                "タスク本体は削除されません。",
+                "タグ削除の確認",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            // キャンセルされた場合
+            if (result != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                // DBからタグを削除
+                bool deleted = _repository.DeleteTag(tag.Id);
+
+                if (!deleted)
+                {
+                    MessageBox.Show("タグを削除できませんでした。");
+                    return;
+                }
+
+                // タスク一覧を再読み込み
+                _manager.LoadTodosFromDatabase(_repository);
+
+                // タグ一覧を再読み込み
+                _viewModel.LoadTags(_repository);
+
+                // タグの絞り込みを解除
+                _viewModel.SelectedTagId = 0;
+
+                // タスク一覧の表示を更新
+                _viewModel.TodosView.Refresh();
+
+                // 操作結果を表示
+                TaskStatusTextBlock.Text =
+                    $"タグ「{tag.Name}」を削除しました。";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"タグの削除に失敗しました。\n\n{ex.Message}",
+                    "削除エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
 // バックアップ関連
@@ -442,6 +594,9 @@ namespace MyTodoApp.Wpf
             {
                 // データベースを復元
                 _repository.RestoreDatabase(dialog.FileName);
+
+                // テーブルが不足している場合は作成
+                _repository.InitializeDatabase();
 
                 // タスク一覧を再読み込み
                 _manager.LoadTodosFromDatabase(_repository);

@@ -15,24 +15,39 @@ namespace MyTodoApp
             string trimmedTitle,
             TodoRepository repository,
             DateTime? dueDate = null,
-            TodoPriority priority = TodoPriority.Medium
-            )
+            TodoPriority priority = TodoPriority.Medium,
+            IEnumerable<int>? tagIds = null)
         {
-            // SQLへの追加(IDが返ってくる)
+            // DBにタスクを追加
             int id = repository.InsertTodo(
                 trimmedTitle,
                 dueDate,
                 priority);
 
-            // Listへの追加
-            _todos.Add(new TodoItem
+            // タグが指定されている場合は紐づける
+            if (tagIds != null)
+            {
+                repository.SetTodoTags(id, tagIds);
+            }
+
+            // タスクのオブジェクトを作成
+            TodoItem todo = new TodoItem
             {
                 Id = id,
                 Title = trimmedTitle,
                 IsCompleted = false,
                 DueDate = dueDate,
                 Priority = priority
-            });
+            };
+
+            // タグ情報を取得
+            foreach (Tag tag in repository.GetTagsForTodo(id))
+            {
+                todo.Tags.Add(tag);
+            }
+
+            // 一覧に追加
+            _todos.Add(todo);
         }
 
         // 表示(絞り込み、並び替え)
@@ -203,14 +218,16 @@ namespace MyTodoApp
             return true;
         }
 
-        // 編集
+        // タスクの編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
             DateTime? dueDate,
             TodoPriority priority,
-            TodoRepository repository)
+            TodoRepository repository,
+            IEnumerable<int>? tagIds = null)
         {
+            // タスク本体を更新
             if (!repository.UpdateTodoDetails(
                 id,
                 newTitle,
@@ -220,12 +237,19 @@ namespace MyTodoApp
                 return false;
             }
 
+            // タグが指定されている場合は更新
+            if (tagIds != null)
+            {
+                repository.SetTodoTags(id, tagIds);
+            }
+
+            // DBから一覧を再読み込み
             LoadTodosFromDatabase(repository);
 
             return true;
         }
 
-/// 表記方法まとめ(完了、期日、優先度)
+        /// 表記方法まとめ(完了、期日、優先度)
         // 完了
         public string GetIsCompletedText(TodoItem todo)
         {

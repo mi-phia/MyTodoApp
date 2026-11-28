@@ -33,7 +33,8 @@ namespace MyTodoApp
 
             var builder = new SqliteConnectionStringBuilder
             {
-                DataSource = _databasePath
+                DataSource = _databasePath,
+                ForeignKeys = true
             };
 
             _connectionString = builder.ToString();
@@ -61,6 +62,10 @@ namespace MyTodoApp
                 // テーブル・インデックスの作成
                 CreateTodoTable(connection, transaction);
                 CreateTodoIndex(connection, transaction);
+
+                // タグ用テーブルの作成
+                CreateTagTables(connection, transaction);
+
                 transaction.Commit();
             }
             catch 
@@ -108,7 +113,47 @@ namespace MyTodoApp
             command.ExecuteNonQuery();
         }
 
-/// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
+        // タグ用テーブルの作成
+        private void CreateTagTables(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            using var command = connection.CreateCommand();
+
+            command.Transaction = transaction;
+
+            command.CommandText = @"
+                CREATE TABLE IF NOT EXISTS Tags
+                (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE
+                );
+
+                CREATE TABLE IF NOT EXISTS TodoTags
+                (
+                    TodoId INTEGER NOT NULL,
+                    TagId INTEGER NOT NULL,
+
+                    PRIMARY KEY (TodoId, TagId),
+
+                    FOREIGN KEY (TodoId)
+                        REFERENCES Todos(Id)
+                        ON DELETE CASCADE,
+
+                    FOREIGN KEY (TagId)
+                        REFERENCES Tags(Id)
+                        ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    IX_TodoTags_TagId
+                ON TodoTags(TagId);
+            ";
+
+            command.ExecuteNonQuery();
+        }
+
+        /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
         // 追加
         public int InsertTodo(
             string title,
@@ -159,34 +204,45 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, Priority
-                FROM Todos
-                ORDER BY Id ASC;
-            ";
+        SELECT Id, Title, IsCompleted, DueDate, Priority
+        FROM Todos
+        ORDER BY Id ASC;
+    ";
 
-            // 1つずつ読み込んでリストに追加
-            using var reader = command.ExecuteReader();
-
-            while (reader.Read())
+            // タスクを取得
+            using (var reader = command.ExecuteReader())
             {
-                TodoItem todo = new TodoItem
+                while (reader.Read())
                 {
-                    Id = reader.GetInt32(0),
-                    Title = reader.GetString(1),
-                    IsCompleted = reader.GetBoolean(2),
+                    TodoItem todo = new TodoItem
+                    {
+                        Id = reader.GetInt32(0),
+                        Title = reader.GetString(1),
+                        IsCompleted = reader.GetBoolean(2),
 
-                    DueDate = reader.IsDBNull(3)
-                    ? null
-                    : DateTime.ParseExact(
-                        reader.GetString(3),
-                        "yyyy-MM-dd",
-                        CultureInfo.InvariantCulture),
+                        DueDate = reader.IsDBNull(3)
+                            ? null
+                            : DateTime.ParseExact(
+                                reader.GetString(3),
+                                "yyyy-MM-dd",
+                                CultureInfo.InvariantCulture),
 
-
-                    Priority =(TodoPriority)reader.GetInt32(4) 
+                        Priority = (TodoPriority)reader.GetInt32(4)
                     };
 
-                todos.Add(todo);
+                    todos.Add(todo);
+                }
+            }
+
+            // 各タスクに付いているタグを取得
+            foreach (TodoItem todo in todos)
+            {
+                List<Tag> tags = GetTagsForTodo(todo.Id);
+
+                foreach (Tag tag in tags)
+                {
+                    todo.Tags.Add(tag);
+                }
             }
 
             return todos;
@@ -465,6 +521,191 @@ namespace MyTodoApp
             long result = (long)command.ExecuteScalar()!;
 
             return result == 1;
+        }
+
+/// タグ用操作
+        // タグの追加
+        public int InsertTag(string name)
+        {
+            // 空欄チェック
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException(
+                    "タグ名を入力してください。",
+                    nameof(name));
+            }
+
+            // 前後の空白を削除
+            name = name.Trim();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                INSERT INTO Tags(Name)
+                VALUES ($name)
+                ON CONFLICT(Name) DO NOTHING;
+
+                SELECT Id
+                FROM Tags
+                WHERE Name = $name COLLATE NOCASE;
+            ";
+
+            command.Parameters.AddWithValue("$name", name);
+
+            return Convert.ToInt32(command.ExecuteScalar());
+        }
+
+        // すべてのタグを取得
+        public List<Tag> GetAllTags()
+        {
+            List<Tag> tags = new();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                SELECT Id, Name
+                FROM Tags
+                ORDER BY Name COLLATE NOCASE;
+            ";
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                Tag tag = new Tag
+                {
+                    Id = reader.GetInt32(0),
+                    Name = reader.GetString(1)
+                };
+
+                tags.Add(tag);
+            }
+
+            return tags;
+        }
+
+        // 指定したタスクのタグを取得
+        public List<Tag> GetTagsForTodo(int todoId)
+        {
+            List<Tag> tags = new();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                SELECT Tags.Id, Tags.Name
+                FROM Tags
+                INNER JOIN TodoTags
+                ON Tags.Id = TodoTags.TagId
+                WHERE TodoTags.TodoId = $todoId
+                ORDER BY Tags.Id;
+            ";
+
+            command.Parameters.AddWithValue("$todoId", todoId);
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                Tag tag = new Tag
+                {
+                    Id = reader.GetInt32(0),
+                    Name = reader.GetString(1)
+                };
+
+                tags.Add(tag);
+            }
+
+            return tags;
+        }
+
+        // タグの削除
+        public bool DeleteTag(int id)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                DELETE FROM Tags
+                WHERE Id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() == 1;
+        }
+
+        // タスクに付けるタグを更新
+        public void SetTodoTags(
+            int todoId,
+            IEnumerable<int> tagIds)
+        {
+            ArgumentNullException.ThrowIfNull(tagIds);
+
+            // 重複するIDを除去
+            var uniqueTagIds = tagIds.Distinct().ToList();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // 既存の紐づけを削除
+                using (var deleteCommand = connection.CreateCommand())
+                {
+                    deleteCommand.Transaction = transaction;
+
+                    deleteCommand.CommandText = @"
+                        DELETE FROM TodoTags
+                        WHERE TodoId = $todoId;
+                    ";
+
+                    deleteCommand.Parameters.AddWithValue(
+                        "$todoId", todoId);
+
+                    deleteCommand.ExecuteNonQuery();
+                }
+
+                // 新しいタグを登録
+                foreach (int tagId in uniqueTagIds)
+                {
+                    using var insertCommand = connection.CreateCommand();
+
+                    insertCommand.Transaction = transaction;
+
+                    insertCommand.CommandText = @"
+                        INSERT INTO TodoTags(TodoId, TagId)
+                        VALUES ($todoId, $tagId);
+                    ";
+
+                    insertCommand.Parameters.AddWithValue(
+                        "$todoId", todoId);
+
+                    insertCommand.Parameters.AddWithValue(
+                        "$tagId", tagId);
+
+                    insertCommand.ExecuteNonQuery();
+                }
+
+                transaction.Commit();
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
     }
 }
