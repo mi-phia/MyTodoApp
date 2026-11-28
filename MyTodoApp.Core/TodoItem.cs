@@ -111,14 +111,4 @@ namespace MyTodoApp
         Medium = 2,
         High = 3
     }
-
-    // タグ用クラス
-    public class Tag
-    {
-        // タグID
-        public int Id { get; set; }
-
-        // タグ名
-        public string Name { get; set; } = "";
-    }
 }

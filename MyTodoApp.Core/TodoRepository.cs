@@ -66,6 +66,9 @@ namespace MyTodoApp
                 // タグ用テーブルの作成
                 CreateTagTables(connection, transaction);
 
+                // タグの色列を確認・追加
+                EnsureTagColorColumn(connection, transaction);
+
                 transaction.Commit();
             }
             catch 
@@ -126,7 +129,8 @@ namespace MyTodoApp
                 CREATE TABLE IF NOT EXISTS Tags
                 (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE
+                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    Color TEXT NOT NULL DEFAULT '#DBEAFE'
                 );
 
                 CREATE TABLE IF NOT EXISTS TodoTags
@@ -151,6 +155,51 @@ namespace MyTodoApp
             ";
 
             command.ExecuteNonQuery();
+        }
+
+        // TagsテーブルにColor列があるか確認
+        private void EnsureTagColorColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasColorColumn = false;
+
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Tags);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    // 2番目の列がカラム名
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "Color")
+                    {
+                        hasColorColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // Color列がなければ追加
+            if (!hasColorColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    ALTER TABLE Tags
+                    ADD COLUMN Color TEXT NOT NULL
+                    DEFAULT '#DBEAFE';
+                ";
+
+                command.ExecuteNonQuery();
+            }
         }
 
         /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
@@ -569,7 +618,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Name
+                SELECT Id, Name, Color
                 FROM Tags
                 ORDER BY Name COLLATE NOCASE;
             ";
@@ -581,7 +630,8 @@ namespace MyTodoApp
                 Tag tag = new Tag
                 {
                     Id = reader.GetInt32(0),
-                    Name = reader.GetString(1)
+                    Name = reader.GetString(1),
+                    Color = reader.GetString(2)
                 };
 
                 tags.Add(tag);
@@ -601,7 +651,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Tags.Id, Tags.Name
+                SELECT Tags.Id, Tags.Name, Tags.Color
                 FROM Tags
                 INNER JOIN TodoTags
                 ON Tags.Id = TodoTags.TagId
@@ -618,7 +668,8 @@ namespace MyTodoApp
                 Tag tag = new Tag
                 {
                     Id = reader.GetInt32(0),
-                    Name = reader.GetString(1)
+                    Name = reader.GetString(1),
+                    Color = reader.GetString(2)
                 };
 
                 tags.Add(tag);
@@ -706,6 +757,91 @@ namespace MyTodoApp
                 transaction.Rollback();
                 throw;
             }
+        }
+
+        // タグの色を更新
+        public bool UpdateTagColor(int id, string color)
+        {
+            // 色の形式を確認
+            if (string.IsNullOrWhiteSpace(color) ||
+                color.Length != 7 ||
+                color[0] != '#' ||
+                !color.Skip(1).All(Uri.IsHexDigit))
+            {
+                throw new ArgumentException(
+                    "色は #RRGGBB 形式で指定してください。",
+                    nameof(color));
+            }
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                UPDATE Tags
+                SET Color = $color
+                WHERE Id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$color", color);
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() == 1;
+        }
+
+        // タグ名を更新
+        public bool UpdateTagName(int id, string name)
+        {
+            // 空欄チェック
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException(
+                    "タグ名を入力してください。",
+                    nameof(name));
+            }
+
+            // 前後の空白を削除
+            name = name.Trim();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 同じ名前のタグが存在しないか確認
+            using (var checkCommand = connection.CreateCommand())
+            {
+                checkCommand.CommandText = @"
+                    SELECT COUNT(*)
+                    FROM Tags
+                    WHERE Name = $name COLLATE NOCASE
+                        AND Id != $id;
+                ";
+
+                checkCommand.Parameters.AddWithValue("$name", name);
+                checkCommand.Parameters.AddWithValue("$id", id);
+
+                long count = (long)checkCommand.ExecuteScalar()!;
+
+                if (count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "同じ名前のタグが既に存在します。");
+                }
+            }
+
+            // タグ名を更新
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                UPDATE Tags
+                SET Name = $name
+                WHERE Id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() == 1;
         }
     }
 }

@@ -1008,6 +1008,212 @@ namespace MyTodoApp.Test
             Assert.Empty(repository.GetAllTags());
         }
 
+        // タグの色を保存できるか
+        [Fact]
+        public void UpdateTagColor_ShouldSaveColor()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // タグを登録
+            int tagId = repository.InsertTag("勉強");
+
+            // 色を変更
+            bool result = repository.UpdateTagColor(
+                tagId,
+                "#DCFCE7");
+
+            // タグを再取得
+            Tag tag = Assert.Single(repository.GetAllTags());
+
+            // 結果を確認
+            Assert.True(result);
+            Assert.Equal("#DCFCE7", tag.Color);
+        }
+
+        // 不正な色を保存できないか
+        [Theory]
+        [InlineData("red")]
+        [InlineData("#123")]
+        [InlineData("123456")]
+        [InlineData("#GGGGGG")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void UpdateTagColor_ShouldThrowException_WhenColorIsInvalid(
+    string? color)
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            int tagId = repository.InsertTag("勉強");
+
+            Assert.Throws<ArgumentException>(() =>
+                repository.UpdateTagColor(tagId, color!));
+        }
+
+        // タスク取得時にも色を取得できるか
+        [Fact]
+        public void GetTagsForTodo_ShouldReturnTagColor()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // タスクとタグを登録
+            int todoId = repository.InsertTodo("C#の勉強");
+            int tagId = repository.InsertTag("勉強");
+
+            // 色を変更
+            repository.UpdateTagColor(tagId, "#F3E8FF");
+
+            // 紐づける
+            repository.SetTodoTags(
+                todoId,
+                new[] { tagId });
+
+            // タグを取得
+            Tag tag = Assert.Single(
+                repository.GetTagsForTodo(todoId));
+
+            Assert.Equal("勉強", tag.Name);
+            Assert.Equal("#F3E8FF", tag.Color);
+        }
+
+        // 古いDBにもColor列を追加できるか
+        [Fact]
+        public void InitializeDatabase_ShouldAddColorColumnToExistingTagsTable()
+        {
+            string databasePath = Path.Combine(
+                Path.GetTempPath(),
+                $"{Guid.NewGuid()}.db");
+
+            try
+            {
+                // 色の列がない古いDBを作成
+                using (var connection = new SqliteConnection(
+                    $"Data Source={databasePath}"))
+                {
+                    connection.Open();
+
+                    using var command = connection.CreateCommand();
+
+                    command.CommandText = @"
+                CREATE TABLE Tags
+                (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE
+                );
+
+                CREATE TABLE TodoTags
+                (
+                    TodoId INTEGER NOT NULL,
+                    TagId INTEGER NOT NULL,
+                    PRIMARY KEY (TodoId, TagId)
+                );
+            ";
+
+                    command.ExecuteNonQuery();
+                }
+
+                // DBを初期化
+                var repository = new TodoRepository(databasePath);
+
+                repository.InitializeDatabase();
+
+                // 新しいタグを登録
+                repository.InsertTag("既存タグ");
+
+                // タグを取得
+                Tag tag = Assert.Single(repository.GetAllTags());
+
+                // 初期色が設定されているか
+                Assert.Equal("#DBEAFE", tag.Color);
+            }
+            finally
+            {
+                // DB接続を解放
+                SqliteConnection.ClearAllPools();
+
+                // テスト用DBを削除
+                if (File.Exists(databasePath))
+                {
+                    File.Delete(databasePath);
+                }
+            }
+        }
+
+        // タグ名が変更されること
+        [Fact]
+        public void UpdateTagName_ShouldUpdateName()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            int tagId = repository.InsertTag("勉強");
+
+            bool result = repository.UpdateTagName(
+                tagId,
+                "学習");
+
+            Tag tag = Assert.Single(repository.GetAllTags());
+
+            Assert.True(result);
+            Assert.Equal("学習", tag.Name);
+        }
+
+        // タグの紐づけが維持されること
+        [Fact]
+        public void UpdateTagName_ShouldKeepTodoRelationship()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            int todoId = repository.InsertTodo("C#の勉強");
+            int tagId = repository.InsertTag("勉強");
+
+            repository.SetTodoTags(todoId, new[] { tagId });
+
+            repository.UpdateTagName(tagId, "学習");
+
+            TodoItem todo = Assert.Single(
+                repository.GetAllTodos());
+
+            Tag tag = Assert.Single(todo.Tags);
+
+            Assert.Equal(tagId, tag.Id);
+            Assert.Equal("学習", tag.Name);
+        }
+
+        // 同じ名前への変更を拒否すること
+        [Fact]
+        public void UpdateTagName_ShouldThrowException_WhenNameAlreadyExists()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            int firstId = repository.InsertTag("勉強");
+            repository.InsertTag("仕事");
+
+            Assert.Throws<InvalidOperationException>(() =>
+                repository.UpdateTagName(firstId, "仕事"));
+        }
+
+        // 空欄への変更を拒否すること
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData(null)]
+        public void UpdateTagName_ShouldThrowException_WhenNameIsInvalid(
+            string? name)
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            int tagId = repository.InsertTag("勉強");
+
+            Assert.Throws<ArgumentException>(() =>
+                repository.UpdateTagName(tagId, name!));
+        }
+
         // 接続準備
         private sealed class TestDatabase : IDisposable
         {

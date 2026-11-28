@@ -496,7 +496,133 @@ namespace MyTodoApp.Wpf
             }
         }
 
-// バックアップ関連
+        // タグの色を保存
+        private void SaveTagColorButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 押されたボタンと対象タグを取得
+            if (sender is not Button button ||
+                button.DataContext is not Tag tag)
+            {
+                return;
+            }
+
+            try
+            {
+                // 現在選択されているタグを保持
+                int selectedTagId = _viewModel.SelectedTagId;
+
+                // DBの色を更新
+                bool updated = _repository.UpdateTagColor(
+                    tag.Id,
+                    tag.Color);
+
+                if (!updated)
+                {
+                    MessageBox.Show("タグの色を更新できませんでした。");
+                    return;
+                }
+
+                // タスク一覧を再読み込み
+                _manager.LoadTodosFromDatabase(_repository);
+
+                // タグ一覧を再読み込み
+                _viewModel.LoadTags(_repository);
+
+                // 絞り込み条件を維持
+                _viewModel.SelectedTagId = selectedTagId;
+
+                // 画面を更新
+                _viewModel.TodosView.Refresh();
+
+                // 操作結果を表示
+                TaskStatusTextBlock.Text =
+                    $"タグ「{tag.Name}」の色を変更しました。";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"色の保存に失敗しました。\n\n{ex.Message}",
+                    "保存エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        // タグ名保存ボタン
+        private void SaveTagNameButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 対象のタグを取得
+            if (sender is not Button button ||
+                button.DataContext is not Tag tag)
+            {
+                return;
+            }
+
+            try
+            {
+                // 現在の名前を保存
+                string newName = tag.Name.Trim();
+
+                // 空欄チェック
+                if (string.IsNullOrWhiteSpace(newName))
+                {
+                    MessageBox.Show("タグ名を入力してください。");
+                    return;
+                }
+
+                // 現在の絞り込み条件を保持
+                int selectedTagId = _viewModel.SelectedTagId;
+
+                // DBのタグ名を更新
+                bool updated = _repository.UpdateTagName(
+                    tag.Id,
+                    newName);
+
+                if (!updated)
+                {
+                    MessageBox.Show("タグが見つかりませんでした。");
+                    return;
+                }
+
+                // タスク一覧を再読み込み
+                _manager.LoadTodosFromDatabase(_repository);
+
+                // タグ一覧を再読み込み
+                _viewModel.LoadTags(_repository);
+
+                // 絞り込み条件を維持
+                _viewModel.SelectedTagId = selectedTagId;
+
+                // 表示を更新
+                _viewModel.TodosView.Refresh();
+
+                TaskStatusTextBlock.Text =
+                    $"タグ名を「{newName}」に変更しました。";
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "タグ名の変更",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"タグ名の変更に失敗しました。\n{ex.Message}",
+                    "エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+
+        // バックアップ関連
         // バックアップ作成ボタンがクリックされたときの処理
         private void BackupButton_Click(
             object sender,

@@ -20,8 +20,12 @@
     Background="#E3F4FF">
 
     <Window.Resources>
+        
+        <!-- タグの色変換 -->
+        <local:TagColorToBrushConverter
+            x:Key="TagColorToBrushConverter"/>
 
-<!-- ボタン共通の角丸デザイン -->
+        <!-- ボタン共通の角丸デザイン -->
         <ControlTemplate
             x:Key="RoundedButtonTemplate"
             TargetType="{x:Type Button}">
@@ -829,24 +833,67 @@
 
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="110"/>
+                                                    <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <!-- タグ名 -->
-                                                <TextBlock
-                                                    Text="{Binding Name}"
-                                                    VerticalAlignment="Center"/>
+                                                <!-- タグ名編集 -->
+                                                <TextBox
+                                                    Grid.Column="0"
+                                                    Text="{Binding Name,
+                                                        Mode=TwoWay,
+                                                        UpdateSourceTrigger=PropertyChanged}"
+                                                    MaxLength="30"
+                                                    VerticalContentAlignment="Center"
+                                                    Style="{StaticResource InputTextBoxStyle}"
+                                                    Margin="0,0,5,0"/>
+
+                                                <!-- 名前保存ボタン -->
+                                                <Button
+                                                    Grid.Column="1"
+                                                    Content="名前保存"
+                                                    Padding="8,2"
+                                                    Margin="3,0"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Click="SaveTagNameButton_Click"/>
+
+                                                <!-- 色選択 -->
+                                                <ComboBox
+                                                    Grid.Column="2"
+                                                    Width="105"
+                                                    Style="{StaticResource InputComboBoxStyle}"
+                                                    SelectedValue="{Binding Color, Mode=TwoWay}"
+                                                    SelectedValuePath="Tag">
+
+                                                        <ComboBoxItem Content="青" Tag="#DBEAFE"/>
+                                                        <ComboBoxItem Content="緑" Tag="#DCFCE7"/>
+                                                        <ComboBoxItem Content="オレンジ" Tag="#FFEDD5"/>
+                                                        <ComboBoxItem Content="紫" Tag="#F3E8FF"/>
+                                                        <ComboBoxItem Content="ピンク" Tag="#FCE7F3"/>
+                                                        <ComboBoxItem Content="黄色" Tag="#FEF3C7"/>
+
+                                                </ComboBox>
+
+                                                <!-- 保存ボタン -->
+                                                <Button
+                                                    Grid.Column="3"
+                                                    Content="保存"
+                                                    Padding="8,2"
+                                                    Margin="3,0"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Click="SaveTagColorButton_Click"/>
 
                                                 <!-- 削除ボタン -->
                                                 <Button
-                                                    Grid.Column="1"
+                                                    Grid.Column="4"
                                                     Content="削除"
                                                     Padding="8,2"
                                                     Style="{StaticResource DangerButtonStyle}"
                                                     Click="DeleteTagButton_Click"/>
 
                                             </Grid>
-
+                                            
                                         </DataTemplate>
 
                                     </ListBox.ItemTemplate>
@@ -1366,7 +1413,8 @@
                                                         <DataTemplate>
 
                                                             <Border
-                                                                Background="#DBEAFE"
+                                                                Background="{Binding Color,
+                                                                    Converter={StaticResource TagColorToBrushConverter}}"
                                                                 CornerRadius="8"
                                                                 Padding="6,1"
                                                                 Margin="0,0,5,2">
@@ -1374,7 +1422,7 @@
                                                                 <TextBlock
                                                                     Text="{Binding Name}"
                                                                     FontSize="10"
-                                                                    Foreground="#1D4ED8"/>
+                                                                    Foreground="#334155"/>
 
                                                             </Border>
 
