@@ -42,7 +42,7 @@
 
         </ControlTemplate>
 
-<!-- 入力欄の角丸デザイン -->
+        <!-- 入力欄の角丸デザイン -->
         <Style x:Key="InputTextBoxStyle"
             TargetType="{x:Type TextBox}">
 
@@ -624,19 +624,335 @@
         </Style>
 
     </Window.Resources>
-            
-        
+
+
 
 <!-- 以下、実際の画面情報 -->
-    <Grid 
+    <Grid>
+
+        <!-- 左右2列に分割 -->
+        <Grid.ColumnDefinitions>
+
+            <!-- サイドバー：幅Auto -->
+            <ColumnDefinition
+                x:Name="SidebarColumn"
+                Width="Auto"/>
+
+            <!-- メイン画面：残りの幅 -->
+            <ColumnDefinition
+                Width="*"/>
+
+        </Grid.ColumnDefinitions>
+
+        <!-- サイドバー -->
+        <Border
+            x:Name="SidebarPanel"
+            Grid.Column="0"
+            Width="250"
+            Background="#F2F8FF"
+            BorderBrush="#CBD5E1"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="10"
+            ClipToBounds="True">
+
+            <Grid>
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- サイドバー開閉ボタン -->
+                <Button
+                    x:Name="SidebarToggleButton"
+                    Grid.Row="0"
+                    Content="◀"
+                    Width="32"
+                    Height="32"
+                    HorizontalAlignment="Right"
+                    Background="Transparent"
+                    Foreground="#52627F"
+                    BorderThickness="0"
+                    FontSize="16"
+                    Cursor="Hand"
+                    ToolTip="サイドバーを開閉"
+                    Click="SidebarToggleButton_Click"/> 
+
+                <!-- サイドバーの内容 -->
+                <ScrollViewer
+                    x:Name="SidebarContent"
+                    Grid.Row="1"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+
+                    <StackPanel>
+
+                        <!-- メニュータイトル -->
+                        <TextBlock
+                            Text="メニュー"
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Margin="0,0,0,20"/>
+
+                        <!-- ==================== -->
+                        <!-- 検索機能 -->
+                        <!-- ==================== -->
+                        <Expander
+                            IsExpanded="False"
+                            Margin="0,0,0,15"
+                            Foreground="#52627F">   
+
+                            <Expander.Header>
+
+                                <TextBlock
+                                    Text="検索機能"
+                                    FontSize="15"
+                                    FontWeight="Bold"/>
+
+                            </Expander.Header>
+
+                            <!-- メニューの中身 -->
+                            <StackPanel Margin="8,12,0,0">
+
+                                <!-- 検索 -->
+                                <TextBlock
+                                    Text="検索"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,5"/>
+
+                                <TextBox
+                                    x:Name="SidebarSearchTextBox"
+                                    Width="200"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource InputTextBoxStyle}"
+                                    Text="{Binding SearchText,
+                                        UpdateSourceTrigger=PropertyChanged}"
+                                    Margin="0,0,0,15"/>
+
+                                <!-- 絞り込み -->
+                                <TextBlock
+                                    Text="絞り込み"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,5"/>
+
+                                <ComboBox
+                                    x:Name="SidebarFilterComboBox"
+                                    Width="200"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource InputComboBoxStyle}"
+                                    SelectedIndex="{Binding FilterMode, Mode=TwoWay}"
+                                    Margin="0,0,0,15">  
+
+                                        <ComboBoxItem Content="すべて"/>
+                                        <ComboBoxItem Content="未完了"/>
+                                        <ComboBoxItem Content="完了済み"/>
+                                        <ComboBoxItem Content="期限切れ"/>
+
+                                </ComboBox>
+
+                                <!-- 並び替え -->
+                                <TextBlock
+                                    Text="並び替え"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,5"/>
+
+                                <ComboBox
+                                    x:Name="SidebarSortComboBox"
+                                    Width="200"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource InputComboBoxStyle}"
+                                    SelectedIndex="{Binding SortMode, Mode=TwoWay}">
+
+                                    <ComboBoxItem Content="登録順"/>
+                                    <ComboBoxItem Content="期限が近い順"/>
+                                    <ComboBoxItem Content="優先度が高い順"/>
+
+                                </ComboBox>
+
+                            </StackPanel>
+
+                        </Expander>
+
+                        <!-- 区切り線 -->
+                        <Border
+                            Height="1"
+                            Background="#CBD5E1"
+                            Margin="0,0,0,15"/>
+
+                        <!-- ==================== -->
+                        <!-- データ管理 -->
+                        <!-- ==================== -->
+                        <Expander
+                            IsExpanded="False"
+                            Foreground="#52627F">
+
+                            <Expander.Header>
+
+                                <TextBlock
+                                    Text="データ管理"
+                                    FontSize="15"
+                                    FontWeight="Bold"/>
+
+                            </Expander.Header>
+
+                            <!-- メニューの中身 -->
+                            <StackPanel Margin="8,12,0,0">
+
+                                <!-- バックアップ作成 -->
+                                <Button
+                                    x:Name="BackupButton"
+                                    Content="バックアップ作成"
+                                    Width="200"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Click="BackupButton_Click"/>
+
+                                <!-- バックアップ復元 -->
+                                <Button
+                                    x:Name="RestoreButton"
+                                    Content="バックアップ復元"
+                                    Width="200"
+                                    Height="36"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    Margin="0,8,0,0"
+                                    HorizontalAlignment="Left"
+                                    Click="RestoreButton_Click"/>
+
+                            </StackPanel>
+
+                        </Expander>
+
+                    </StackPanel>
+                    
+                </ScrollViewer>
+
+                <!-- 折りたたみ時に表示するアイコンメニュー -->
+                <StackPanel
+                    x:Name="SidebarCompactPanel"
+                    Grid.Row="1"
+                    Visibility="Collapsed"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Margin="0,8,0,0">
+
+                    <!-- アイコンボタン共通設定 -->
+                    <StackPanel.Resources>
+
+                        <Style
+                            x:Key="SidebarIconButtonStyle"
+                            TargetType="{x:Type Button}">
+
+                            <Setter Property="Width" Value="40"/>
+                            <Setter Property="Height" Value="40"/>
+                            <Setter Property="Margin" Value="0,0,0,8"/>
+
+                            <Setter Property="Background" Value="#FFFFFF"/>
+                            <Setter Property="Foreground" Value="#52627F"/>
+                            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+                            <Setter Property="BorderThickness" Value="1"/>
+
+                            <Setter Property="FontFamily" Value="Segoe UI Symbol"/>
+                            <Setter Property="FontSize" Value="20"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+
+
+                            <!-- ボタンの形状を設定 -->
+                            <Setter Property="Template">
+
+                                <Setter.Value>
+
+                                    <ControlTemplate
+                                        TargetType="{x:Type Button}">
+
+                                        <Border
+                                            x:Name="IconBorder"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="10">
+
+                                            <ContentPresenter
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"/>
+
+                                        </Border>
+
+                                        <!-- マウス操作による色の変更 -->
+                                        <ControlTemplate.Triggers>
+
+                                            <Trigger
+                                                Property="IsMouseOver"
+                                                Value="True">
+
+                                                <Setter
+                                                    TargetName="IconBorder"
+                                                    Property="Background"
+                                                    Value="#DBEAFE"/>
+
+                                                <Setter
+                                                    TargetName="IconBorder"
+                                                    Property="BorderBrush"
+                                                    Value="#93C5FD"/>
+
+                                            </Trigger>
+
+                                            <Trigger
+                                                Property="IsPressed"
+                                                Value="True">
+
+                                                <Setter
+                                                    TargetName="IconBorder"
+                                                    Property="Background"
+                                                    Value="#BFDBFE"/>
+
+                                            </Trigger>
+
+                                        </ControlTemplate.Triggers>
+
+                                    </ControlTemplate>
+
+                                </Setter.Value>
+
+                            </Setter>
+
+                        </Style>
+
+                    </StackPanel.Resources>
+
+                    <!-- 検索 -->
+                    <Button
+                        Content="⌕"
+                        Style="{StaticResource SidebarIconButtonStyle}"
+                        ToolTip="検索"
+                        Tag="Search"
+                        Click="SidebarCompactMenuButton_Click"/>
+
+                    <!-- 区切り線 -->
+                    <Border
+                        Width="40"
+                        Height="1"
+                        Background="#CBD5E1"
+                        Margin="0,5,0,13"/>
+               
+                </StackPanel>
+
+            </Grid>
+
+        </Border>
+
+        <!-- メイン画面 -->
+        <Grid
+        Grid.Column="1"
         Margin="20">
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+            <!-- メイン画面を上下2段に分割 -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-<!-- タスク追加フォーム -->
+            <!-- タスク追加フォーム -->
         <StackPanel
             Grid.Row="0"
             Orientation="Vertical"
@@ -746,84 +1062,20 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-<!-- タスク一覧のタイトル と検索欄 -->
-            <StackPanel
-                Grid.Row="0"
-                Margin="0,0,0,10">
+                <!-- タスク一覧のタイトル -->
+                <StackPanel
+                    Grid.Row="0"
+                    Margin="0,0,0,10">
 
-                <TextBlock
-                    Text="タスク一覧"
-                    FontSize="18"
-                    FontWeight="Bold"
-                    Margin="0,0,0,10"/>
+                    <TextBlock
+                        Text="タスク一覧"
+                        FontSize="18"
+                        FontWeight="Bold"
+                        Margin="0,0,0,10"/>
 
-                <TextBlock
-                    Text="タスク名で検索"
-                    Margin="0,0,0,5"/>
-
-                <TextBox
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                    Width="300"
-                    Style="{StaticResource InputTextBoxStyle}"
-                    HorizontalAlignment="Left"/>
-
-                <!-- 絞り込み条件・並び替え -->
-                <Grid Margin="0,10,0,10">
-
-                    <!-- 2列に分割 -->
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="200"/>
-                        <ColumnDefinition Width="200"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- 表示するタスク -->
-                    <StackPanel Grid.Column="0">
-
-                        <TextBlock
-                            Text="表示するタスク"
-                            Margin="0,0,0,5"/>
-
-                        <ComboBox
-                            Width="180"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource InputComboBoxStyle}"
-                            SelectedIndex="{Binding FilterMode, Mode=TwoWay}">
-
-                            <ComboBoxItem Content="すべて"/>
-                            <ComboBoxItem Content="未完了"/>
-                            <ComboBoxItem Content="完了済み"/>
-                            <ComboBoxItem Content="期限切れ"/>
-
-                        </ComboBox>
-
-                    </StackPanel>
-
-                    <!-- 並び替え -->
-                    <StackPanel Grid.Column="1">
-
-                        <TextBlock
-                            Text="並び替え"
-                            Margin="0,0,0,5"/>
-
-                        <ComboBox
-                            Width="180"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource InputComboBoxStyle}"
-                            SelectedIndex="{Binding SortMode, Mode=TwoWay}">
-
-                            <ComboBoxItem Content="登録順"/>
-                            <ComboBoxItem Content="期限が近い順"/>
-                            <ComboBoxItem Content="優先度が高い順"/>
-
-                        </ComboBox>
-
-                    </StackPanel>
-
-                </Grid>
-                
-            </StackPanel>
+                </StackPanel>
             
-<!-- タスク一覧 -->
+            <!-- タスク一覧 -->
             <Grid Grid.Row="1">
 
                 <!-- タスク一覧の外枠 -->
@@ -1209,43 +1461,13 @@
                         Text="タスクの状態がここに表示されます"
                         Foreground="Gray"
                         Margin="0,3,0,0"/>
-
-                <!-- データ管理 -->
-                <TextBlock
-                    Text="データ管理"
-                    FontWeight="Bold"
-                    Margin="0,15,0,5"/>
-
-                <!-- バックアップ関連ボタン -->
-                <StackPanel
-                    Orientation="Horizontal"
-                    Margin="0,5,0,0">
-
-                    <!-- バックアップ作成 -->
-                    <Button
-                        x:Name="BackupButton"
-                        Content="バックアップ作成"
-                        Width="140"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        HorizontalAlignment="Left"
-                        Click="BackupButton_Click"/>
-
-                    <!-- バックアップ復元 -->
-                    <Button
-                        x:Name="RestoreButton"
-                        Content="バックアップ復元"
-                        Width="160"
-                        Height="36"
-                        Style="{StaticResource DangerButtonStyle}"
-                        Margin="8,0,0,0"
-                        Click="RestoreButton_Click"/>
-
-                </StackPanel>
-                
+             
             </StackPanel>
 
         </Grid>
 
     </Grid>
+        
+</Grid>
 
 </Window>
