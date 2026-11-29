@@ -9,20 +9,22 @@ namespace MyTodoApp
         private readonly ObservableCollection<TodoItem> _todos = new();
         public ObservableCollection<TodoItem> Todos => _todos;
 
-/// タスクの操作(追加、表示、完了、削除、編集)
+        /// タスクの操作(追加、表示、完了、削除、編集)
         // 追加
         public void AddTodo(
             string trimmedTitle,
             TodoRepository repository,
             DateTime? dueDate = null,
             TodoPriority priority = TodoPriority.Medium,
-            IEnumerable<int>? tagIds = null)
+            IEnumerable<int>? tagIds = null,
+            int? parentId = null)
         {
             // DBにタスクを追加
             int id = repository.InsertTodo(
                 trimmedTitle,
                 dueDate,
-                priority);
+                priority,
+                parentId);
 
             // タグが指定されている場合は紐づける
             if (tagIds != null)
@@ -37,7 +39,9 @@ namespace MyTodoApp
                 Title = trimmedTitle,
                 IsCompleted = false,
                 DueDate = dueDate,
-                Priority = priority
+                Priority = priority,
+
+                ParentId = parentId
             };
 
             // タグ情報を取得
@@ -48,6 +52,21 @@ namespace MyTodoApp
 
             // 一覧に追加
             _todos.Add(todo);
+
+            // サブタスクを追加した場合、親を展開する
+            if (parentId.HasValue)
+            {
+                TodoItem? parent = _todos.FirstOrDefault(
+                    item => item.Id == parentId.Value);
+
+                if (parent != null)
+                {
+                    parent.IsExpanded = true;
+                }
+            }
+
+            // 親タスクの子タスク情報を更新
+            RefreshParentChildInfo();
         }
 
         // 表示(絞り込み、並び替え)
@@ -97,55 +116,40 @@ namespace MyTodoApp
         }
 
         // 完了(タスク番号)
-        public bool CompleteTodo(int number, TodoRepository repository)
+        public bool CompleteTodo(
+            int number,
+            TodoRepository repository)
         {
-            // Program.cs側にも同じ処理があるが、単体でも動かせるように(テスト用)
             TodoItem? todo = GetTodoByNumber(number);
 
-            if (todo == null)
+            if (todo == null || todo.IsCompleted)
             {
                 return false;
             }
 
-            if (todo.IsCompleted)
-            {
-                return false;
-            }
-
-            if (!repository.UpdateTodoStatus(todo.Id, true))
-            {
-                return false;
-            }
-
-            todo.IsCompleted = true;
-
-            return true;
+            return UpdateTodoStatusById(
+                todo.Id,
+                true,
+                repository);
         }
 
         // 完了(データベースID)(検索用)
-        public bool CompleteTodoById(int id, TodoRepository repository)
+        public bool CompleteTodoById(
+            int id,
+            TodoRepository repository)
         {
             TodoItem? todo = _todos.FirstOrDefault(
                 item => item.Id == id);
 
-            if (todo == null)
+            if (todo == null || todo.IsCompleted)
             {
                 return false;
             }
 
-            if (todo.IsCompleted)
-            {
-                return false;
-            }
-
-            if (!repository.UpdateTodoStatus(todo.Id, true))
-            {
-                return false;
-            }
-
-            todo.IsCompleted = true;
-
-            return true;
+            return UpdateTodoStatusById(
+                todo.Id,
+                true,
+                repository);
         }
 
         // 完了状態を更新(データベースID)(チェックマーク用)
@@ -163,22 +167,76 @@ namespace MyTodoApp
                 return false;
             }
 
-            // DBの完了状態を更新
-            if (!repository.UpdateTodoStatus(
-                todo.Id,
-                isCompleted))
+            bool updated;
+
+            // 親タスクかサブタスクかで処理を分ける
+            if (todo.ParentId.HasValue)
+            {
+                // サブタスクの場合
+                // 自分と親の状態を更新
+                updated = repository.UpdateChildAndParentStatus(
+                    todo.Id,
+                    isCompleted,
+                    todo.ParentId.Value);
+            }
+            else
+            {
+                // 親タスクの場合
+                // 親と全ての子タスクを更新
+                updated = repository.UpdateTodoStatusWithChildren(
+                    todo.Id,
+                    isCompleted);
+            }
+
+            // データベースの更新に失敗した場合
+            if (!updated)
             {
                 return false;
             }
 
-            // TodoItemの状態も更新
+            // メモリ上の状態も更新
             todo.IsCompleted = isCompleted;
+
+            // サブタスクの場合
+            if (todo.ParentId.HasValue)
+            {
+                // 親タスクを取得
+                TodoItem? parent = _todos.FirstOrDefault(
+                    item => item.Id == todo.ParentId.Value);
+
+                if (parent != null)
+                {
+                    // 親に紐づく子タスクを取得
+                    var children = _todos
+                        .Where(item =>
+                            item.ParentId == parent.Id)
+                        .ToList();
+
+                    // 全て完了しているか確認
+                    parent.IsCompleted = children.All(
+                        child => child.IsCompleted);
+                }
+            }
+            else
+            {
+                // 親タスクの場合は子タスクも更新
+                var children = _todos
+                    .Where(item => item.ParentId == todo.Id)
+                    .ToList();
+
+                foreach (TodoItem child in children)
+                {
+                    child.IsCompleted = isCompleted;
+                }
+            }
 
             return true;
         }
 
-        // 削除(タスク番号)
-        public bool DeleteTodo(int number, TodoRepository repository)
+        // 削除（タスク番号）
+        public bool DeleteTodo(
+            int number,
+            TodoRepository repository)
         {
             TodoItem? todo = GetTodoByNumber(number);
 
@@ -187,19 +245,15 @@ namespace MyTodoApp
                 return false;
             }
 
-            if (!repository.DeleteTodo(todo.Id))
-            {
-                return false;
-            }
-
-            _todos.Remove(todo);
-
-            return true;
+            return DeleteTodoById(todo.Id, repository);
         }
 
         // 削除(データベースID)(検索用)
-        public bool DeleteTodoById(int id, TodoRepository repository)
+        public bool DeleteTodoById(
+            int id,
+            TodoRepository repository)
         {
+            // 削除対象のタスクを探す
             TodoItem? todo = _todos.FirstOrDefault(
                 item => item.Id == id);
 
@@ -208,12 +262,29 @@ namespace MyTodoApp
                 return false;
             }
 
+            // 子タスクを取得
+            var children = _todos
+                .Where(item => item.ParentId == todo.Id)
+                .ToList();
+
+            // データベースから削除
+                // 親タスクの場合はSQLite側で子も削除される
             if (!repository.DeleteTodo(todo.Id))
             {
                 return false;
             }
 
+            // メモリ上の子タスクを削除
+            foreach (TodoItem child in children)
+            {
+                _todos.Remove(child);
+            }
+
+            // 親タスクを削除
             _todos.Remove(todo);
+
+            // 親タスクの子タスク情報を更新
+            RefreshParentChildInfo();
 
             return true;
         }
@@ -340,6 +411,9 @@ namespace MyTodoApp
             {
                 _todos.Add(todo);
             }
+
+            // 親子関係の情報を更新
+            RefreshParentChildInfo();
         }
 
         //入力値チェック
@@ -357,6 +431,18 @@ namespace MyTodoApp
         public bool CheckTodosExist()
         {
             return _todos.Count > 0;
+        }
+
+        // 親タスクが子タスクを持っているか更新
+        private void RefreshParentChildInfo()
+        {
+            foreach (TodoItem parent in _todos.Where(
+                item => item.ParentId == null))
+            {
+                // この親に紐づいている子タスクが存在するか
+                parent.HasChildren = _todos.Any(
+                    child => child.ParentId == parent.Id);
+            }
         }
     }
 }

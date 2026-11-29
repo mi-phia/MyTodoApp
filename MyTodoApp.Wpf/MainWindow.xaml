@@ -1095,7 +1095,38 @@
                 FontWeight="Bold"
                 Margin="0,0,0,16"/>
 
-            <!-- タスク名 -->
+                <!-- サブタスク追加モードの表示 -->
+                <Border
+                    x:Name="SubtaskModePanel"
+                    Background="#EFF6FF"
+                    BorderBrush="#BFDBFE"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="8"
+                    Margin="0,0,0,10"
+                    Visibility="Collapsed">
+
+                    <DockPanel LastChildFill="True">
+
+                        <!-- キャンセルボタン -->
+                        <Button
+                            DockPanel.Dock="Right"
+                            Content="キャンセル"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Click="CancelSubtaskModeButton_Click"/>
+
+                        <!-- 親タスク名 -->
+                        <TextBlock
+                            x:Name="SubtaskModeTextBlock"
+                            VerticalAlignment="Center"
+                            FontWeight="SemiBold"
+                            Foreground="#1D4ED8"/>
+
+                    </DockPanel>
+
+                </Border>
+
+                <!-- タスク名 -->
             <TextBlock
                 Text="タスク名"
                 FontWeight="Bold"
@@ -1292,10 +1323,8 @@
 
                                <!-- タスク間のボーダー -->
                                 <Border
-                                    BorderThickness="0,0,0,1"
                                     Padding="8,6"
                                     MinHeight="44"
-                                    Margin="0,2"
                                     CornerRadius="6">
 
                                     <!-- マウスオーバー時のデザイン -->
@@ -1310,6 +1339,16 @@
                                             <Setter
                                                 Property="BorderBrush"
                                                 Value="#E2E8F0"/>
+                                            
+                                            <!-- 通常の境界線 -->
+                                            <Setter
+                                                Property="BorderThickness"
+                                                Value="0,0,0,1"/>
+                                           
+                                            <!-- 通常の余白 -->
+                                            <Setter
+                                                Property="Margin"
+                                                Value="0,2"/>
 
                                             <Style.Triggers>
 
@@ -1328,6 +1367,28 @@
                                                     <Setter
                                                         Property="BorderBrush"
                                                         Value="#BFDBFE"/>
+
+                                                </DataTrigger>
+
+                                                    <!-- サブタスクを字下げ -->
+                                                <DataTrigger
+                                                    Binding="{Binding IsSubtask}"
+                                                    Value="True">
+
+                                                    <Setter
+                                                        Property="Margin"
+                                                        Value="24,2,0,2"/>
+
+                                                </DataTrigger>
+
+                                                <!-- 子タスクを持つ親の境界線を消す -->
+                                                <DataTrigger
+                                                    Binding="{Binding HasChildren}"
+                                                    Value="True">
+
+                                                    <Setter
+                                                        Property="BorderThickness"
+                                                        Value="0"/>
 
                                                 </DataTrigger>
 
@@ -1353,6 +1414,66 @@
                                             <StackPanel
                                                 Grid.Column="0"
                                                 VerticalAlignment="Center">
+
+                                                <!-- サブタスクの開閉ボタン -->
+                                                <Button
+                                                    Width="22"
+                                                    Height="24"
+                                                    Padding="0"
+                                                    Margin="0,0,3,0"
+                                                    Background="Transparent"
+                                                    Foreground="#64748B"
+                                                    BorderThickness="0"
+                                                    FontSize="14"
+                                                    Cursor="Hand"
+                                                    ToolTip="サブタスクの表示を切り替え"
+                                                    Click="ToggleSubtasksButton_Click">
+
+                                                    <Button.Style>
+
+                                                        <Style TargetType="{x:Type Button}">
+
+                                                            <!-- 通常は非表示 -->
+                                                            <Setter
+                                                                Property="Visibility"
+                                                                Value="Collapsed"/>
+
+                                                            <!-- 折りたたみ時の記号 -->
+                                                            <Setter
+                                                                Property="Content"
+                                                                Value="▸"/>
+
+                                                            <Style.Triggers>
+
+                                                                <!-- 子タスクがある場合だけ表示 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding HasChildren}"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Visible"/>
+
+                                                                </DataTrigger>
+
+                                                                <!-- 展開中は下向き矢印 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsExpanded}"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Content"
+                                                                        Value="▾"/>
+
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </Button.Style>
+
+                                                </Button>
 
                                                 <!-- タスク名 -->
                                                 <CheckBox
@@ -1430,6 +1551,52 @@
                                                     </ItemsControl.ItemTemplate>
 
                                                 </ItemsControl>
+
+                                                <!-- サブタスク追加ボタン -->
+                                                <Button
+                                                    Content="＋ サブタスク"
+                                                    Click="AddSubtaskButton_Click"
+                                                    HorizontalAlignment="Left"
+                                                    Margin="24,4,0,0">
+
+                                                    <Button.Style>
+
+                                                        <Style
+                                                            TargetType="{x:Type Button}"
+                                                            BasedOn="{StaticResource SecondaryButtonStyle}">
+
+                                                            <Setter Property="Visibility"
+                                                                Value="Collapsed"/>
+
+                                                            <Setter Property="Height"
+                                                                Value="24"/>
+
+                                                            <Setter Property="MinWidth"
+                                                                Value="100"/>
+
+                                                            <Setter Property="FontSize"
+                                                                Value="11"/>
+
+                                                            <Style.Triggers>
+
+                                                                <!-- 親タスクだけ表示 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsSubtask}"
+                                                                    Value="False">
+
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Visible"/>
+
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </Button.Style>
+
+                                                </Button>
 
                                             </StackPanel>
                                         

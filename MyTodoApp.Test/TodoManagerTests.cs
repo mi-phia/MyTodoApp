@@ -917,7 +917,120 @@ namespace MyTodoApp.Test
             Assert.True(secondIndex < thirdIndex);
         }
 
-// 接続準備
+        // 全ての子タスクが完了すると親も完了する
+        [Fact]
+        public void UpdateTodoStatusById_ShouldCompleteParent_WhenAllChildrenAreCompleted()
+        {
+            using var db = new TestDatabase();
+
+            var repository = db.Repository;
+            var manager = new TodoManager();
+
+            // 親タスクを追加
+            manager.AddTodo("買い物", repository);
+
+            int parentId = manager.Todos[0].Id;
+
+            // 子タスクを2件追加
+            manager.AddTodo(
+                "牛乳を買う",
+                repository,
+                parentId: parentId);
+
+            manager.AddTodo(
+                "卵を買う",
+                repository,
+                parentId: parentId);
+
+            var parent = manager.Todos
+                .First(item => item.Id == parentId);
+
+            var children = manager.Todos
+                .Where(item => item.ParentId == parentId)
+                .ToList();
+
+            // 1件目を完了
+            manager.UpdateTodoStatusById(
+                children[0].Id,
+                true,
+                repository);
+
+            Assert.False(parent.IsCompleted);
+
+            // 2件目も完了
+            manager.UpdateTodoStatusById(
+                children[1].Id,
+                true,
+                repository);
+
+            // 親も完了していることを確認
+            Assert.True(parent.IsCompleted);
+
+            // データベース側も確認
+            var savedParent = repository.GetAllTodos()
+                .First(item => item.Id == parentId);
+
+            Assert.True(savedParent.IsCompleted);
+        }
+
+        // 完了した子タスクを未完了に戻すと親も未完了になる
+        [Fact]
+        public void UpdateTodoStatusById_ShouldReopenParent_WhenChildBecomesIncomplete()
+        {
+            using var db = new TestDatabase();
+
+            var repository = db.Repository;
+            var manager = new TodoManager();
+
+            manager.AddTodo("買い物", repository);
+
+            int parentId = manager.Todos[0].Id;
+
+            manager.AddTodo(
+                "牛乳を買う",
+                repository,
+                parentId: parentId);
+
+            manager.AddTodo(
+                "卵を買う",
+                repository,
+                parentId: parentId);
+
+            var parent = manager.Todos
+                .First(item => item.Id == parentId);
+
+            var children = manager.Todos
+                .Where(item => item.ParentId == parentId)
+                .ToList();
+
+            // 全ての子タスクを完了
+            foreach (var child in children)
+            {
+                manager.UpdateTodoStatusById(
+                    child.Id,
+                    true,
+                    repository);
+            }
+
+            Assert.True(parent.IsCompleted);
+
+            // 1件を未完了に戻す
+            manager.UpdateTodoStatusById(
+                children[0].Id,
+                false,
+                repository);
+
+            // 親も未完了に戻る
+            Assert.False(parent.IsCompleted);
+
+            // データベース側も確認
+            var savedParent = repository.GetAllTodos()
+                .First(item => item.Id == parentId);
+
+            Assert.False(savedParent.IsCompleted);
+        }
+
+        // 接続準備
         private sealed class TestDatabase : IDisposable
         {
             // テスト用データベースの保存先

@@ -59,8 +59,13 @@ namespace MyTodoApp
 
             try
             {
-                // テーブル・インデックスの作成
+                // テーブルの作成
                 CreateTodoTable(connection, transaction);
+
+                // 親タスクIDの列を確認・追加
+                EnsureTodoParentIdColumn(connection, transaction);
+
+                // インデックスの作成
                 CreateTodoIndex(connection, transaction);
 
                 // タグ用テーブルの作成
@@ -93,7 +98,15 @@ namespace MyTodoApp
                     Title TEXT NOT NULL,
                     IsCompleted INTEGER NOT NULL DEFAULT 0,
                     DueDate TEXT NULL,
-                    Priority INTEGER NOT NULL DEFAULT 2
+                    Priority INTEGER NOT NULL DEFAULT 2,
+
+                    -- 親タスクのID
+                    ParentId INTEGER NULL,
+
+                    -- 親タスクが削除されたら子タスクも削除
+                    FOREIGN KEY (ParentId)
+                        REFERENCES Todos(Id)
+                        ON DELETE CASCADE
                 );
             ";
 
@@ -202,12 +215,60 @@ namespace MyTodoApp
             }
         }
 
+        // TodosテーブルにParentId列があるか確認・追加
+        private void EnsureTodoParentIdColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasParentIdColumn = false;
+
+            // 現在のテーブル構造を確認
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Todos);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    // 2番目の列からカラム名を取得
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "ParentId")
+                    {
+                        hasParentIdColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // ParentId列がなければ追加
+            if (!hasParentIdColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+            ALTER TABLE Todos
+            ADD COLUMN ParentId INTEGER NULL
+            REFERENCES Todos(Id)
+            ON DELETE CASCADE;
+        ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
         /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
         // 追加
         public int InsertTodo(
             string title,
             DateTime? dueDate = null,
-            TodoPriority priority = TodoPriority.Medium)
+            TodoPriority priority = TodoPriority.Medium,
+            int? parentId = null)
         {
             using var connection = CreateConnection();
             connection.Open();
@@ -215,8 +276,10 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                INSERT INTO Todos(Title, IsCompleted, DueDate, Priority)
-                VALUES ($title, $isCompleted, $dueDate, $priority);
+                INSERT INTO Todos
+                    (Title, IsCompleted, DueDate, Priority, ParentId)
+                VALUES
+                    ($title, $isCompleted, $dueDate, $priority, $parentId);
 
                 SELECT last_insert_rowid();
             ";
@@ -237,6 +300,20 @@ namespace MyTodoApp
 
             command.Parameters.AddWithValue("$priority", (int)priority);
 
+            // 親タスクIDを登録
+            if (parentId.HasValue)
+            {
+                command.Parameters.AddWithValue(
+                    "$parentId",
+                    parentId.Value);
+            }
+            else
+            {
+                command.Parameters.AddWithValue(
+                    "$parentId",
+                    DBNull.Value);
+            }
+
             long id = (long)command.ExecuteScalar()!;
 
             return checked((int)id);
@@ -253,10 +330,10 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-        SELECT Id, Title, IsCompleted, DueDate, Priority
-        FROM Todos
-        ORDER BY Id ASC;
-    ";
+                SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId
+                FROM Todos
+                ORDER BY Id ASC;
+            ";
 
             // タスクを取得
             using (var reader = command.ExecuteReader())
@@ -276,7 +353,12 @@ namespace MyTodoApp
                                 "yyyy-MM-dd",
                                 CultureInfo.InvariantCulture),
 
-                        Priority = (TodoPriority)reader.GetInt32(4)
+                        Priority = (TodoPriority)reader.GetInt32(4),
+
+                        // 親タスクID
+                        ParentId = reader.IsDBNull(5)
+                            ? null
+                            : reader.GetInt32(5)
                     };
 
                     todos.Add(todo);
@@ -315,6 +397,163 @@ namespace MyTodoApp
             command.Parameters.AddWithValue("$id", id);
 
             return command.ExecuteNonQuery() == 1;
+        }
+
+        // 親タスクとサブタスクの完了状態を一括更新
+        public bool UpdateTodoStatusWithChildren(
+            int id,
+            bool isCompleted)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 一括処理の準備
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // まず親タスクを更新
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET IsCompleted = $isCompleted
+                        WHERE Id = $id;
+                    ";
+
+                    command.Parameters.AddWithValue(
+                        "$isCompleted",
+                        isCompleted);
+
+                    command.Parameters.AddWithValue("$id", id);
+
+                    // 親タスクが存在しない場合
+                    if (command.ExecuteNonQuery() != 1)
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+                }
+
+                // 次にサブタスクを更新
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET IsCompleted = $isCompleted
+                        WHERE ParentId = $id;
+                    ";
+
+                    command.Parameters.AddWithValue(
+                        "$isCompleted",
+                        isCompleted);
+
+                    command.Parameters.AddWithValue("$id", id);
+
+                    command.ExecuteNonQuery();
+                }
+
+                // 全て成功したら確定
+                transaction.Commit();
+
+                return true;
+            }
+            catch
+            {
+                // エラーが発生したら元に戻す
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+        // 子タスクと親タスクの完了状態を更新
+        public bool UpdateChildAndParentStatus(
+            int childId,
+            bool childIsCompleted,
+            int parentId)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 一括処理を開始
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // ① 子タスクの状態を更新
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET IsCompleted = $isCompleted
+                        WHERE Id = $id;
+                    ";
+
+                    command.Parameters.AddWithValue(
+                        "$isCompleted",
+                        childIsCompleted);
+
+                    command.Parameters.AddWithValue(
+                        "$id",
+                        childId);
+
+                    if (command.ExecuteNonQuery() != 1)
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+                }
+
+                // ② 子タスクの状態から親タスクを更新
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET IsCompleted =
+                            CASE
+                                WHEN EXISTS
+                                (
+                                    SELECT 1
+                                    FROM Todos
+                                    WHERE ParentId = $parentId
+                                    AND IsCompleted = 0
+                                )
+                                THEN 0
+                                ELSE 1
+                            END
+                        WHERE Id = $parentId;
+                    ";
+
+                    command.Parameters.AddWithValue(
+                        "$parentId",
+                        parentId);
+
+                    if (command.ExecuteNonQuery() != 1)
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+                }
+
+                // ③ 全て成功したら保存
+                transaction.Commit();
+
+                return true;
+            }
+            catch
+            {
+                // 失敗した場合は元に戻す
+                transaction.Rollback();
+                throw;
+            }
         }
 
         // 削除
@@ -385,7 +624,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                 SELECT Id, Title, IsCompleted, DueDate, Priority
+                 SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId
                  FROM Todos
                  WHERE Title LIKE $keyword ESCAPE '\';
             ";
@@ -417,7 +656,11 @@ namespace MyTodoApp
                             "yyyy-MM-dd",
                             CultureInfo.InvariantCulture),
 
-                    Priority = (TodoPriority)reader.GetInt32(4)
+                    Priority = (TodoPriority)reader.GetInt32(4),
+
+                    ParentId = reader.IsDBNull(5)
+                        ? null
+                        : reader.GetInt32(5)
                 };
 
                 todos.Add(todo);

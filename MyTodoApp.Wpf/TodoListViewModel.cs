@@ -127,6 +127,9 @@ namespace MyTodoApp.Wpf
             // 検索メソッドを設定
             TodosView.Filter = FilterTodos;
 
+            // 初期状態でも親子の順番を維持
+            ApplySort();
+
             // タグ一覧を取得
             LoadTags(repository);
 
@@ -138,7 +141,7 @@ namespace MyTodoApp.Wpf
         }
 
         // 以下、処理メソッド
-        // 検索処理
+        // 検索・絞り込み処理
         private bool FilterTodos(object item)
         {
             if (item is not TodoItem todo)
@@ -146,23 +149,52 @@ namespace MyTodoApp.Wpf
                 return false;
             }
 
-            // 検索欄が空なら全件表示
-                // Trueなら表示、Falseなら非表示
+            // サブタスクの場合、親が折りたたまれていたら非表示
+            if (todo.ParentId.HasValue)
+            {
+                TodoItem? parent = Todos.FirstOrDefault(
+                    item => item.Id == todo.ParentId.Value);
+
+                if (parent != null && !parent.IsExpanded)
+                {
+                    return false;
+                }
+            }
+
+            // 自分自身が条件に一致した場合
+            if (MatchesFilters(todo))
+            {
+                return true;
+            }
+
+            // 親タスクの場合、子タスクが条件に一致するか確認
+            if (todo.ParentId == null)
+            {
+                return Todos.Any(child =>
+                    child.ParentId == todo.Id &&
+                    MatchesFilters(child));
+            }
+
+            return false;
+        }
+
+        // 検索・絞り込み条件の確認
+        private bool MatchesFilters(TodoItem todo)
+        {
+            // キーワード検索
             if (!string.IsNullOrWhiteSpace(SearchText))
             {
-                // 検索文字が含まれるならTrue(表示)
-                bool matcheskeyword = todo.Title.Contains(
+                bool matchesKeyword = todo.Title.Contains(
                     SearchText.Trim(),
                     StringComparison.CurrentCultureIgnoreCase);
 
-                if (!matcheskeyword)
+                if (!matchesKeyword)
                 {
                     return false;
                 }
             }
 
             // 完了状態による絞り込み
-                // 1:未完了 l 2:完了 l 3:期限切れ
             bool matchesStatus = FilterMode switch
             {
                 0 => true,
@@ -178,7 +210,6 @@ namespace MyTodoApp.Wpf
                 _ => true
             };
 
-            // 状態の条件に一致しなければ非表示
             if (!matchesStatus)
             {
                 return false;
@@ -192,71 +223,113 @@ namespace MyTodoApp.Wpf
         // 並び替え処理
         private void ApplySort()
         {
-            // 追加順に並べる(デフォルト)
-            if (SortMode == 0)
-            {
-                TodosView.CustomSort = null;
-            }
-            // 期限が近い順に並べる
-            else if (SortMode == 1)
-            {
-                TodosView.CustomSort = new DueDateComparer();
-            }
-            // 優先度が高い順にならべる
-            else if (SortMode == 2)
-            {
-                TodosView.CustomSort = new PriorityComparer();
-            }
+            // 親子関係を維持する並び替え
+            TodosView.CustomSort = new TodoComparer(this);
 
             TodosView.Refresh();
         }
 
-        // 期限による並び替え
-        private sealed class DueDateComparer : IComparer
+        // 親タスクを取得
+        private TodoItem GetRootTodo(TodoItem todo)
         {
-            // 正の数なら前者が、負の数なら後者が後に並ぶ
-            public int Compare(object? x, object? y)
+            if (!todo.ParentId.HasValue)
             {
-                // TodoItemを取得
-                if (x is not TodoItem a ||
-                    y is not TodoItem b)
-                {
-                    return 0;
-                }
+                return todo;
+            }
 
-                // 両方とも期限なしの場合
-                if (!a.DueDate.HasValue &&
-                   !b.DueDate.HasValue)
-                {
-                    return a.Id.CompareTo(b.Id);
-                }
-
-                // 期限なしは最後にする
-                if (!a.DueDate.HasValue)
-                {
-                    return 1;
-                }
-
-                if (!b.DueDate.HasValue)
-                {
-                    return -1;
-                }
-
-                // 期限が近い順に比較
-                int result = DateTime.Compare(
-                    a.DueDate.Value.Date,
-                    b.DueDate.Value.Date);
-
-                // 同じ期限の場合はID順
-                return result != 0
-                    ? result
-                    : a.Id.CompareTo(b.Id);
-            }          
+            return Todos.FirstOrDefault(
+                item => item.Id == todo.ParentId.Value) ?? todo;
         }
 
-        // 優先度による並び替え
-        private sealed class PriorityComparer : IComparer
+        // タスクの比較
+        private int CompareTodos(TodoItem a, TodoItem b)
         {
+            TodoItem parentA = GetRootTodo(a);
+            TodoItem parentB = GetRootTodo(b);
+
+            // 同じ親を持つタスクの場合
+            if (parentA.Id == parentB.Id)
+            {
+                bool aIsParent = a.Id == parentA.Id;
+                bool bIsParent = b.Id == parentB.Id;
+
+                // 親を子より先に表示
+                if (aIsParent != bIsParent)
+                {
+                    return aIsParent ? -1 : 1;
+                }
+
+                // 子タスク同士は追加順
+                return a.Id.CompareTo(b.Id);
+            }
+
+            int result = 0;
+
+            // 親タスクを基準に並び替える
+            switch (SortMode)
+            {
+                // 登録順
+                case 0:
+                    result = 0;
+                    break;
+
+                // 期限が近い順
+                case 1:
+                    result = CompareDueDates(
+                        parentA.DueDate,
+                        parentB.DueDate);
+                    break;
+
+                // 優先度が高い順
+                case 2:
+                    result = parentB.Priority.CompareTo(
+                        parentA.Priority);
+                    break;
+            }
+
+            // 同じ条件なら親タスクのID順
+            return result != 0
+                ? result
+                : parentA.Id.CompareTo(parentB.Id);
+        }
+
+        // 期限の比較
+        private static int CompareDueDates(
+            DateTime? a,
+            DateTime? b)
+        {
+            // 両方とも期限なし
+            if (!a.HasValue && !b.HasValue)
+            {
+                return 0;
+            }
+
+            // 期限なしは最後
+            if (!a.HasValue)
+            {
+                return 1;
+            }
+
+            if (!b.HasValue)
+            {
+                return -1;
+            }
+
+            return DateTime.Compare(
+                a.Value.Date,
+                b.Value.Date);
+        }
+
+        // 親子関係を維持する比較クラス
+        private sealed class TodoComparer : IComparer
+        {
+            private readonly TodoListViewModel _viewModel;
+
+            public TodoComparer(TodoListViewModel viewModel)
+            {
+                _viewModel = viewModel;
+            }
+
             public int Compare(object? x, object? y)
             {
                 if (x is not TodoItem a ||
@@ -265,12 +338,27 @@ namespace MyTodoApp.Wpf
                     return 0;
                 }
 
-                int result = b.Priority.CompareTo(a.Priority);
-
-                return result != 0
-                    ? result
-                    : a.Id.CompareTo(b.Id);
+                return _viewModel.CompareTodos(a, b);
             }
+        }
+
+        // サブタスクの表示・非表示を切り替える
+        public void ToggleSubtasks(TodoItem parent)
+        {
+            // 子タスクが存在しない場合は何もしない
+            if (!parent.HasChildren)
+            {
+                return;
+            }
+
+            // 展開状態を反転
+            parent.IsExpanded = !parent.IsExpanded;
+
+            // 表示を更新
+            TodosView.Refresh();
+
+            // 表示件数を更新
+            OnPropertyChanged(nameof(FilteredCount));
         }
 
         // タグ一覧を読み込む

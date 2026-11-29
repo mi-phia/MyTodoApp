@@ -14,6 +14,9 @@ namespace MyTodoApp
         private DateTime? _dueDate;
         private TodoPriority _priority = TodoPriority.Medium;
 
+        // 親タスクのID（通常のタスクならnull）
+        private int? _parentId;
+
         // タスクに付いているタグ
         public ObservableCollection<Tag> Tags { get; } = new();
 
@@ -29,6 +32,22 @@ namespace MyTodoApp
                 if (_id == value) return;
                 _id = value;
                 OnPropertyChanged();
+            }
+        }
+
+        // 親タスクのID
+        public int? ParentId
+        {
+            get => _parentId;
+            set
+            {
+                if (_parentId == value) return;
+
+                _parentId = value;
+                OnPropertyChanged();
+
+                // サブタスクかどうかの変更も通知
+                OnPropertyChanged(nameof(IsSubtask));
             }
         }
 
@@ -102,6 +121,40 @@ namespace MyTodoApp
             !IsCompleted &&
             DueDate.HasValue &&
             DueDate.Value.Date < DateTime.Today;
+
+        // サブタスクかどうか
+        public bool IsSubtask => ParentId.HasValue;
+
+        // 子タスクを持っているか
+        private bool _hasChildren;
+
+        // 子タスクを展開しているか
+        private bool _isExpanded = true;
+
+        public bool HasChildren
+        {
+            get => _hasChildren;
+            set
+            {
+                if (_hasChildren == value) return;
+
+                _hasChildren = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 子タスクの展開状態
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            set
+            {
+                if (_isExpanded == value) return;
+
+                _isExpanded = value;
+                OnPropertyChanged();
+            }
+        }
     }
 
     // 優先度

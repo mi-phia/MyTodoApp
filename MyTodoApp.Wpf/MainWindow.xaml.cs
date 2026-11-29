@@ -26,6 +26,9 @@ namespace MyTodoApp.Wpf
         // 削除対象のタスク
         private TodoItem? _deletingTodo;
 
+        // サブタスクの追加先となる親タスク
+        private TodoItem? _subtaskParent;
+
         // ウィンドウ設定の保存先
         private readonly string _windowSettingsPath =
             System.IO.Path.Combine(
@@ -152,17 +155,107 @@ namespace MyTodoApp.Wpf
             }
             else
             {
-                // DBに新しいタスクを追加
+                // 親IDを指定してタスクを追加
+                int? parentId = _subtaskParent?.Id;
+
                 _manager.AddTodo(
                     taskTitle,
                     _repository,
                     dueDate,
                     priority,
-                    selectedTagIds);
+                    selectedTagIds,
+                    parentId);
+
+                // 一覧の表示条件を再評価
+                _viewModel.TodosView.Refresh();
+
+                if (_subtaskParent != null)
+                {
+                    TaskStatusTextBlock.Text =
+                        $"「{taskTitle}」を「{_subtaskParent.Title}」のサブタスクとして追加しました。";
+                }
+                else
+                {
+                    TaskStatusTextBlock.Text =
+                        $"「{taskTitle}」を追加しました。";
+                }
             }
 
             // 入力フォームをリセット
             ResetInputForm();
+        }
+
+        // サブタスク追加ボタン
+        private void AddSubtaskButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンから親タスクを取得
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem parent)
+            {
+                return;
+            }
+
+            // サブタスクを親にすることはできない
+            if (parent.IsSubtask)
+            {
+                return;
+            }
+
+            // 編集中なら編集モードを解除
+            if (_editingTodo != null)
+            {
+                ResetInputForm();
+            }
+
+            // 追加先の親タスクを保存
+            _subtaskParent = parent;
+
+            // 追加モードの表示
+            SubtaskModeTextBlock.Text =
+                $"親タスク：「{parent.Title}」";
+
+            SubtaskModePanel.Visibility =
+                Visibility.Visible;
+
+            // ボタンの表示を変更
+            AddButton.Content = "サブタスク追加";
+
+            // 入力欄にフォーカス
+            TaskInputTextBox.Focus();
+
+            // 操作結果
+            TaskStatusTextBlock.Text =
+                $"「{parent.Title}」のサブタスクを追加できます。";
+        }
+
+        // サブタスク追加モードのキャンセル
+        private void CancelSubtaskModeButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力フォームをリセット
+            ResetInputForm();
+
+            TaskStatusTextBlock.Text =
+                "サブタスクの追加をキャンセルしました。";
+        }
+
+        // サブタスクの開閉ボタン
+        private void ToggleSubtasksButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // ボタンから親タスクを取得
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem parent)
+            {
+                return;
+            }
+
+            // ViewModelで表示状態を切り替える
+            _viewModel.ToggleSubtasks(parent);
         }
 
         // チェックボックスがクリックされた時の処理
@@ -231,8 +324,11 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
+            // 以前の追加モードを解除
+            ResetInputForm();
+
             // 編集対象を保持
-                // (他のメソッドで使えるように)
+            // (他のメソッドで使えるように)
             _editingTodo = todo;
 
             // 情報をフォームに設定
@@ -358,6 +454,12 @@ namespace MyTodoApp.Wpf
         {
             // 編集モードを解除
             _editingTodo = null;
+
+            // サブタスク追加モードを解除
+            _subtaskParent = null;
+
+            SubtaskModePanel.Visibility =
+                Visibility.Collapsed;
 
             // タスク名を空欄にする
             TaskInputTextBox.Clear();
@@ -620,7 +722,6 @@ namespace MyTodoApp.Wpf
                     MessageBoxImage.Error);
             }
         }
-
 
         // バックアップ関連
         // バックアップ作成ボタンがクリックされたときの処理
