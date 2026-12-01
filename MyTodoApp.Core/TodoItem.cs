@@ -137,8 +137,6 @@ namespace MyTodoApp
         // 完了したサブタスクの数
         private int _completedSubtaskCount;
 
-        // 最後のサブタスクかどうか
-        private bool _isLastSubtask;
 
         public bool HasChildren
         {
@@ -196,19 +194,6 @@ namespace MyTodoApp
                 // 進捗率と表示文字列の更新を通知
                 OnPropertyChanged(nameof(SubtaskProgress));
                 OnPropertyChanged(nameof(SubtaskProgressText));
-            }
-        }
-
-        // 最後のサブタスクかどうか
-        public bool IsLastSubtask
-        {
-            get => _isLastSubtask;
-            set
-            {
-                if (_isLastSubtask == value) return;
-
-                _isLastSubtask = value;
-                OnPropertyChanged();
             }
         }
 

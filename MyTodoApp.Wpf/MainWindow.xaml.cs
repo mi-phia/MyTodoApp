@@ -29,6 +29,9 @@ namespace MyTodoApp.Wpf
         // サブタスクの追加先となる親タスク
         private TodoItem? _subtaskParent;
 
+        // 編集中のタグID
+        private int? _editingTagId;
+
         // ウィンドウ設定の保存先
         private readonly string _windowSettingsPath =
             System.IO.Path.Combine(
@@ -479,16 +482,15 @@ namespace MyTodoApp.Wpf
             // タグの選択を解除
             TagSelectionListBox.SelectedItems.Clear();
 
-            // 新しいタグの入力欄をクリア
-            NewTagTextBox.Clear();
         }
 
-        // タグ追加ボタン
-        private void AddTagButton_Click(
+        // サイドバーのタグ追加・更新ボタン
+        private void SidebarAddTagButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            string tagName = NewTagTextBox.Text.Trim();
+            // タグ名を取得
+            string tagName = SidebarTagNameTextBox.Text.Trim();
 
             // 空欄チェック
             if (string.IsNullOrWhiteSpace(tagName))
@@ -497,41 +499,185 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
+            // 同じ名前のタグが存在しないか確認
+            // 編集中の自分自身は除外する
+            bool alreadyExists = _viewModel.AvailableTags.Any(
+                tag =>
+                    tag.Id != (_editingTagId ?? 0) &&
+                    string.Equals(
+                        tag.Name,
+                        tagName,
+                        StringComparison.OrdinalIgnoreCase));
+
+            if (alreadyExists)
+            {
+                MessageBox.Show(
+                    "同じ名前のタグが既に存在します。");
+
+                return;
+            }
+
+            // 選択されている色を取得
+            string tagColor =
+                SidebarTagColorComboBox.SelectedValue as string
+                ?? "#2563EB";
+
             try
             {
-                // DBにタグを追加
-                int tagId = _repository.InsertTag(tagName);
-
-                // タグ一覧を再読み込み
-                _viewModel.LoadTags(_repository);
-
-                // 選択状態をリセット
-                TagSelectionListBox.SelectedItems.Clear();
-
-                // 追加したタグを選択状態にする
-                foreach (Tag tag in _viewModel.AvailableTags)
+                // 編集モードの場合
+                if (_editingTagId.HasValue)
                 {
-                    if (tag.Id == tagId)
+                    int tagId = _editingTagId.Value;
+
+                    // 現在の絞り込み条件を保持
+                    int selectedTagId = _viewModel.SelectedTagId;
+
+                    // タグ名を更新
+                    bool nameUpdated = _repository.UpdateTagName(
+                        tagId,
+                        tagName);
+
+                    if (!nameUpdated)
                     {
-                        TagSelectionListBox.SelectedItems.Add(tag);
-                        break;
+                        MessageBox.Show(
+                            "タグ名を更新できませんでした。");
+                        return;
                     }
+
+                    // タグの色を更新
+                    bool colorUpdated = _repository.UpdateTagColor(
+                        tagId,
+                        tagColor);
+
+                    if (!colorUpdated)
+                    {
+                        MessageBox.Show(
+                            "タグの色を更新できませんでした。");
+                        return;
+                    }
+
+                    // タスク一覧を再読み込み
+                    _manager.LoadTodosFromDatabase(_repository);
+
+                    // タグ一覧を再読み込み
+                    _viewModel.LoadTags(_repository);
+
+                    // 絞り込み条件を維持
+                    _viewModel.SelectedTagId = selectedTagId;
+
+                    // タスク一覧を更新
+                    _viewModel.TodosView.Refresh();
+
+                    // 入力フォームを初期状態に戻す
+                    ResetTagEditor();
+
+                    TaskStatusTextBlock.Text =
+                        $"タグ「{tagName}」を更新しました。";
                 }
+                else
+                {
+                    // 新しいタグを追加
+                    _repository.InsertTag(
+                        tagName,
+                        tagColor);
 
-                NewTagTextBox.Clear();
+                    // タグ一覧を再読み込み
+                    _viewModel.LoadTags(_repository);
 
-                TaskStatusTextBlock.Text =
-                    $"タグ「{tagName}」を追加しました。";
+                    // 入力フォームを初期状態に戻す
+                    ResetTagEditor();
+
+                    TaskStatusTextBlock.Text =
+                        $"タグ「{tagName}」を追加しました。";
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "タグの更新",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    $"タグの追加に失敗しました。\n{ex.Message}",
-                    "タグ追加エラー",
+                    $"タグの保存に失敗しました。\n{ex.Message}",
+                    "タグ保存エラー",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
         }
+
+        // タグ入力フォームを初期状態に戻す
+        private void ResetTagEditor()
+        {
+            // 編集状態を解除
+            _editingTagId = null;
+
+            // タグ名をクリア
+            SidebarTagNameTextBox.Clear();
+
+            // 色を初期状態に戻す
+            SidebarTagColorComboBox.SelectedIndex = 0;
+
+            // タイトルを戻す
+            SidebarTagFormTitleTextBlock.Text = "タグを追加";
+
+            // ボタンを追加に戻す
+            SidebarTagSaveButton.Content = "タグ追加";
+        }
+
+
+        // タグ編集ボタン
+        private void EditTagButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンからタグを取得
+            if (sender is not Button button ||
+                button.DataContext is not Tag tag)
+            {
+                return;
+            }
+
+            // 編集するタグのIDを保存
+            _editingTagId = tag.Id;
+
+            // 入力欄にタグ名を設定
+            SidebarTagNameTextBox.Text = tag.Name;
+
+            // 色を設定
+            SidebarTagColorComboBox.SelectedValue = tag.Color;
+
+            // タイトルを変更
+            SidebarTagFormTitleTextBlock.Text = "タグを編集";
+
+            // ボタンを更新に変更
+            SidebarTagSaveButton.Content = "更新";
+
+            // 入力欄にフォーカス
+            SidebarTagNameTextBox.Focus();
+            SidebarTagNameTextBox.SelectAll();
+
+            // 操作結果
+            TaskStatusTextBlock.Text =
+                $"タグ「{tag.Name}」を編集中です。";
+        }
+
+        // 絞り込み解除ボタン
+        private void ClearTagFilterButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // タグによる絞り込みを解除
+            _viewModel.SelectedTagId = 0;
+
+            // 操作結果
+            TaskStatusTextBlock.Text =
+                "タグの絞り込みを解除しました。";
+        }
+
 
         // タグ削除ボタン
         private void DeleteTagButton_Click(
@@ -587,6 +733,12 @@ namespace MyTodoApp.Wpf
                 // 操作結果を表示
                 TaskStatusTextBlock.Text =
                     $"タグ「{tag.Name}」を削除しました。";
+
+                // 編集中のタグを削除した場合
+                if (_editingTagId == tag.Id)
+                {
+                    ResetTagEditor();
+                }
             }
             catch (Exception ex)
             {

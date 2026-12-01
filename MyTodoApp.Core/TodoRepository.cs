@@ -817,9 +817,11 @@ namespace MyTodoApp
 
 /// タグ用操作
         // タグの追加
-        public int InsertTag(string name)
+        public int InsertTag(
+            string name,
+            string color = "#2563EB")
         {
-            // 空欄チェック
+            // タグ名の空欄チェック
             if (string.IsNullOrWhiteSpace(name))
             {
                 throw new ArgumentException(
@@ -827,7 +829,17 @@ namespace MyTodoApp
                     nameof(name));
             }
 
-            // 前後の空白を削除
+            // 色の形式を確認
+            if (string.IsNullOrWhiteSpace(color) ||
+                color.Length != 7 ||
+                color[0] != '#' ||
+                !color.Skip(1).All(Uri.IsHexDigit))
+            {
+                throw new ArgumentException(
+                    "色は #RRGGBB 形式で指定してください。",
+                    nameof(color));
+            }
+
             name = name.Trim();
 
             using var connection = CreateConnection();
@@ -836,8 +848,8 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                INSERT INTO Tags(Name)
-                VALUES ($name)
+                INSERT INTO Tags(Name, Color)
+                VALUES ($name, $color)
                 ON CONFLICT(Name) DO NOTHING;
 
                 SELECT Id
@@ -846,6 +858,7 @@ namespace MyTodoApp
             ";
 
             command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$color", color);
 
             return Convert.ToInt32(command.ExecuteScalar());
         }
