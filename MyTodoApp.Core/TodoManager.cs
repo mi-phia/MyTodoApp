@@ -230,6 +230,9 @@ namespace MyTodoApp
                 }
             }
 
+            // 親タスクの進捗情報を更新
+            RefreshParentChildInfo();
+
             return true;
         }
 
@@ -433,15 +436,35 @@ namespace MyTodoApp
             return _todos.Count > 0;
         }
 
-        // 親タスクが子タスクを持っているか更新
+        // 親タスクの子タスク情報を更新
         private void RefreshParentChildInfo()
         {
+            // すべてのタスクの最後判定をリセット
+            foreach (TodoItem todo in _todos)
+            {
+                todo.IsLastSubtask = false;
+            }
+
+            // すべての親タスクを確認
             foreach (TodoItem parent in _todos.Where(
                 item => item.ParentId == null))
             {
-                // この親に紐づいている子タスクが存在するか
-                parent.HasChildren = _todos.Any(
-                    child => child.ParentId == parent.Id);
+                // 親に紐づいているサブタスクを取得
+                // 表示順に合わせてID順に並べる
+                List<TodoItem> children = _todos
+                    .Where(child => child.ParentId == parent.Id)
+                    .OrderBy(child => child.Id)
+                    .ToList();
+
+                // 子タスクを持っているか更新
+                parent.HasChildren = children.Count > 0;
+
+                // 最後のサブタスクを判定
+                for (int i = 0; i < children.Count; i++)
+                {
+                    children[i].IsLastSubtask =
+                        i == children.Count - 1;
+                }
             }
         }
     }

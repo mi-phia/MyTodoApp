@@ -259,7 +259,7 @@ namespace MyTodoApp.Wpf
         }
 
         // チェックボックスがクリックされた時の処理
-        private void TaskCheckBox_Changed(
+        private void TaskCheckBox_Click(
             object sender,
             RoutedEventArgs e)
         {

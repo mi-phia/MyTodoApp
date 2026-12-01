@@ -131,6 +131,15 @@ namespace MyTodoApp
         // 子タスクを展開しているか
         private bool _isExpanded = true;
 
+        // サブタスクの総数
+        private int _subtaskCount;
+
+        // 完了したサブタスクの数
+        private int _completedSubtaskCount;
+
+        // 最後のサブタスクかどうか
+        private bool _isLastSubtask;
+
         public bool HasChildren
         {
             get => _hasChildren;
@@ -155,6 +164,63 @@ namespace MyTodoApp
                 OnPropertyChanged();
             }
         }
+
+        // サブタスクの総数
+        public int SubtaskCount
+        {
+            get => _subtaskCount;
+            set
+            {
+                if (_subtaskCount == value) return;
+
+                _subtaskCount = value;
+                OnPropertyChanged();
+
+                // 進捗率と表示文字列の更新を通知
+                OnPropertyChanged(nameof(SubtaskProgress));
+                OnPropertyChanged(nameof(SubtaskProgressText));
+            }
+        }
+
+        // 完了したサブタスクの数
+        public int CompletedSubtaskCount
+        {
+            get => _completedSubtaskCount;
+            set
+            {
+                if (_completedSubtaskCount == value) return;
+
+                _completedSubtaskCount = value;
+                OnPropertyChanged();
+
+                // 進捗率と表示文字列の更新を通知
+                OnPropertyChanged(nameof(SubtaskProgress));
+                OnPropertyChanged(nameof(SubtaskProgressText));
+            }
+        }
+
+        // 最後のサブタスクかどうか
+        public bool IsLastSubtask
+        {
+            get => _isLastSubtask;
+            set
+            {
+                if (_isLastSubtask == value) return;
+
+                _isLastSubtask = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 進捗率（0～100）
+        public double SubtaskProgress =>
+            SubtaskCount == 0
+                ? 0
+                : (double)CompletedSubtaskCount / SubtaskCount * 100;
+
+        // 進捗状況の表示文字列
+        public string SubtaskProgressText =>
+            $"{CompletedSubtaskCount} / {SubtaskCount} 件完了";
     }
 
     // 優先度

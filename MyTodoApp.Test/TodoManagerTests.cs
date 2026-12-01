@@ -1030,6 +1030,71 @@ namespace MyTodoApp.Test
             Assert.False(savedParent.IsCompleted);
         }
 
+        // サブタスクの進捗率が正しく更新される
+        [Fact]
+        public void SubtaskProgress_ShouldUpdate_WhenChildStatusChanges()
+        {
+            using var db = new TestDatabase();
+
+            var repository = db.Repository;
+            var manager = new TodoManager();
+
+            // 親タスクを追加
+            manager.AddTodo("買い物", repository);
+
+            int parentId = manager.Todos[0].Id;
+
+            // 子タスクを2件追加
+            manager.AddTodo(
+                "牛乳を買う",
+                repository,
+                parentId: parentId);
+
+            manager.AddTodo(
+                "卵を買う",
+                repository,
+                parentId: parentId);
+
+            var parent = manager.Todos
+                .First(item => item.Id == parentId);
+
+            // 初期状態を確認
+            Assert.Equal(2, parent.SubtaskCount);
+            Assert.Equal(0, parent.CompletedSubtaskCount);
+            Assert.Equal(0, parent.SubtaskProgress);
+
+            // 1件目を完了
+            var firstChild = manager.Todos
+                .First(item => item.ParentId == parentId);
+
+            manager.UpdateTodoStatusById(
+                firstChild.Id,
+                true,
+                repository);
+
+            // 50%になることを確認
+            Assert.Equal(50, parent.SubtaskProgress);
+            Assert.Equal(1, parent.CompletedSubtaskCount);
+
+            // 2件目も完了
+            var secondChild = manager.Todos
+                .Last(item => item.ParentId == parentId);
+
+            manager.UpdateTodoStatusById(
+                secondChild.Id,
+                true,
+                repository);
+
+            // 100%になることを確認
+            Assert.Equal(100, parent.SubtaskProgress);
+            Assert.Equal(2, parent.CompletedSubtaskCount);
+
+            // 表示文字列も確認
+            Assert.Equal(
+                "2 / 2 件完了",
+                parent.SubtaskProgressText);
+        }
+
         // 接続準備
         private sealed class TestDatabase : IDisposable
         {
