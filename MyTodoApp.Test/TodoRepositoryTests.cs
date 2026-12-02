@@ -1126,7 +1126,7 @@ namespace MyTodoApp.Test
                 Tag tag = Assert.Single(repository.GetAllTags());
 
                 // 初期色が設定されているか
-                Assert.Equal("#DBEAFE", tag.Color);
+                Assert.Equal("#87CEFA", tag.Color);
             }
             finally
             {

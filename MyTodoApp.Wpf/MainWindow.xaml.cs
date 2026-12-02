@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using System.Windows.Media.Animation;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace MyTodoApp.Wpf
 {
@@ -493,9 +495,15 @@ namespace MyTodoApp.Wpf
             string tagName = SidebarTagNameTextBox.Text.Trim();
 
             // 空欄チェック
-            if (string.IsNullOrWhiteSpace(tagName))
+            if (string.IsNullOrWhiteSpace(tagName) ||
+                tagName == "＃")
             {
-                MessageBox.Show("タグ名を入力してください。");
+                MessageBox.Show(
+                    "タグ名を入力してください。",
+                    "入力内容の確認",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+
                 return;
             }
 
@@ -616,7 +624,8 @@ namespace MyTodoApp.Wpf
             _editingTagId = null;
 
             // タグ名をクリア
-            SidebarTagNameTextBox.Clear();
+            // タグ名を初期状態に戻す
+            SidebarTagNameTextBox.Text = "＃";
 
             // 色を初期状態に戻す
             SidebarTagColorComboBox.SelectedIndex = 0;
@@ -625,19 +634,53 @@ namespace MyTodoApp.Wpf
             SidebarTagFormTitleTextBlock.Text = "タグを追加";
 
             // ボタンを追加に戻す
-            SidebarTagSaveButton.Content = "タグ追加";
+            SidebarTagSaveButton.Content = "追加";
+
+            // 入力フォームを閉じる
+            SidebarTagEditorPanel.Visibility = Visibility.Collapsed;
         }
 
+        // 新しいタグの追加ボタン
+        private void AddNewTagButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 編集状態を解除して追加モードにする
+            ResetTagEditor();
+
+            // 入力フォームを可視化
+            SidebarTagEditorPanel.Visibility = Visibility.Visible;
+
+            // タグ名の入力欄にフォーカス
+            SidebarTagNameTextBox.Focus();
+
+            // 操作結果
+            TaskStatusTextBlock.Text =
+                "新しいタグを追加できます。";
+        }
+
+        // タグ入力のキャンセルボタン
+        private void CancelTagEditorButton_Click(object sender, RoutedEventArgs e)
+        {
+            ResetTagEditor();
+
+            TaskStatusTextBlock.Text = "タグの編集をキャンセルしました。";
+        }
 
         // タグ編集ボタン
         private void EditTagButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // クリックされたボタンからタグを取得
-            if (sender is not Button button ||
-                button.DataContext is not Tag tag)
+            // 選択されているタグを取得
+            if (TagManagementListBox.SelectedItem is not Tag tag)
             {
+                MessageBox.Show(
+                    "編集するタグを選択してください。",
+                    "タグ編集",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
                 return;
             }
 
@@ -655,6 +698,9 @@ namespace MyTodoApp.Wpf
 
             // ボタンを更新に変更
             SidebarTagSaveButton.Content = "更新";
+
+            // 入力フォームを可視化
+            SidebarTagEditorPanel.Visibility = Visibility.Visible;
 
             // 入力欄にフォーカス
             SidebarTagNameTextBox.Focus();
@@ -679,15 +725,74 @@ namespace MyTodoApp.Wpf
         }
 
 
+        // タグをクリックしたときの処理
+        private void TagManagementListBox_PreviewMouseLeftButtonDown(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            // タグ一覧を取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // クリックされた場所から親要素をたどる
+            DependencyObject? current =
+                e.OriginalSource as DependencyObject;
+
+            while (current != null && current != listBox)
+            {
+                // 編集・削除ボタンが押された場合は
+                // 絞り込み解除を行わない
+                if (current is Button)
+                {
+                    return;
+                }
+
+                // クリックされたタグの一覧項目を取得
+                if (current is ListBoxItem item)
+                {
+                    // すでに選択されているタグの場合
+                    if (item.IsSelected)
+                    {
+                        // 通常のクリック処理を止める
+                        e.Handled = true;
+
+                        // 選択を解除
+                        item.IsSelected = false;
+                        listBox.SelectedItem = null;
+
+                        // タグの絞り込みを解除
+                        _viewModel.SelectedTagId = 0;
+
+                        // 操作結果を表示
+                        TaskStatusTextBlock.Text =
+                            "タグの絞り込みを解除しました。";
+                    }
+
+                    return;
+                }
+
+                // さらに親の要素へ移動
+                current = VisualTreeHelper.GetParent(current);
+            }
+        }
+
+
         // タグ削除ボタン
         private void DeleteTagButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // クリックされたボタンを取得
-            if (sender is not Button button ||
-                button.DataContext is not Tag tag)
+            // 選択されているタグを取得
+            if (TagManagementListBox.SelectedItem is not Tag tag)
             {
+                MessageBox.Show(
+                    "削除するタグを選択してください。",
+                    "タグ削除",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
                 return;
             }
 

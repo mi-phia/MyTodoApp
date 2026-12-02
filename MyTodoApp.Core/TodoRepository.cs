@@ -143,7 +143,7 @@ namespace MyTodoApp
                 (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Name TEXT NOT NULL COLLATE NOCASE UNIQUE,
-                    Color TEXT NOT NULL DEFAULT '#DBEAFE'
+                    Color TEXT NOT NULL DEFAULT '#87CEFA'
                 );
 
                 CREATE TABLE IF NOT EXISTS TodoTags
@@ -208,7 +208,7 @@ namespace MyTodoApp
                 command.CommandText = @"
                     ALTER TABLE Tags
                     ADD COLUMN Color TEXT NOT NULL
-                    DEFAULT '#DBEAFE';
+                    DEFAULT '#87CEFA';
                 ";
 
                 command.ExecuteNonQuery();
@@ -876,7 +876,7 @@ namespace MyTodoApp
             command.CommandText = @"
                 SELECT Id, Name, Color
                 FROM Tags
-                ORDER BY Name COLLATE NOCASE;
+                ORDER BY Id ASC;
             ";
 
             using var reader = command.ExecuteReader();

@@ -14,6 +14,6 @@ namespace MyTodoApp
         public string Name { get; set; } = "";
 
         // タグの色（初期値は青）
-        public string Color { get; set; } = "#DBEAFE";
+        public string Color { get; set; } = "#87CEFA";
     }
 }
