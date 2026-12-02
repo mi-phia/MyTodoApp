@@ -28,8 +28,8 @@
 
         <!-- タグボタン共通デザイン -->
         <Style
-            x:Key="TagChipListBoxItemStyle"
-            TargetType="{x:Type ListBoxItem}">
+    x:Key="TagChipListBoxItemStyle"
+    TargetType="{x:Type ListBoxItem}">
 
             <!-- ボタンのサイズ -->
             <Setter Property="Height" Value="34"/>
@@ -41,9 +41,12 @@
             <!-- ボタンの配置 -->
             <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+            <!-- フォーカス時の枠を非表示 -->
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+
             <!-- ボタンの形状 -->
             <Setter Property="Template">
 
@@ -51,87 +54,106 @@
 
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
 
-                        <Grid>
+                        <Border
+    CornerRadius="13"
+    SnapsToDevicePixels="True"
+    UseLayoutRounding="True">
 
-                            <!-- 選択されたときの背景 -->
-                            <Border
-                                x:Name="SelectedBackground"
-                                Background="{Binding Color,
-                                    Converter={StaticResource TagColorToBrushConverter}}"
-                                BorderBrush="{Binding Color,
-                                    Converter={StaticResource TagColorToBrushConverter}}"
-                                BorderThickness="2"
-                                CornerRadius="13"
-                                Opacity="0"/>
+                            <Border.Style>
 
-                            <!-- 通常時の背景と枠線 -->
-                            <Border
-                                x:Name="NormalBackground"
-                                Background="White"
-                                BorderBrush="{Binding Color,
-                                    Converter={StaticResource TagColorToBrushConverter}}"
-                                BorderThickness="2"
-                                CornerRadius="13"/>
+                                <Style TargetType="{x:Type Border}">
 
-                            <!-- 通常時の文字 -->
+                                    <!-- 通常時 -->
+                                    <Setter
+                Property="Background"
+                Value="White"/>
+
+                                    <Setter
+                Property="BorderBrush"
+                Value="{Binding Color,
+                    Converter={StaticResource TagColorToBrushConverter}}"/>
+
+                                    <Setter
+                Property="BorderThickness"
+                Value="2"/>
+
+                                    <Setter
+                Property="Padding"
+                Value="16,6"/>
+
+                                    <Style.Triggers>
+
+                                        <!-- 選択時 -->
+                                        <DataTrigger
+                    Binding="{Binding IsSelected,
+                        RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                    Value="True">
+
+                                            <!-- 背景をタグの色で全面塗りつぶす -->
+                                            <Setter
+                        Property="Background"
+                        Value="{Binding Color,
+                            Converter={StaticResource TagColorToBrushConverter}}"/>
+
+                                            <!-- 枠線をなくす -->
+                                            <Setter
+                        Property="BorderThickness"
+                        Value="0"/>
+
+                                            <!-- 枠線がなくなった分だけ余白を増やす -->
+                                            <Setter
+                        Property="Padding"
+                        Value="18,8"/>
+
+                                        </DataTrigger>
+
+                                    </Style.Triggers>
+
+                                </Style>
+
+                            </Border.Style>
+
+                            <!-- タグ名 -->
                             <TextBlock
-                                x:Name="NormalText"
-                                Text="{Binding Name}"
-                                Foreground="{Binding Color,
-                                    Converter={StaticResource TagColorToBrushConverter}}"
-                                FontSize="15"
-                                FontWeight="Bold"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Margin="16,6"/>
+                        Text="{Binding Name}"
+                        FontSize="15"
+                        FontWeight="Bold"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
 
-                            <!-- 選択時の文字 -->
-                            <TextBlock
-                                x:Name="SelectedText"
-                                Text="{Binding Name}"
-                                Foreground="White"
-                                FontSize="15"
-                                FontWeight="Bold"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Margin="16,6"
-                                Visibility="Collapsed"/>
+                                <TextBlock.Style>
 
-                        </Grid>
+                                    <Style TargetType="{x:Type TextBlock}">
 
-                        <!-- 選択状態によるデザイン変更 -->
-                        <ControlTemplate.Triggers>
+                                        <!-- 通常時の文字色 -->
+                                        <Setter
+                                    Property="Foreground"
+                                    Value="{Binding Color,
+                                        Converter={StaticResource TagColorToBrushConverter}}"/>
 
-                            <!-- 選択されたとき -->
-                            <Trigger Property="IsSelected" Value="True">
+                                        <!-- 選択時は白文字 -->
+                                        <Style.Triggers>
 
-                                <!-- 色付き背景を表示 -->
-                                <Setter
-                                    TargetName="SelectedBackground"
-                                    Property="Opacity"
-                                    Value="1"/>
+                                            <DataTrigger
+                                        Binding="{Binding IsSelected,
+                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                        Value="True">
 
-                                <!-- 白い背景を隠す -->
-                                <Setter
-                                    TargetName="NormalBackground"
-                                    Property="Visibility"
-                                    Value="Collapsed"/>
+                                                <Setter
+                                            Property="Foreground"
+                                            Value="White"/>
 
-                                <!-- 通常時の文字を隠す -->
-                                <Setter
-                                    TargetName="NormalText"
-                                    Property="Visibility"
-                                    Value="Collapsed"/>
+                                            </DataTrigger>
 
-                                <!-- 白い文字を表示 -->
-                                <Setter
-                                    TargetName="SelectedText"
-                                    Property="Visibility"
-                                    Value="Visible"/>
+                                        </Style.Triggers>
 
-                            </Trigger>
+                                    </Style>
 
-                        </ControlTemplate.Triggers>
+                                </TextBlock.Style>
+
+                            </TextBlock>
+
+                        </Border>
 
                     </ControlTemplate>
 
@@ -896,6 +918,7 @@
 
                         <!-- タグ管理 -->
                         <Expander
+                            x:Name="TagManagementExpander"
                             IsExpanded="False"
                             Margin="0,0,0,15"
                             Foreground="#52627F">
@@ -917,15 +940,6 @@
                                     FontWeight="Bold"
                                     Margin="0,0,0,8"/>
 
-                                <Button
-                                    Content="すべて表示"
-                                    Width="200"
-                                    Height="30"
-                                    HorizontalAlignment="Left"
-                                    Margin="0,0,0,5"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Click="ClearTagFilterButton_Click"/>
-
                                 <!-- タグ一覧 -->
                                 <ListBox
                                     x:Name="TagManagementListBox"
@@ -936,7 +950,7 @@
                                     SelectionMode="Single"
                                     BorderThickness="0"
                                     Background="Transparent"
-                                    HorizontalContentAlignment="Stretch">
+                                    HorizontalContentAlignment="Left">
 
                                     <!-- タグ一覧の各行のデザイン -->
                                     <ListBox.ItemContainerStyle>
@@ -945,8 +959,8 @@
 
                                             <Setter Property="Padding" Value="0"/>
                                             <Setter Property="Margin" Value="0,3"/>
-                                            <Setter Property="HorizontalContentAlignment"
-                                                Value="Stretch"/>
+                                            <Setter Property="HorizontalAlignment" Value="Left"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Left"/>
                                             <Setter Property="Background" Value="Transparent"/>
                                             <Setter Property="BorderThickness" Value="0"/>
                                             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -976,111 +990,97 @@
 
                                         <DataTemplate>
 
-                                            <Grid Margin="0,2">
+                                            <Grid
+        Margin="0,2"
+        HorizontalAlignment="Left">
 
-                                                <!-- タグボタン -->
-                                                <Grid
-                                                    Grid.Column="0"
-                                                    Height="34"
-                                                    Margin="0,0,5,0">
+                                                <Border
+    Height="34"
+    MinWidth="66"
+    CornerRadius="14"
+    SnapsToDevicePixels="True"
+    UseLayoutRounding="True">
 
-                                                    <!-- 通常時の背景 -->
-                                                    <Border
-                                                        x:Name="NormalTagBackground"
-                                                        Background="White"
-                                                        BorderBrush="{Binding Color,
-                                                            Converter={StaticResource TagColorToBrushConverter}}"
-                                                        BorderThickness="2"
-                                                        CornerRadius="14">
+                                                    <Border.Style>
+                                                        <Style TargetType="{x:Type Border}">
 
-                                                        <Border.Style>
+                                                            <!-- 通常時 -->
+                                                            <Setter
+            Property="Background"
+            Value="White"/>
 
-                                                            <Style TargetType="{x:Type Border}">
+                                                            <Setter
+            Property="BorderBrush"
+            Value="{Binding Color,
+                Converter={StaticResource TagColorToBrushConverter}}"/>
 
-                                                                <Style.Triggers>
+                                                            <Setter
+            Property="BorderThickness"
+            Value="2"/>
 
-                                                                    <!-- 選択時は通常背景を隠す -->
-                                                                    <DataTrigger
-                                                                        Binding="{Binding IsSelected,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                                                        Value="True">
+                                                            <Setter
+            Property="Padding"
+            Value="10,0"/>
 
-                                                                        <Setter
-                                                                            Property="Visibility"
-                                                                            Value="Collapsed"/>
+                                                            <Style.Triggers>
 
-                                                                    </DataTrigger>
+                                                                <!-- 選択時 -->
+                                                                <DataTrigger
+                Binding="{Binding IsSelected,
+                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                Value="True">
 
-                                                                </Style.Triggers>
+                                                                    <!-- タグ色で塗りつぶす -->
+                                                                    <Setter
+                    Property="Background"
+                    Value="{Binding Color,
+                        Converter={StaticResource TagColorToBrushConverter}}"/>
 
-                                                            </Style>
+                                                                    <!-- 枠線をなくす -->
+                                                                    <Setter
+                    Property="BorderThickness"
+                    Value="0"/>
 
-                                                        </Border.Style>
+                                                                    <!-- 枠線分の余白を補う -->
+                                                                    <Setter
+                    Property="Padding"
+                    Value="12,2"/>
 
-                                                    </Border>
+                                                                </DataTrigger>
 
-                                                    <!-- 選択時の背景 -->
-                                                    <Border
-                                                        Background="{Binding Color,
-                                                            Converter={StaticResource TagColorToBrushConverter}}"
-                                                        BorderBrush="{Binding Color,
-                                                            Converter={StaticResource TagColorToBrushConverter}}"
-                                                        BorderThickness="2"
-                                                        CornerRadius="14">
+                                                            </Style.Triggers>
 
-                                                        <Border.Style>
-
-                                                            <Style TargetType="{x:Type Border}">
-
-                                                                <Setter Property="Opacity" Value="0"/>
-
-                                                                <Style.Triggers>
-
-                                                                    <DataTrigger
-                                                                        Binding="{Binding IsSelected,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                                                        Value="True">
-
-                                                                        <Setter
-                                                                            Property="Opacity"
-                                                                            Value="1"/>
-
-                                                                    </DataTrigger>
-
-                                                                </Style.Triggers>
-
-                                                            </Style>
-
-                                                        </Border.Style>
-
-                                                    </Border>
-
-                                                    <!-- 通常時の文字 -->
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <!-- タグ名 -->
                                                     <TextBlock
-                                                        Text="{Binding Name}"
-                                                        Foreground="{Binding Color,
-                                                            Converter={StaticResource TagColorToBrushConverter}}"
-                                                        FontSize="14"
-                                                        FontWeight="Bold"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center">
+                Text="{Binding Name}"
+                FontSize="14"
+                FontWeight="Bold"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
 
                                                         <TextBlock.Style>
 
                                                             <Style TargetType="{x:Type TextBlock}">
 
-                                                                <Setter Property="Visibility"
-                                                                    Value="Visible"/>
+                                                                <!-- 通常時の文字色 -->
+                                                                <Setter
+                            Property="Foreground"
+                            Value="{Binding Color,
+                                Converter={StaticResource TagColorToBrushConverter}}"/>
 
                                                                 <Style.Triggers>
 
+                                                                    <!-- 選択時は白文字 -->
                                                                     <DataTrigger
-                                                                        Binding="{Binding IsSelected,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                                                        Value="True">
+                                Binding="{Binding IsSelected,
+                                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                Value="True">
 
-                                                                        <Setter Property="Visibility"
-                                                                            Value="Collapsed"/>
+                                                                        <Setter
+                                    Property="Foreground"
+                                    Value="White"/>
 
                                                                     </DataTrigger>
 
@@ -1092,48 +1092,11 @@
 
                                                     </TextBlock>
 
-                                                    <!-- 選択時の白い文字 -->
-                                                    <TextBlock
-                                                        Text="{Binding Name}"
-                                                        Foreground="White"
-                                                        FontSize="14"
-                                                        FontWeight="Bold"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center">
-
-                                                        <TextBlock.Style>
-
-                                                            <Style TargetType="{x:Type TextBlock}">
-
-                                                                <Setter Property="Visibility"
-                                                                    Value="Collapsed"/>
-
-                                                                <Style.Triggers>
-
-                                                                    <DataTrigger
-                                                                        Binding="{Binding IsSelected,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                                                        Value="True">
-
-                                                                        <Setter Property="Visibility"
-                                                                            Value="Visible"/>
-
-                                                                    </DataTrigger>
-
-                                                                </Style.Triggers>
-
-                                                            </Style>
-
-                                                        </TextBlock.Style>
-
-                                                    </TextBlock>
-
-                                                </Grid>
+                                                </Border>
 
                                             </Grid>
 
                                         </DataTemplate>
-
                                     </ListBox.ItemTemplate>
 
                                 </ListBox>
@@ -1557,61 +1520,65 @@
                 FontWeight="Bold"
                 Margin="0,0,0,16"/>
 
-                <!-- サブタスク追加モードの表示 -->
-                <Border
-                    x:Name="SubtaskModePanel"
-                    Background="#EFF6FF"
-                    BorderBrush="#BFDBFE"
-                    BorderThickness="1"
-                    CornerRadius="6"
-                    Padding="8"
-                    Margin="0,0,0,10"
-                    Visibility="Collapsed">
+            <!-- サブタスク追加モードの表示 -->
+            <Border
+                x:Name="SubtaskModePanel"
+                Background="#EFF6FF"
+                BorderBrush="#BFDBFE"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="8"
+                Margin="0,0,0,10"
+                Visibility="Collapsed">
 
-                    <DockPanel LastChildFill="True">
+                <DockPanel LastChildFill="True">
 
-                        <!-- キャンセルボタン -->
-                        <Button
-                            DockPanel.Dock="Right"
-                            Content="キャンセル"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Click="CancelSubtaskModeButton_Click"/>
+                    <!-- キャンセルボタン -->
+                    <Button
+                        DockPanel.Dock="Right"
+                        Content="キャンセル"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Click="CancelSubtaskModeButton_Click"/>
 
-                        <!-- 親タスク名 -->
-                        <TextBlock
-                            x:Name="SubtaskModeTextBlock"
-                            VerticalAlignment="Center"
-                            FontWeight="SemiBold"
-                            Foreground="#1D4ED8"/>
+                    <!-- 親タスク名 -->
+                    <TextBlock
+                        x:Name="SubtaskModeTextBlock"
+                        VerticalAlignment="Center"
+                        FontWeight="SemiBold"
+                        Foreground="#1D4ED8"/>
 
-                    </DockPanel>
+                </DockPanel>
 
-                </Border>
+            </Border>
 
-                <!-- タスク名 -->
-            <TextBlock
-                Text="タスク名"
-                FontWeight="Bold"
-                Margin="0,0,0,5"/>
-
-            <TextBox
-                x:Name="TaskInputTextBox"
-                Width="300"
-                Style="{StaticResource InputTextBoxStyle}"
-                HorizontalAlignment="Left"
-                MaxLength="100"/>
-
-<!-- 期限と優先度 -->
             <Grid Margin="0,10,0,0">
 
-                <!-- 横方向への分割 -->
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="200"/>
-                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- 期限 -->
                 <StackPanel Grid.Column="0">
+                                      
+                    <TextBlock
+                        Text="タスク名"
+                        FontWeight="Bold"
+                        Margin="0,0,0,5"/>
+
+                    <TextBox
+                        x:Name="TaskInputTextBox"
+                        Width="240"
+                        Style="{StaticResource InputTextBoxStyle}"
+                        HorizontalAlignment="Left"
+                        MaxLength="30"/>
+
+                </StackPanel>
+
+                <!-- 期限 -->
+                <StackPanel 
+                    Grid.Column="1"
+                    Margin="11,0,0,0">
 
                     <TextBlock
                         Text="期限"
@@ -1620,14 +1587,16 @@
 
                     <DatePicker
                         x:Name="DueDatePicker"
-                        Width="180"
+                        Width="150"
                         HorizontalAlignment="Left"
                         Style="{StaticResource InputDatePickerStyle}"/>
 
                 </StackPanel>
 
                 <!-- 優先度 -->
-                <StackPanel Grid.Column="1">
+                <StackPanel 
+                    Grid.Column="2"
+                    Margin="7,0,0,0">
 
                     <TextBlock
                         Text="優先度"
@@ -1636,7 +1605,7 @@
 
                     <ComboBox
                         x:Name="PriorityComboBox"
-                        Width="180"
+                        Width="150"
                             Style="{StaticResource InputComboBoxStyle}"
                         SelectedIndex="1"
                         HorizontalAlignment="Left">
@@ -1660,36 +1629,56 @@
                     FontWeight="Bold"
                     Margin="0,0,0,5"/>
 
-                <!-- 横スクロール可能なタグ一覧 -->
-                <ListBox
-                    x:Name="TagSelectionListBox"
-                    ItemsSource="{Binding AvailableTags}"
-                    SelectionMode="Multiple"
-                    ItemContainerStyle="{StaticResource TagChipListBoxItemStyle}"
-                    MinHeight="36"
-                    Padding="3"
-                    HorizontalAlignment="Stretch"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                    ScrollViewer.CanContentScroll="False"
-                    VerticalContentAlignment="Center">
+                <!-- タグ一覧と追加ボタンをまとめて横スクロール -->
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled">
 
-                    <!-- タグを横一列に並べる -->
-                    <ListBox.ItemsPanel>
-                        
-                        <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal">
 
-                            <StackPanel Orientation="Horizontal"/>
+                        <!-- タグ一覧 -->
+                        <ListBox
+                            x:Name="TagSelectionListBox"
+                            ItemsSource="{Binding AvailableTags}"
+                            SelectionMode="Multiple"
+                            ItemContainerStyle="{StaticResource TagChipListBoxItemStyle}"
+                            MinHeight="36"
+                            Padding="3"
+                            HorizontalAlignment="Left"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                            ScrollViewer.CanContentScroll="False"
+                            VerticalContentAlignment="Center">
 
-                        </ItemsPanelTemplate>
+                            <!-- タグを横一列に並べる -->
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
 
-                    </ListBox.ItemsPanel>
+                        </ListBox>
 
-                </ListBox>
+                        <!-- タグ追加ボタン -->
+                        <Button
+                            Content="＋"
+                            Height="36"
+                            MinWidth="36"
+                            Margin="3,0,0,0"
+                            Padding="8,0"
+                            FontSize="12"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            ToolTip="サイドバーを開いてタグを追加"
+                            Click="OpenTagEditorFromTaskButton_Click"/>
 
-             </StackPanel>
+                    </StackPanel>
+
+                </ScrollViewer>
+
+            </StackPanel>
 
             <!-- 追加・入力リセットボタン -->
             <StackPanel
@@ -2054,12 +2043,10 @@
                                                             <Border
                                                                 Background="{Binding Color,
                                                                     Converter={StaticResource TagColorToBrushConverter}}"
-                                                                BorderBrush="{Binding Color,
-                                                                    Converter={StaticResource TagColorToBrushConverter}}"
-                                                                BorderThickness="2"
                                                                 CornerRadius="7"
-                                                                Padding="4,2"
-                                                                Margin="3,1">
+                                                                Padding="6,3"
+                                                                Margin="3,1"
+                                                                SnapsToDevicePixels="True">
 
                                                                 <TextBlock
                                                                     Text="{Binding Name}"

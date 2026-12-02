@@ -653,6 +653,8 @@ namespace MyTodoApp.Wpf
 
             // タグ名の入力欄にフォーカス
             SidebarTagNameTextBox.Focus();
+            SidebarTagNameTextBox.CaretIndex =
+                SidebarTagNameTextBox.Text.Length;
 
             // 操作結果
             TaskStatusTextBlock.Text =
@@ -710,20 +712,6 @@ namespace MyTodoApp.Wpf
             TaskStatusTextBlock.Text =
                 $"タグ「{tag.Name}」を編集中です。";
         }
-
-        // 絞り込み解除ボタン
-        private void ClearTagFilterButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // タグによる絞り込みを解除
-            _viewModel.SelectedTagId = 0;
-
-            // 操作結果
-            TaskStatusTextBlock.Text =
-                "タグの絞り込みを解除しました。";
-        }
-
 
         // タグをクリックしたときの処理
         private void TagManagementListBox_PreviewMouseLeftButtonDown(
@@ -853,6 +841,27 @@ namespace MyTodoApp.Wpf
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
+        }
+
+        // タスク追加画面からタグ追加フォームを開く
+        private void OpenTagEditorFromTaskButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // サイドバーが閉じている場合は開く
+            if (_isSidebarCollapsed)
+            {
+                ApplySidebarState(false);
+            }
+
+            // タグ管理を展開する
+            TagManagementExpander.IsExpanded = true;
+
+            // 既存の追加ボタン処理を利用する
+            AddNewTagButton_Click(sender, e);
+
+            // 入力欄が見える位置までスクロール
+            SidebarTagNameTextBox.BringIntoView();
         }
 
         // タグの色を保存
