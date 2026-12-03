@@ -20,7 +20,138 @@
     Background="#E3F4FF">
 
     <Window.Resources>
-        
+
+        <!-- タスク一覧用チェックボックスのデザイン -->
+        <Style
+    x:Key="TaskCheckBoxStyle"
+    TargetType="{x:Type CheckBox}">
+
+            <!-- 基本設定 -->
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+
+            <!-- チェックボックスの外観 -->
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="{x:Type CheckBox}">
+
+                        <Grid SnapsToDevicePixels="True">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- チェックボックス本体 -->
+                            <Grid
+    Grid.Column="0"
+    Width="16"
+    Height="16"
+    VerticalAlignment="Center">
+
+                                <!-- 四角形の枠 -->
+                                <Border
+        x:Name="CheckBoxBorder"
+        Width="16"
+        Height="16"
+        Background="White"
+        BorderBrush="#CBD5E1"
+        BorderThickness="1.5"
+        CornerRadius="4"/>
+
+                                <!-- チェックマーク -->
+                                <Path
+        x:Name="CheckMark"
+        Width="12"
+        Height="10"
+        Data="M 1.5,5 L 4.5,8 L 10.5,1.5"
+        Stretch="Uniform"
+        Stroke="#60A5FA"
+        StrokeThickness="2.6"
+        StrokeStartLineCap="Round"
+        StrokeEndLineCap="Round"
+        StrokeLineJoin="Round"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Visibility="Collapsed"/>
+
+                            </Grid>
+
+                            <!-- タスク名 -->
+                            <ContentPresenter
+                        Grid.Column="1"
+                        Margin="7,0,0,0"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        RecognizesAccessKey="True"/>
+
+                        </Grid>
+
+                        <!-- 状態によるデザイン変更 -->
+                        <ControlTemplate.Triggers>
+
+                            <!-- マウスを合わせたとき -->
+                            <Trigger
+                        Property="IsMouseOver"
+                        Value="True">
+
+                                <Setter
+                            TargetName="CheckBoxBorder"
+                            Property="BorderBrush"
+                            Value="#60A5FA"/>
+
+                            </Trigger>
+
+                            <!-- チェックされたとき -->
+                            <Trigger
+    Property="IsChecked"
+    Value="True">
+
+                                <!-- 背景は白 -->
+                                <Setter
+        TargetName="CheckBoxBorder"
+        Property="Background"
+        Value="#FFFFFF"/>
+
+                                <!-- 枠線は青 -->
+                                <Setter
+        TargetName="CheckBoxBorder"
+        Property="BorderBrush"
+        Value="#60A5FA"/>
+
+                                <!-- チェックマークを表示 -->
+                                <Setter
+        TargetName="CheckMark"
+        Property="Visibility"
+        Value="Visible"/>
+
+                            </Trigger>
+                            <!-- 無効状態 -->
+                            <Trigger
+                        Property="IsEnabled"
+                        Value="False">
+
+                                <Setter
+                            Property="Opacity"
+                            Value="0.5"/>
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
         <!-- タグの色変換 -->
         <local:TagColorToBrushConverter
             x:Key="TagColorToBrushConverter"/>
@@ -35,6 +166,9 @@
             <Setter Property="Height" Value="34"/>
             <Setter Property="MinWidth" Value="66"/>
 
+            <!-- 内側の余白（通常時・選択時共通） -->
+            <Setter Property="Padding" Value="16,6"/>
+
             <!-- ボタン同士の間隔 -->
             <Setter Property="Margin" Value="3,0"/>
 
@@ -44,85 +178,74 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
 
+            <!-- 文字の大きさ -->
+            <Setter Property="FontSize" Value="15"/>
+
             <!-- フォーカス時の枠を非表示 -->
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
             <!-- ボタンの形状 -->
             <Setter Property="Template">
-
                 <Setter.Value>
-
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
 
                         <Border
-    CornerRadius="13"
-    SnapsToDevicePixels="True"
-    UseLayoutRounding="True">
+                    CornerRadius="13"
+                    SnapsToDevicePixels="True"
+                    UseLayoutRounding="True"
+                    Padding="{TemplateBinding Padding}">
 
                             <Border.Style>
-
                                 <Style TargetType="{x:Type Border}">
 
                                     <!-- 通常時 -->
                                     <Setter
-                Property="Background"
-                Value="White"/>
+                                Property="Background"
+                                Value="White"/>
 
                                     <Setter
-                Property="BorderBrush"
-                Value="{Binding Color,
-                    Converter={StaticResource TagColorToBrushConverter}}"/>
+                                Property="BorderBrush"
+                                Value="{Binding Color,
+                                    Converter={StaticResource TagColorToBrushConverter}}"/>
 
                                     <Setter
-                Property="BorderThickness"
-                Value="2"/>
-
-                                    <Setter
-                Property="Padding"
-                Value="16,6"/>
+                                Property="BorderThickness"
+                                Value="2"/>
 
                                     <Style.Triggers>
 
                                         <!-- 選択時 -->
                                         <DataTrigger
-                    Binding="{Binding IsSelected,
-                        RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                    Value="True">
+    Binding="{Binding IsSelected,
+        RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+    Value="True">
 
-                                            <!-- 背景をタグの色で全面塗りつぶす -->
+                                            <!-- 背景をタグの色で塗りつぶす -->
                                             <Setter
-                        Property="Background"
-                        Value="{Binding Color,
-                            Converter={StaticResource TagColorToBrushConverter}}"/>
+        Property="Background"
+        Value="{Binding Color,
+            Converter={StaticResource TagColorToBrushConverter}}"/>
 
-                                            <!-- 枠線をなくす -->
+                                            <!-- 枠線を完全になくす -->
                                             <Setter
-                        Property="BorderThickness"
-                        Value="0"/>
-
-                                            <!-- 枠線がなくなった分だけ余白を増やす -->
-                                            <Setter
-                        Property="Padding"
-                        Value="18,8"/>
+        Property="BorderThickness"
+        Value="0"/>
 
                                         </DataTrigger>
 
                                     </Style.Triggers>
-
                                 </Style>
-
                             </Border.Style>
 
                             <!-- タグ名 -->
                             <TextBlock
                         Text="{Binding Name}"
-                        FontSize="15"
+                        FontSize="{TemplateBinding FontSize}"
                         FontWeight="Bold"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">
 
                                 <TextBlock.Style>
-
                                     <Style TargetType="{x:Type TextBlock}">
 
                                         <!-- 通常時の文字色 -->
@@ -133,7 +256,6 @@
 
                                         <!-- 選択時は白文字 -->
                                         <Style.Triggers>
-
                                             <DataTrigger
                                         Binding="{Binding IsSelected,
                                             RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
@@ -144,22 +266,30 @@
                                             Value="White"/>
 
                                             </DataTrigger>
-
                                         </Style.Triggers>
 
                                     </Style>
-
                                 </TextBlock.Style>
-
                             </TextBlock>
 
                         </Border>
 
                     </ControlTemplate>
-
                 </Setter.Value>
-
             </Setter>
+            
+            <!-- 選択時の余白調整 -->
+            <Style.Triggers>
+                <Trigger
+        Property="IsSelected"
+        Value="True">
+
+                    <Setter
+            Property="Padding"
+            Value="18,8"/>
+
+                </Trigger>
+            </Style.Triggers>
 
         </Style>
 
@@ -952,155 +1082,44 @@
                                     Background="Transparent"
                                     HorizontalContentAlignment="Left">
 
+                                    <!-- タスク追加画面と共通のタグデザイン -->
                                     <!-- タグ一覧の各行のデザイン -->
                                     <ListBox.ItemContainerStyle>
 
-                                        <Style TargetType="{x:Type ListBoxItem}">
+                                        <Style
+        TargetType="{x:Type ListBoxItem}"
+        BasedOn="{StaticResource TagChipListBoxItemStyle}">
 
-                                            <Setter Property="Padding" Value="0"/>
-                                            <Setter Property="Margin" Value="0,3"/>
-                                            <Setter Property="HorizontalAlignment" Value="Left"/>
+                                            <!-- タグ管理画面専用の内側の余白 -->
+                                            <Setter Property="Padding" Value="10,0"/>
+
+                                            <!-- タグ同士の間隔 -->
+                                            <Setter Property="Margin" Value="0,5"/>
+
+                                            <!-- タグを左寄せ -->
                                             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                                            <Setter Property="Background" Value="Transparent"/>
-                                            <Setter Property="BorderThickness" Value="0"/>
-                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
-                                            <Setter Property="Template">
+                                            <!-- タグ管理画面では文字を少し小さく -->
+                                            <Setter Property="FontSize" Value="14"/>
 
-                                                <Setter.Value>
+                                            <!-- 選択時の余白調整 -->
+                                            <Style.Triggers>
+                                                <Trigger
+        Property="IsSelected"
+        Value="True">
 
-                                                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                                    <Setter
+            Property="Padding"
+            Value="12,2"/>
 
-                                                        <ContentPresenter
-                                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                            VerticalAlignment="Center"/>
-
-                                                    </ControlTemplate>
-
-                                                </Setter.Value>
-
-                                            </Setter>
+                                                </Trigger>
+                                            </Style.Triggers>
 
                                         </Style>
 
                                     </ListBox.ItemContainerStyle>
 
-                                    <!-- タグ1件分の表示 -->
-                                    <ListBox.ItemTemplate>
-
-                                        <DataTemplate>
-
-                                            <Grid
-        Margin="0,2"
-        HorizontalAlignment="Left">
-
-                                                <Border
-    Height="34"
-    MinWidth="66"
-    CornerRadius="14"
-    SnapsToDevicePixels="True"
-    UseLayoutRounding="True">
-
-                                                    <Border.Style>
-                                                        <Style TargetType="{x:Type Border}">
-
-                                                            <!-- 通常時 -->
-                                                            <Setter
-            Property="Background"
-            Value="White"/>
-
-                                                            <Setter
-            Property="BorderBrush"
-            Value="{Binding Color,
-                Converter={StaticResource TagColorToBrushConverter}}"/>
-
-                                                            <Setter
-            Property="BorderThickness"
-            Value="2"/>
-
-                                                            <Setter
-            Property="Padding"
-            Value="10,0"/>
-
-                                                            <Style.Triggers>
-
-                                                                <!-- 選択時 -->
-                                                                <DataTrigger
-                Binding="{Binding IsSelected,
-                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                Value="True">
-
-                                                                    <!-- タグ色で塗りつぶす -->
-                                                                    <Setter
-                    Property="Background"
-                    Value="{Binding Color,
-                        Converter={StaticResource TagColorToBrushConverter}}"/>
-
-                                                                    <!-- 枠線をなくす -->
-                                                                    <Setter
-                    Property="BorderThickness"
-                    Value="0"/>
-
-                                                                    <!-- 枠線分の余白を補う -->
-                                                                    <Setter
-                    Property="Padding"
-                    Value="12,2"/>
-
-                                                                </DataTrigger>
-
-                                                            </Style.Triggers>
-
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <!-- タグ名 -->
-                                                    <TextBlock
-                Text="{Binding Name}"
-                FontSize="14"
-                FontWeight="Bold"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-
-                                                        <TextBlock.Style>
-
-                                                            <Style TargetType="{x:Type TextBlock}">
-
-                                                                <!-- 通常時の文字色 -->
-                                                                <Setter
-                            Property="Foreground"
-                            Value="{Binding Color,
-                                Converter={StaticResource TagColorToBrushConverter}}"/>
-
-                                                                <Style.Triggers>
-
-                                                                    <!-- 選択時は白文字 -->
-                                                                    <DataTrigger
-                                Binding="{Binding IsSelected,
-                                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                Value="True">
-
-                                                                        <Setter
-                                    Property="Foreground"
-                                    Value="White"/>
-
-                                                                    </DataTrigger>
-
-                                                                </Style.Triggers>
-
-                                                            </Style>
-
-                                                        </TextBlock.Style>
-
-                                                    </TextBlock>
-
-                                                </Border>
-
-                                            </Grid>
-
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-
                                 </ListBox>
-
 
                                 <!-- タグ操作ボタン -->
                                 <Grid Margin="0,8,0,0">
@@ -1641,7 +1660,6 @@
                             x:Name="TagSelectionListBox"
                             ItemsSource="{Binding AvailableTags}"
                             SelectionMode="Multiple"
-                            ItemContainerStyle="{StaticResource TagChipListBoxItemStyle}"
                             MinHeight="36"
                             Padding="3"
                             HorizontalAlignment="Left"
@@ -1652,14 +1670,25 @@
                             ScrollViewer.CanContentScroll="False"
                             VerticalContentAlignment="Center">
 
-                            <!-- タグを横一列に並べる -->
+                                <ListBox.ItemContainerStyle>
+                                    <Style
+        TargetType="{x:Type ListBoxItem}"
+        BasedOn="{StaticResource TagChipListBoxItemStyle}">
+
+                                        <Setter Property="Padding" Value="16,6"/>
+                                    </Style>
+
+                                </ListBox.ItemContainerStyle>
+
+                                <!-- タグを横一列に並べる -->
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal"/>
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
+                            
 
-                        </ListBox>
+                            </ListBox>
 
                         <!-- タグ追加ボタン -->
                         <Button
@@ -1907,13 +1936,17 @@
                                                 Orientation="Horizontal"
                                                 VerticalAlignment="Center">
 
-                                                <!-- タスク名 -->
-                                                <CheckBox
-                                                    IsChecked="{Binding IsCompleted, Mode=TwoWay}"
-                                                    Click="TaskCheckBox_Click"
-                                                    VerticalAlignment="Center">
+                                                    <!-- タスク名 -->
+                                                    <CheckBox
+    IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+    Click="TaskCheckBox_Click"
+    Style="{StaticResource TaskCheckBoxStyle}"
+    VerticalAlignment="Center"
+    VerticalContentAlignment="Center">
 
-                                                    <TextBlock Text="{Binding Title}">
+                                                        <TextBlock
+        Text="{Binding Title}"
+        VerticalAlignment="Center">
 
                                                         <!-- 状態による文字の変更 -->
                                                         <TextBlock.Style>
@@ -2065,10 +2098,13 @@
                                         </StackPanel>
 
                                         <!-- 期限 -->
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, TargetNullValue=未設定}"
-                                            VerticalAlignment="Center">
+                                            <!-- 期限 -->
+                                            <TextBlock
+    Grid.Column="1"
+    Width="60"
+    HorizontalAlignment="Left"
+    Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, TargetNullValue=―}"
+    VerticalAlignment="Center">
 
                                             <!-- 期限切れによる文字色の変更 -->
                                             <TextBlock.Style>
@@ -2081,7 +2117,7 @@
                                                         Value="#334155"/>
 
                                                     <Style.Triggers>
-
+                                                       
                                                         <!-- サブタスクの場合は文字を薄くする -->
                                                         <DataTrigger
                                                             Binding="{Binding IsSubtask}"
@@ -2090,6 +2126,21 @@
                                                             <Setter
                                                                 Property="Foreground"
                                                                 Value="Gray"/>
+
+                                                            </DataTrigger>
+
+                                                            <!-- 期日が未設定の場合は横棒を薄い色にする -->
+                                                            <DataTrigger
+    Binding="{Binding DueDate}"
+    Value="{x:Null}">
+
+                                                                <Setter
+        Property="Foreground"
+        Value="#CBD5E1"/>
+
+                                                                <Setter
+        Property="TextAlignment"
+        Value="Center"/>
 
                                                             </DataTrigger>
 
