@@ -1547,7 +1547,66 @@
                 FontWeight="Bold"
                 Margin="0,0,0,16"/>
 
-            <!-- サブタスク追加モードの表示 -->
+                <!-- 共有スペース全体 -->
+                <Grid Margin="0,0,0,16">
+
+                    <!-- 左側：入力フォーム、右側：アイコン -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="88"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 入力フォームを囲む枠 -->
+                    <Border
+        Grid.Column="0"
+        Background="#FFFFFF"
+        BorderBrush="#93C5FD"
+        BorderThickness="2"
+        CornerRadius="18"
+        Padding="18"
+        Margin="0,0,12,0">
+
+                        <StackPanel Orientation="Vertical">
+
+                            <!-- 吹き出しの三角形 -->
+                            <Path
+    Grid.Column="0"
+    Width="18"
+    Height="24"
+    HorizontalAlignment="Right"
+    VerticalAlignment="Center"
+    Fill="#FFFFFF"
+    Stroke="#93C5FD"
+    StrokeThickness="2"
+    Data="M 0,0 L 18,12 L 0,24 Z"
+    Panel.ZIndex="1"/>
+
+                            <!-- 右側のアイコン -->
+                            <Border
+    Grid.Column="1"
+    Width="76"
+    Height="76"
+    CornerRadius="38"
+    Background="#DBEAFE"
+    HorizontalAlignment="Center"
+    VerticalAlignment="Center">
+
+                                <TextBlock
+        Text="✎"
+        FontFamily="Segoe UI Symbol"
+        FontSize="46"
+        Foreground="#2563EB"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"/>
+
+                            </Border>
+
+                            <!-- 入力フォーム部分 -->
+                            <StackPanel
+    x:Name="TaskInputPanel"
+    Visibility="Collapsed">
+
+                                <!-- サブタスク追加モードの表示 -->
             <Border
                 x:Name="SubtaskModePanel"
                 Background="#EFF6FF"
@@ -1739,17 +1798,22 @@
                     Margin="8,0,0,0"
                     Click="ResetButton_Click"/>
 
+                            </StackPanel>
+                        </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+
             </StackPanel>
 
-        </StackPanel>
+            <Grid Grid.Row="1">
 
-        <Grid Grid.Row="1">
-
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
                 <!-- タスク一覧のタイトル -->
                 <StackPanel
@@ -1768,15 +1832,24 @@
             <Grid Grid.Row="1">
 
                 <!-- タスク一覧の外枠 -->
-                <Border
-                    BorderBrush="#CBD5E1"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Background="#FFFFFF"
-                    ClipToBounds="True">
+                    <Border
+    BorderBrush="#CBD5E1"
+    BorderThickness="1"
+    CornerRadius="8"
+    Background="#FFFFFF"
+    ClipToBounds="True">
 
-                    <ListBox
-                        x:Name="TaskListBox"
+                        <!-- 一覧と追加ボタンを上下に配置 -->
+                        <Grid>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <ListBox
+            Grid.Row="0"
+            x:Name="TaskListBox"
                         ItemsSource="{Binding TodosView}"
                         MinHeight="220"
                         VerticalAlignment="Stretch"
@@ -2596,11 +2669,23 @@
                     
                         </ListBox.ItemTemplate>
 
-                    </ListBox>
-                    
-                </Border>
+                            </ListBox>
 
-                <!-- タスクが0件の場合のメッセージ -->
+                            <!-- タスク追加ボタン -->
+                            <Button
+    Grid.Row="1"
+    Content="＋ タスクを追加"
+    Height="42"
+    Margin="8"
+    HorizontalAlignment="Stretch"
+    Style="{StaticResource PrimaryButtonStyle}"
+    Click="OpenTaskInputPanelButton_Click"/>
+
+                        </Grid>
+
+                    </Border>
+
+                    <!-- タスクが0件の場合のメッセージ -->
                 <TextBlock
                     Text="表示できるタスクがありません&#x0a;検索条件を変更するか、新しいタスクを追加してください。"
                     HorizontalAlignment="Center"
@@ -2639,8 +2724,8 @@
                 </TextBlock>
 
             </Grid>
-            
-<!-- 操作結果の表示 -->
+
+                <!-- 操作結果の表示 -->
             <StackPanel
                 Grid.Row="2"
                 Margin="0,10,0,0">

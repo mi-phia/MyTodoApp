@@ -188,6 +188,30 @@ namespace MyTodoApp.Wpf
 
             // 入力フォームをリセット
             ResetInputForm();
+
+            // 入力フォームを非表示にする
+            TaskInputPanel.Visibility = Visibility.Collapsed;
+        }
+
+        // タスク入力フォームの表示を切り替える
+        private void OpenTaskInputPanelButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 現在の表示状態を確認
+            if (TaskInputPanel.Visibility == Visibility.Visible)
+            {
+                // 表示されている場合は閉じる
+                TaskInputPanel.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                // 非表示の場合は開く
+                TaskInputPanel.Visibility = Visibility.Visible;
+
+                // タスク名の入力欄にフォーカス
+                TaskInputTextBox.Focus();
+            }
         }
 
         // サブタスク追加ボタン
@@ -216,6 +240,9 @@ namespace MyTodoApp.Wpf
 
             // 追加先の親タスクを保存
             _subtaskParent = parent;
+
+            // 入力フォームを表示
+            TaskInputPanel.Visibility = Visibility.Visible;
 
             // 追加モードの表示
             SubtaskModeTextBlock.Text =
@@ -331,6 +358,9 @@ namespace MyTodoApp.Wpf
 
             // 以前の追加モードを解除
             ResetInputForm();
+
+            // 入力フォームを表示
+            TaskInputPanel.Visibility = Visibility.Visible;
 
             // 編集対象を保持
             // (他のメソッドで使えるように)
