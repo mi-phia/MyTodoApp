@@ -191,8 +191,14 @@ namespace MyTodoApp.Wpf
 
             // 入力フォームを非表示にする
             TaskInputPanel.Visibility = Visibility.Collapsed;
-        }
 
+            // 案内文を表示
+            InputPanelGuidePanel.Visibility = Visibility.Visible;
+
+            // 見出しを変更
+            InputPanelHeaderTextBlock.Text = "初期見出し";
+
+        }
         // タスク入力フォームの表示を切り替える
         private void OpenTaskInputPanelButton_Click(
             object sender,
@@ -201,13 +207,43 @@ namespace MyTodoApp.Wpf
             // 現在の表示状態を確認
             if (TaskInputPanel.Visibility == Visibility.Visible)
             {
-                // 表示されている場合は閉じる
+                // 入力フォームを閉じる
                 TaskInputPanel.Visibility = Visibility.Collapsed;
+
+                // 案内文を表示
+                InputPanelGuidePanel.Visibility = Visibility.Visible;
+
+                // 見出しを変更
+                InputPanelHeaderTextBlock.Text = "初期見出し";
             }
             else
             {
-                // 非表示の場合は開く
+                // 入力フォームを開く
                 TaskInputPanel.Visibility = Visibility.Visible;
+
+                // 案内文を隠す
+                InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+
+                // 見出しを変更
+                // 操作内容に応じて見出しを変更
+                if (_editingTodo != null)
+                {
+                    // 編集中の場合
+                    InputPanelHeaderTextBlock.Text =
+                        $"「{_editingTodo.Title}」を編集します";
+                }
+                else if (_subtaskParent != null)
+                {
+                    // サブタスク追加中の場合
+                    InputPanelHeaderTextBlock.Text =
+                        $"「{_subtaskParent.Title}」にタスクを追加します";
+                }
+                else
+                {
+                    // 通常のタスク追加の場合
+                    InputPanelHeaderTextBlock.Text =
+                        "タスクを追加しますか？";
+                }
 
                 // タスク名の入力欄にフォーカス
                 TaskInputTextBox.Focus();
@@ -244,34 +280,24 @@ namespace MyTodoApp.Wpf
             // 入力フォームを表示
             TaskInputPanel.Visibility = Visibility.Visible;
 
-            // 追加モードの表示
-            SubtaskModeTextBlock.Text =
-                $"親タスク：「{parent.Title}」";
+            // 案内文を隠す
+            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
 
-            SubtaskModePanel.Visibility =
-                Visibility.Visible;
+            // 見出しを親タスク名に変更
+            InputPanelHeaderTextBlock.Text =
+                $"「{parent.Title}」にタスクを追加します";
+
+
 
             // ボタンの表示を変更
-            AddButton.Content = "サブタスク追加";
+            AddButton.Content = "追加";
 
             // 入力欄にフォーカス
             TaskInputTextBox.Focus();
 
             // 操作結果
             TaskStatusTextBlock.Text =
-                $"「{parent.Title}」のサブタスクを追加できます。";
-        }
-
-        // サブタスク追加モードのキャンセル
-        private void CancelSubtaskModeButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 入力フォームをリセット
-            ResetInputForm();
-
-            TaskStatusTextBlock.Text =
-                "サブタスクの追加をキャンセルしました。";
+                $"「{parent.Title}」のサブタスクを追加しました。";
         }
 
         // サブタスクの開閉ボタン
@@ -359,12 +385,19 @@ namespace MyTodoApp.Wpf
             // 以前の追加モードを解除
             ResetInputForm();
 
-            // 入力フォームを表示
-            TaskInputPanel.Visibility = Visibility.Visible;
-
             // 編集対象を保持
             // (他のメソッドで使えるように)
             _editingTodo = todo;
+
+            // 入力フォームを表示
+            TaskInputPanel.Visibility = Visibility.Visible;
+
+            // 案内文を隠す
+            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+
+            // 見出しを編集対象のタスク名に変更
+            InputPanelHeaderTextBlock.Text =
+                $"「{todo.Title}」を編集します";
 
             // 情報をフォームに設定
             TaskInputTextBox.Text = todo.Title;
@@ -484,6 +517,28 @@ namespace MyTodoApp.Wpf
                 "入力内容をリセットしました。";
         }
 
+        // 入力フォームのキャンセルボタン
+        private void CancelTaskInputButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力内容をリセット
+            ResetInputForm();
+
+            // 入力フォームを閉じる
+            TaskInputPanel.Visibility = Visibility.Collapsed;
+
+            // 案内文を表示
+            InputPanelGuidePanel.Visibility = Visibility.Visible;
+
+            // 見出しを通常状態に戻す
+            InputPanelHeaderTextBlock.Text = "初期見出し";
+
+            // 操作結果を表示
+            TaskStatusTextBlock.Text =
+                "入力をキャンセルしました。";
+        }
+
         // 入力フォームをリセットする処理
         private void ResetInputForm()
         {
@@ -493,8 +548,6 @@ namespace MyTodoApp.Wpf
             // サブタスク追加モードを解除
             _subtaskParent = null;
 
-            SubtaskModePanel.Visibility =
-                Visibility.Collapsed;
 
             // タスク名を空欄にする
             TaskInputTextBox.Clear();

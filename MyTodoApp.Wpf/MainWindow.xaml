@@ -1558,7 +1558,7 @@
                         <ColumnDefinition Width="18"/>
 
                         <!-- アイコン -->
-                        <ColumnDefinition Width="88"/>
+                        <ColumnDefinition Width="124"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- 入力フォームを囲む枠 -->
@@ -1573,41 +1573,39 @@
 
                         <StackPanel Orientation="Vertical">
 
+                            <!-- 共有スペースの見出し -->
+                            <TextBlock
+        x:Name="InputPanelHeaderTextBlock"
+        Text="初期見出し"
+        FontSize="18"
+        FontWeight="Bold"
+        Foreground="#334155"
+        Margin="0,0,0,12"/>
+
+                            <!-- 見出しと入力フォームの区切り線 -->
+                            <Border
+        Height="1"
+        Background="#CBD5E1"
+        Margin="0,0,0,14"/>
+
+                            <!-- 入力フォームを閉じているときの案内 -->
+                            <StackPanel
+    x:Name="InputPanelGuidePanel"
+    Visibility="Visible">
+
+                                <!-- 操作説明 -->
+                                <TextBlock
+        Text="初期操作案内"
+        FontSize="13"
+        Foreground="#64748B"
+        TextWrapping="Wrap"/>
+
+                            </StackPanel>
+
                             <!-- 入力フォーム部分 -->
                             <StackPanel
-    x:Name="TaskInputPanel"
-    Visibility="Collapsed">
-
-                                <!-- サブタスク追加モードの表示 -->
-            <Border
-                x:Name="SubtaskModePanel"
-                Background="#EFF6FF"
-                BorderBrush="#BFDBFE"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="8"
-                Margin="0,0,0,10"
-                Visibility="Collapsed">
-
-                <DockPanel LastChildFill="True">
-
-                    <!-- キャンセルボタン -->
-                    <Button
-                        DockPanel.Dock="Right"
-                        Content="キャンセル"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Click="CancelSubtaskModeButton_Click"/>
-
-                    <!-- 親タスク名 -->
-                    <TextBlock
-                        x:Name="SubtaskModeTextBlock"
-                        VerticalAlignment="Center"
-                        FontWeight="SemiBold"
-                        Foreground="#1D4ED8"/>
-
-                </DockPanel>
-
-            </Border>
+        x:Name="TaskInputPanel"
+        Visibility="Collapsed">
 
             <Grid Margin="0,10,0,0">
 
@@ -1769,10 +1767,21 @@
                     Style="{StaticResource ResetButtonStyle}"
                     Margin="8,0,0,0"
                     Click="ResetButton_Click"/>
+                
+                                    <!-- 入力キャンセルボタン -->
+                                    <Button
+    x:Name="CancelTaskInputButton"
+    Content="キャンセル"
+    Style="{StaticResource SecondaryButtonStyle}"
+    Margin="8,0,0,0"
+    Click="CancelTaskInputButton_Click"/>
 
-                            </StackPanel>
+                                </StackPanel>
+                                
                         </StackPanel>
+                            
                         </StackPanel>
+                        
                     </Border>
                     <!-- 吹き出しの三角形 -->
                     <Path
@@ -1788,26 +1797,41 @@
     Data="M 0,0 L 18,12 L 0,24"
     Panel.ZIndex="1"/>
 
-                    <!-- 右側のアイコン -->
+                    <!-- 右側の画像アイコン -->
                     <Border
     Grid.Column="2"
-    Width="76"
-    Height="76"
-    CornerRadius="38"
-    Background="#DBEAFE"
+    Width="118"
+    Height="118"
+    CornerRadius="18"
+    Background="#93C5FD"
+    Padding="3"
     HorizontalAlignment="Center"
     VerticalAlignment="Center">
 
-                        <TextBlock
-        Text="✎"
-        FontFamily="Segoe UI Symbol"
-        FontSize="46"
-        Foreground="#2563EB"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"/>
+                        <!-- 白い内枠 -->
+                        <Border
+        Background="#FFFFFF"
+        CornerRadius="17"
+        Padding="4">
+
+                            <!-- 角丸四角形の画像 -->
+                            <Rectangle
+            RadiusX="12"
+            RadiusY="12"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch">
+
+                                <Rectangle.Fill>
+                                    <ImageBrush
+                    ImageSource="/Assets/icon.png"
+                    Stretch="UniformToFill"/>
+                                </Rectangle.Fill>
+
+                            </Rectangle>
+
+                        </Border>
 
                     </Border>
-
 
                 </Grid>
 
