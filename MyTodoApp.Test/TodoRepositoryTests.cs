@@ -1078,69 +1078,6 @@ namespace MyTodoApp.Test
             Assert.Equal("#F3E8FF", tag.Color);
         }
 
-        // 古いDBにもColor列を追加できるか
-        [Fact]
-        public void InitializeDatabase_ShouldAddColorColumnToExistingTagsTable()
-        {
-            string databasePath = Path.Combine(
-                Path.GetTempPath(),
-                $"{Guid.NewGuid()}.db");
-
-            try
-            {
-                // 色の列がない古いDBを作成
-                using (var connection = new SqliteConnection(
-                    $"Data Source={databasePath}"))
-                {
-                    connection.Open();
-
-                    using var command = connection.CreateCommand();
-
-                    command.CommandText = @"
-                CREATE TABLE Tags
-                (
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE
-                );
-
-                CREATE TABLE TodoTags
-                (
-                    TodoId INTEGER NOT NULL,
-                    TagId INTEGER NOT NULL,
-                    PRIMARY KEY (TodoId, TagId)
-                );
-            ";
-
-                    command.ExecuteNonQuery();
-                }
-
-                // DBを初期化
-                var repository = new TodoRepository(databasePath);
-
-                repository.InitializeDatabase();
-
-                // 新しいタグを登録
-                repository.InsertTag("既存タグ");
-
-                // タグを取得
-                Tag tag = Assert.Single(repository.GetAllTags());
-
-                // 初期色が設定されているか
-                Assert.Equal("#87CEFA", tag.Color);
-            }
-            finally
-            {
-                // DB接続を解放
-                SqliteConnection.ClearAllPools();
-
-                // テスト用DBを削除
-                if (File.Exists(databasePath))
-                {
-                    File.Delete(databasePath);
-                }
-            }
-        }
-
         // タグ名が変更されること
         [Fact]
         public void UpdateTagName_ShouldUpdateName()

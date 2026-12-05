@@ -1405,13 +1405,22 @@ namespace MyTodoApp.Wpf
             // サイドバーを開く
             SidebarToggleButton_Click(sender, e);
 
-            // 押されたアイコンに応じて処理
             switch (button.Tag as string)
             {
                 case "Search":
 
                     // 検索欄にフォーカス
                     SidebarSearchTextBox.Focus();
+
+                    break;
+
+                case "Tags":
+
+                    // タグ管理を展開する
+                    TagManagementExpander.IsExpanded = true;
+
+                    // タグ管理が見える位置まで移動
+                    TagManagementExpander.BringIntoView();
 
                     break;
             }
