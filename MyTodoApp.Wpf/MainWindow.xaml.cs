@@ -13,26 +13,30 @@ namespace MyTodoApp.Wpf
 {
     public partial class MainWindow : Window
     {
-        // DB操作用
+// 初期設定関係
+        // repository(DBの操作)の接続用
         private readonly TodoRepository _repository = new();
 
-        // タスク管理用
+        // manager(タスクの操作)の接続用
         private readonly TodoManager _manager = new();
 
-        // ViewModel用
+        // ViewModel(タスクの表示)の接続用
         private readonly TodoListViewModel _viewModel;
 
-        // 編集対象のタスク
+        // 編集対象タスクの保存用
         private TodoItem? _editingTodo;
 
-        // 削除対象のタスク
+        // 削除対象タスクの保存用
         private TodoItem? _deletingTodo;
 
-        // サブタスクの追加先となる親タスク
+        // サブタスクの追加先となる親タスクの保存用
         private TodoItem? _subtaskParent;
 
-        // 編集中のタグID
+        // 編集対象タグIDの保存用
         private int? _editingTagId;
+
+        // サイドバーが折りたたまれているかどうか
+        private bool _isSidebarCollapsed = false;
 
         // ウィンドウ設定の保存先
         private readonly string _windowSettingsPath =
@@ -42,10 +46,7 @@ namespace MyTodoApp.Wpf
                 "MyTodoApp",
                 "window-settings.json");
 
-        // サイドバーが折りたたまれているか
-        private bool _isSidebarCollapsed = false;
-
-        // コンストラクター
+        // コンストラクター(初期化設定)
         public MainWindow()
         {
             // 画面の部品に関する初期化処理
@@ -65,12 +66,12 @@ namespace MyTodoApp.Wpf
                 _manager,
                 _repository);
 
-            // DataContextにViewModelを設定
+            // DataContext(参照元)にViewModelを設定
             DataContext = _viewModel;
         }
 
 // 以下、イベント
-        // 追加ボタンがクリックされたときの処理
+    // 【追加ボタン】がクリックされたときの処理
         private void AddButtun_Click(
             object sender,
             RoutedEventArgs e)
@@ -88,7 +89,7 @@ namespace MyTodoApp.Wpf
             // 期限を取得
             DateTime? dueDate = DueDatePicker.SelectedDate;
 
-            // 期限のバリデーション
+            // 期限が過去かをチェック
             if (dueDate.HasValue &&
                 dueDate.Value.Date < DateTime.Today)
             {
@@ -104,7 +105,7 @@ namespace MyTodoApp.Wpf
             // 優先度の選択番号を取得
             int priorityIndex = PriorityComboBox.SelectedIndex;
 
-            // 優先度のバリデーション
+            // 不適切な優先度かをチェック
             if (priorityIndex < 0 || priorityIndex > 2)
             {
                 MessageBox.Show(
@@ -117,7 +118,7 @@ namespace MyTodoApp.Wpf
             }
 
             // 選択番号をTodoPriorityに変換
-                // (1ずつズレているのに注意！)
+                // (1ずつズレているのに注意)
             TodoPriority priority = PriorityComboBox.SelectedIndex switch
             {
                 0 => TodoPriority.Low,
@@ -126,7 +127,7 @@ namespace MyTodoApp.Wpf
                 _ => TodoPriority.Medium
             };
 
-            // 選択されているタグのIDを取得
+            // 選択されているタグ(ID)を取得
             List<int> selectedTagIds = new();
 
             foreach (object item in TagSelectionListBox.SelectedItems)
@@ -149,6 +150,7 @@ namespace MyTodoApp.Wpf
                     _repository,
                     selectedTagIds);
 
+                // 編集作業の操作結果を報告
                 if (!updated)
                 {
                     MessageBox.Show("タスクを更新できませんでした。");
@@ -160,9 +162,10 @@ namespace MyTodoApp.Wpf
             }
             else
             {
-                // 親IDを指定してタスクを追加
+                // サブタスクなら親タスクのIDを取得
                 int? parentId = _subtaskParent?.Id;
 
+                // 新規のタスクを追加
                 _manager.AddTodo(
                     taskTitle,
                     _repository,
@@ -171,9 +174,10 @@ namespace MyTodoApp.Wpf
                     selectedTagIds,
                     parentId);
 
-                // 一覧の表示条件を再評価
+                // タスク一覧の表示を更新
                 _viewModel.TodosView.Refresh();
 
+                // 追加作業の操作結果を報告
                 if (_subtaskParent != null)
                 {
                     TaskStatusTextBlock.Text =
@@ -189,188 +193,57 @@ namespace MyTodoApp.Wpf
             // 入力フォームをリセット
             ResetInputForm();
 
-            // 入力フォームを非表示にする
-            TaskInputPanel.Visibility = Visibility.Collapsed;
-
-            // 案内文を表示
-            InputPanelGuidePanel.Visibility = Visibility.Visible;
-
-            // 見出しを変更
-            InputPanelHeaderTextBlock.Text = "初期見出し";
-
+            // ふきだしを元に戻す(?)
+            ShowInputPanelGuide();
         }
-        // タスク入力フォームの表示を切り替える
-        private void OpenTaskInputPanelButton_Click(
+
+    // 【リセットボタン】がクリックされたときの処理
+        private void ResetButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // 現在の表示状態を確認
-            if (TaskInputPanel.Visibility == Visibility.Visible)
-            {
-                // 入力フォームを閉じる
-                TaskInputPanel.Visibility = Visibility.Collapsed;
-
-                // 案内文を表示
-                InputPanelGuidePanel.Visibility = Visibility.Visible;
-
-                // 見出しを変更
-                InputPanelHeaderTextBlock.Text = "初期見出し";
-            }
-            else
-            {
-                // 入力フォームを開く
-                TaskInputPanel.Visibility = Visibility.Visible;
-
-                // 案内文を隠す
-                InputPanelGuidePanel.Visibility = Visibility.Collapsed;
-
-                // 見出しを変更
-                // 操作内容に応じて見出しを変更
-                if (_editingTodo != null)
-                {
-                    // 編集中の場合
-                    InputPanelHeaderTextBlock.Text =
-                        $"「{_editingTodo.Title}」を編集します";
-                }
-                else if (_subtaskParent != null)
-                {
-                    // サブタスク追加中の場合
-                    InputPanelHeaderTextBlock.Text =
-                        $"「{_subtaskParent.Title}」にタスクを追加します";
-                }
-                else
-                {
-                    // 通常のタスク追加の場合
-                    InputPanelHeaderTextBlock.Text =
-                        "タスクを追加しますか？";
-                }
-
-                // タスク名の入力欄にフォーカス
-                TaskInputTextBox.Focus();
-            }
+            // 入力フォームをリセット
+            ResetInputForm();
         }
 
-        // サブタスク追加ボタン
-        private void AddSubtaskButton_Click(
+    // 【キャンセルボタン】がクリックされたときの処理
+        private void CancelTaskInputButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // クリックされたボタンから親タスクを取得
-            if (sender is not Button button ||
-                button.DataContext is not TodoItem parent)
-            {
-                return;
-            }
+            // 入力内容をリセット
+            ResetInputForm();
 
-            // サブタスクを親にすることはできない
-            if (parent.IsSubtask)
-            {
-                return;
-            }
+            // ふきだしを元に戻す
+            ShowInputPanelGuide();
+        }
 
-            // 編集中なら編集モードを解除
-            if (_editingTodo != null)
-            {
-                ResetInputForm();
-            }
+    // 入力フォームをリセットする処理
+        private void ResetInputForm()
+        {
+            // 編集モードを解除
+            _editingTodo = null;
 
-            // 追加先の親タスクを保存
-            _subtaskParent = parent;
+            // サブタスク追加モードを解除
+            _subtaskParent = null;
 
-            // 入力フォームを表示
-            TaskInputPanel.Visibility = Visibility.Visible;
+            // タスク名を空欄にする
+            TaskInputTextBox.Clear();
 
-            // 案内文を隠す
-            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+            // 期限を未設定にする
+            DueDatePicker.SelectedDate = null;
 
-            // 見出しを親タスク名に変更
-            InputPanelHeaderTextBlock.Text =
-                $"「{parent.Title}」にタスクを追加します";
+            // 優先度を「中」に戻す
+            PriorityComboBox.SelectedIndex = 1;
 
-
-
-            // ボタンの表示を変更
+            // ボタンの表示を「追加」に戻す
             AddButton.Content = "追加";
 
-            // 入力欄にフォーカス
-            TaskInputTextBox.Focus();
-
-            // 操作結果
-            TaskStatusTextBlock.Text =
-                $"「{parent.Title}」のサブタスクを追加しました。";
+            // タグの選択を解除
+            TagSelectionListBox.SelectedItems.Clear();
         }
 
-        // サブタスクの開閉ボタン
-        private void ToggleSubtasksButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // ボタンから親タスクを取得
-            if (sender is not Button button ||
-                button.DataContext is not TodoItem parent)
-            {
-                return;
-            }
-
-            // ViewModelで表示状態を切り替える
-            _viewModel.ToggleSubtasks(parent);
-        }
-
-        // チェックボックスがクリックされた時の処理
-        private void TaskCheckBox_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // チェックボックスを取得
-            if (sender is not CheckBox checkBox)
-            {
-                return;
-            }
-
-            // チェックボックスのTodoを取得
-            if (checkBox.DataContext is not TodoItem todo) 
-            {
-                return;
-            }
-
-            // 現在のチェック状況を取得
-                // (Checked/Unchecked == true/false)
-            bool isCompleted = checkBox.IsChecked == true;
-
-            // DBの完了状態を更新
-            bool updated = _manager.UpdateTodoStatusById(
-                todo.Id,
-                isCompleted,
-                _repository);
-
-            if (!updated)
-            {
-                MessageBox.Show(
-                    "タスクの完了状態を保存できませんでした。",
-                    "保存エラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-
-                return;
-            }
-
-            //操作結果を表示
-            if (isCompleted)
-            {
-                TaskStatusTextBlock.Text =
-                    $"「{todo.Title}」を完了にしました。";
-            }
-            else 
-            {
-                TaskStatusTextBlock.Text =
-                    $"「{todo.Title}」を未完了にしました。";
-            }
-
-            // 完了状態の変更を絞り込みに反映
-            _viewModel.TodosView.Refresh();
-        }
-
-        // 編集ボタンがクリックされた時の処理
+    // 【編集ボタン】がクリックされた時の処理
         private void EditButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -382,22 +255,14 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
-            // 以前の追加モードを解除
+            // 以前の入力状態をリセット
             ResetInputForm();
 
             // 編集対象を保持
-            // (他のメソッドで使えるように)
             _editingTodo = todo;
 
-            // 入力フォームを表示
-            TaskInputPanel.Visibility = Visibility.Visible;
-
-            // 案内文を隠す
-            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
-
-            // 見出しを編集対象のタスク名に変更
-            InputPanelHeaderTextBlock.Text =
-                $"「{todo.Title}」を編集します";
+            // 入力フォームを表示する
+            ShowTaskInputPanel();
 
             // 情報をフォームに設定
             TaskInputTextBox.Text = todo.Title;
@@ -431,14 +296,10 @@ namespace MyTodoApp.Wpf
             TaskInputTextBox.SelectAll();
 
             // ボタンの表示を更新に変更
-            AddButton.Content = "更新";
-
-            // 操作結果を表示
-            TaskStatusTextBlock.Text =
-                $"「{todo.Title}」を編集中です。";         
+            AddButton.Content = "更新";      
         }
 
-        // 削除ボタンがクリックされた時の処理
+    // 【削除ボタン】がクリックされた時の処理
         private void DeleteButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -504,72 +365,163 @@ namespace MyTodoApp.Wpf
             }            
         }
 
-        // 入力リセットボタンがクリックされたときの処理
-        private void ResetButton_Click(
+    // 【サブタスク追加ボタン】がクリックされたときの処理
+        private void AddSubtaskButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // 入力フォームをリセット
+            // クリックされたボタンから親タスクを取得
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem parent)
+            {
+                return;
+            }
+
+            // サブタスクを親にすることはできない
+            if (parent.IsSubtask)
+            {
+                return;
+            }
+
+            // 以前の入力状態をリセット
             ResetInputForm();
 
-            // 操作結果を表示
-            TaskStatusTextBlock.Text =
-                "入力内容をリセットしました。";
+            // 追加先の親タスクを保存
+            _subtaskParent = parent;
+
+            // 入力フォームを表示する
+            ShowTaskInputPanel();
+
+            // 入力欄にフォーカス
+            TaskInputTextBox.Focus();
         }
 
-        // 入力フォームのキャンセルボタン
-        private void CancelTaskInputButton_Click(
+    // 【サブタスク開閉ボタン】がクリックされたときの処理
+        private void ToggleSubtasksButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // 入力内容をリセット
-            ResetInputForm();
+            // ボタンから親タスクを取得
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem parent)
+            {
+                return;
+            }
 
-            // 入力フォームを閉じる
+            // ViewModelで表示状態を切り替える
+            _viewModel.ToggleSubtasks(parent);
+        }
+
+    // 【チェックボックス】がクリックされた時の処理
+        private void TaskCheckBox_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // チェックボックスを取得
+            if (sender is not CheckBox checkBox)
+            {
+                return;
+            }
+
+            // チェックボックスのTodoを取得
+            if (checkBox.DataContext is not TodoItem todo)
+            {
+                return;
+            }
+
+            // 現在のチェック状況を取得
+            // (Checked/Unchecked == true/false)
+            bool isCompleted = checkBox.IsChecked == true;
+
+            // DBの完了状態を更新
+            bool updated = _manager.UpdateTodoStatusById(
+                todo.Id,
+                isCompleted,
+                _repository);
+
+            if (!updated)
+            {
+                MessageBox.Show(
+                    "タスクの完了状態を保存できませんでした。",
+                    "保存エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            //操作結果を報告
+            if (isCompleted)
+            {
+                TaskStatusTextBlock.Text =
+                    $"「{todo.Title}」を完了にしました。";
+            }
+            else
+            {
+                TaskStatusTextBlock.Text =
+                    $"「{todo.Title}」を未完了にしました。";
+            }
+
+            // タスク一覧の表示を更新
+            // 未完了/完了/期限切れの絞り込みを即座に反映できるように
+            _viewModel.TodosView.Refresh();
+        }
+
+    // 【タスク追加ボタン】がクリックされたときの処理
+        private void OpenTaskInputPanelButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力フォームを表示する
+            ShowTaskInputPanel();
+        }
+
+    // ふきだしに入力フォームを表示する
+        private void ShowTaskInputPanel()
+        {
+            // 入力フォームを表示
+            TaskInputPanel.Visibility = Visibility.Visible;
+
+            // セリフを非表示
+            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+
+            // 操作内容に応じて見出しを決定
+            if (_editingTodo != null)
+            {
+                InputPanelHeaderTextBlock.Text =
+                    $"「{_editingTodo.Title}」を編集しますか？";
+            }
+            else if (_subtaskParent != null)
+            {
+                InputPanelHeaderTextBlock.Text =
+                    $"「{_subtaskParent.Title}」にタスクを追加しますか？";
+            }
+            else
+            {
+                InputPanelHeaderTextBlock.Text =
+                    "タスクを追加しますか？";
+            }
+
+            // タスク名の入力欄にフォーカス
+            TaskInputTextBox.Focus();
+        }
+
+    // ふきだしを初期設定に戻す
+        private void ShowInputPanelGuide()
+        {
+            // 入力フォームを非表示
             TaskInputPanel.Visibility = Visibility.Collapsed;
 
-            // 案内文を表示
+            // セリフを表示
             InputPanelGuidePanel.Visibility = Visibility.Visible;
 
-            // 見出しを通常状態に戻す
-            InputPanelHeaderTextBlock.Text = "初期見出し";
-
-            // 操作結果を表示
-            TaskStatusTextBlock.Text =
-                "入力をキャンセルしました。";
+            // 初期の見出しに戻す
+            InputPanelHeaderTextBlock.Text = "見出しをここに表示";
         }
 
-        // 入力フォームをリセットする処理
-        private void ResetInputForm()
-        {
-            // 編集モードを解除
-            _editingTodo = null;
 
-            // サブタスク追加モードを解除
-            _subtaskParent = null;
-
-
-            // タスク名を空欄にする
-            TaskInputTextBox.Clear();
-
-            // 期限を未設定にする
-            DueDatePicker.SelectedDate = null;
-
-            // 優先度を「中」に戻す
-            PriorityComboBox.SelectedIndex = 1;
-
-            // ボタンの表示を「追加」に戻す
-            AddButton.Content = "追加";
-
-            // タスク名の入力欄にフォーカスを戻す
-            TaskInputTextBox.Focus();
-
-            // タグの選択を解除
-            TagSelectionListBox.SelectedItems.Clear();
-
-        }
-
-        // サイドバーのタグ追加・更新ボタン
+// サイドバー関連
+    // タグ入力フォームの【追加ボタン】がクリックされたときの処理
         private void SidebarAddTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -591,7 +543,7 @@ namespace MyTodoApp.Wpf
             }
 
             // 同じ名前のタグが存在しないか確認
-            // 編集中の自分自身は除外する
+                // 編集中の自分自身は除外する
             bool alreadyExists = _viewModel.AvailableTags.Any(
                 tag =>
                     tag.Id != (_editingTagId ?? 0) &&
@@ -608,7 +560,7 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
-            // 選択されている色を取得
+            // 色を取得
             string tagColor =
                 SidebarTagColorComboBox.SelectedValue as string
                 ?? "#2563EB";
@@ -700,13 +652,19 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // タグ入力フォームを初期状態に戻す
+    // タグ入力フォームの【キャンセルボタン】がクリックされたときの処理
+        private void CancelTagEditorButton_Click(object sender, RoutedEventArgs e)
+        {
+            // 入力フォームを初期状態に戻す
+            ResetTagEditor();
+        }
+
+    // タグ入力フォームを初期状態に戻す
         private void ResetTagEditor()
         {
             // 編集状態を解除
             _editingTagId = null;
 
-            // タグ名をクリア
             // タグ名を初期状態に戻す
             SidebarTagNameTextBox.Text = "＃";
 
@@ -723,36 +681,24 @@ namespace MyTodoApp.Wpf
             SidebarTagEditorPanel.Visibility = Visibility.Collapsed;
         }
 
-        // 新しいタグの追加ボタン
+    // タグ管理画面の【追加ボタン】がクリックされたときの処理
         private void AddNewTagButton_Click(
             object sender,
             RoutedEventArgs e)
         {
-            // 編集状態を解除して追加モードにする
+            // 編集状態を解除
             ResetTagEditor();
 
-            // 入力フォームを可視化
+            // 入力フォームを表示
             SidebarTagEditorPanel.Visibility = Visibility.Visible;
 
-            // タグ名の入力欄にフォーカス
+            // タグ名の入力欄にフォーカス(一文字ずらし)
             SidebarTagNameTextBox.Focus();
             SidebarTagNameTextBox.CaretIndex =
                 SidebarTagNameTextBox.Text.Length;
-
-            // 操作結果
-            TaskStatusTextBlock.Text =
-                "新しいタグを追加できます。";
         }
 
-        // タグ入力のキャンセルボタン
-        private void CancelTagEditorButton_Click(object sender, RoutedEventArgs e)
-        {
-            ResetTagEditor();
-
-            TaskStatusTextBlock.Text = "タグの編集をキャンセルしました。";
-        }
-
-        // タグ編集ボタン
+    // タグ管理画面の【編集ボタン】がクリックされたときの処理
         private void EditTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -784,73 +730,15 @@ namespace MyTodoApp.Wpf
             // ボタンを更新に変更
             SidebarTagSaveButton.Content = "更新";
 
-            // 入力フォームを可視化
+            // 入力フォームを表示
             SidebarTagEditorPanel.Visibility = Visibility.Visible;
 
             // 入力欄にフォーカス
             SidebarTagNameTextBox.Focus();
             SidebarTagNameTextBox.SelectAll();
-
-            // 操作結果
-            TaskStatusTextBlock.Text =
-                $"タグ「{tag.Name}」を編集中です。";
         }
 
-        // タグをクリックしたときの処理
-        private void TagManagementListBox_PreviewMouseLeftButtonDown(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            // タグ一覧を取得
-            if (sender is not ListBox listBox)
-            {
-                return;
-            }
-
-            // クリックされた場所から親要素をたどる
-            DependencyObject? current =
-                e.OriginalSource as DependencyObject;
-
-            while (current != null && current != listBox)
-            {
-                // 編集・削除ボタンが押された場合は
-                // 絞り込み解除を行わない
-                if (current is Button)
-                {
-                    return;
-                }
-
-                // クリックされたタグの一覧項目を取得
-                if (current is ListBoxItem item)
-                {
-                    // すでに選択されているタグの場合
-                    if (item.IsSelected)
-                    {
-                        // 通常のクリック処理を止める
-                        e.Handled = true;
-
-                        // 選択を解除
-                        item.IsSelected = false;
-                        listBox.SelectedItem = null;
-
-                        // タグの絞り込みを解除
-                        _viewModel.SelectedTagId = 0;
-
-                        // 操作結果を表示
-                        TaskStatusTextBlock.Text =
-                            "タグの絞り込みを解除しました。";
-                    }
-
-                    return;
-                }
-
-                // さらに親の要素へ移動
-                current = VisualTreeHelper.GetParent(current);
-            }
-        }
-
-
-        // タグ削除ボタン
+     // タグ管理画面の【削除ボタン】がクリックされたときの処理
         private void DeleteTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -867,7 +755,7 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
-            // 削除確認
+            // 削除確認画面を表示
             MessageBoxResult result = MessageBox.Show(
                 $"タグ「{tag.Name}」を削除しますか？\n\n" +
                 "このタグとタスクの紐づけが削除されます。\n" +
@@ -906,7 +794,7 @@ namespace MyTodoApp.Wpf
                 // タスク一覧の表示を更新
                 _viewModel.TodosView.Refresh();
 
-                // 操作結果を表示
+                // 操作結果を報告
                 TaskStatusTextBlock.Text =
                     $"タグ「{tag.Name}」を削除しました。";
 
@@ -926,7 +814,56 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // タスク追加画面からタグ追加フォームを開く
+    // タグ管理画面の【タグボタン】がクリックされたときの処理
+        private void TagManagementListBox_PreviewMouseLeftButtonDown(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            // タグ一覧を取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // クリックされた場所から親要素をたどる
+            DependencyObject? current =
+                e.OriginalSource as DependencyObject;
+
+            while (current != null && current != listBox)
+            {
+                // 編集・削除ボタンが押された場合は
+                // 絞り込み解除を行わない
+                if (current is Button)
+                {
+                    return;
+                }
+
+                // クリックされたタグの一覧項目を取得
+                if (current is ListBoxItem item)
+                {
+                    // すでに選択されているタグの場合
+                    if (item.IsSelected)
+                    {
+                        // 通常のクリック処理を止める
+                        e.Handled = true;
+
+                        // 選択を解除
+                        item.IsSelected = false;
+                        listBox.SelectedItem = null;
+
+                        // タグの絞り込みを解除
+                        _viewModel.SelectedTagId = 0;
+                    }
+
+                    return;
+                }
+
+                // さらに親の要素へ移動
+                current = VisualTreeHelper.GetParent(current);
+            }
+        }
+
+    // タスク追加画面の【タグ追加ボタン】がクリックされたときの処理
         private void OpenTagEditorFromTaskButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -940,459 +877,14 @@ namespace MyTodoApp.Wpf
             // タグ管理を展開する
             TagManagementExpander.IsExpanded = true;
 
-            // 既存の追加ボタン処理を利用する
+            // タグ管理画面の追加ボタン処理を呼び出す
             AddNewTagButton_Click(sender, e);
 
             // 入力欄が見える位置までスクロール
             SidebarTagNameTextBox.BringIntoView();
         }
 
-        // タグの色を保存
-        private void SaveTagColorButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 押されたボタンと対象タグを取得
-            if (sender is not Button button ||
-                button.DataContext is not Tag tag)
-            {
-                return;
-            }
-
-            try
-            {
-                // 現在選択されているタグを保持
-                int selectedTagId = _viewModel.SelectedTagId;
-
-                // DBの色を更新
-                bool updated = _repository.UpdateTagColor(
-                    tag.Id,
-                    tag.Color);
-
-                if (!updated)
-                {
-                    MessageBox.Show("タグの色を更新できませんでした。");
-                    return;
-                }
-
-                // タスク一覧を再読み込み
-                _manager.LoadTodosFromDatabase(_repository);
-
-                // タグ一覧を再読み込み
-                _viewModel.LoadTags(_repository);
-
-                // 絞り込み条件を維持
-                _viewModel.SelectedTagId = selectedTagId;
-
-                // 画面を更新
-                _viewModel.TodosView.Refresh();
-
-                // 操作結果を表示
-                TaskStatusTextBlock.Text =
-                    $"タグ「{tag.Name}」の色を変更しました。";
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"色の保存に失敗しました。\n\n{ex.Message}",
-                    "保存エラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-        // タグ名保存ボタン
-        private void SaveTagNameButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 対象のタグを取得
-            if (sender is not Button button ||
-                button.DataContext is not Tag tag)
-            {
-                return;
-            }
-
-            try
-            {
-                // 現在の名前を保存
-                string newName = tag.Name.Trim();
-
-                // 空欄チェック
-                if (string.IsNullOrWhiteSpace(newName))
-                {
-                    MessageBox.Show("タグ名を入力してください。");
-                    return;
-                }
-
-                // 現在の絞り込み条件を保持
-                int selectedTagId = _viewModel.SelectedTagId;
-
-                // DBのタグ名を更新
-                bool updated = _repository.UpdateTagName(
-                    tag.Id,
-                    newName);
-
-                if (!updated)
-                {
-                    MessageBox.Show("タグが見つかりませんでした。");
-                    return;
-                }
-
-                // タスク一覧を再読み込み
-                _manager.LoadTodosFromDatabase(_repository);
-
-                // タグ一覧を再読み込み
-                _viewModel.LoadTags(_repository);
-
-                // 絞り込み条件を維持
-                _viewModel.SelectedTagId = selectedTagId;
-
-                // 表示を更新
-                _viewModel.TodosView.Refresh();
-
-                TaskStatusTextBlock.Text =
-                    $"タグ名を「{newName}」に変更しました。";
-            }
-            catch (InvalidOperationException ex)
-            {
-                MessageBox.Show(
-                    ex.Message,
-                    "タグ名の変更",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"タグ名の変更に失敗しました。\n{ex.Message}",
-                    "エラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-        // バックアップ関連
-        // バックアップ作成ボタンがクリックされたときの処理
-        private void BackupButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            try
-            {
-                // データベースのバックアップを作成
-                string backupPath = _repository.BackupDatabase();
-
-                // 操作結果を表示
-                TaskStatusTextBlock.Text =
-                    "バックアップを作成しました。";
-
-                // 成功メッセージを表示
-                MessageBox.Show(
-                    $"バックアップを作成しました。\n\n保存先：\n{backupPath}",
-                    "バックアップ完了",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                // 失敗した場合
-                TaskStatusTextBlock.Text =
-                    "バックアップの作成に失敗しました。";
-
-                MessageBox.Show(
-                    $"バックアップの作成に失敗しました。\n\n詳細：\n{ex.Message}",
-                    "バックアップエラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-        // バックアップ復元ボタンがクリックされたときの処理
-        private void RestoreButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // バックアップ保存フォルダを取得
-            string databaseDirectory =
-                System.IO.Path.GetDirectoryName(
-                    _repository.ShowSavePath())!;
-
-            string backupDirectory =
-                System.IO.Path.Combine(
-                    databaseDirectory,
-                    "Backups");
-
-            // ファイル選択画面を作成
-            var dialog = new OpenFileDialog
-            {
-                Title = "復元するバックアップを選択",
-
-                // SQLiteファイルを選択
-                Filter =
-                    "バックアップファイル (*.db)|*.db|すべてのファイル (*.*)|*.*",
-
-                // バックアップフォルダを最初に表示
-                InitialDirectory = Directory.Exists(backupDirectory)
-                    ? backupDirectory
-                    : databaseDirectory,
-
-                // ファイル選択時の設定
-                CheckFileExists = true,
-                Multiselect = false
-            };
-
-            // ファイル選択画面を表示
-            if (dialog.ShowDialog(this) != true)
-            {
-                return;
-            }
-
-            // 復元前の確認
-            MessageBoxResult result = MessageBox.Show(
-                $"次のバックアップから復元します。\n\n" +
-                $"{dialog.FileName}\n\n" +
-                "現在のタスクは置き換えられます。\n" +
-                "復元を実行してもよろしいですか？",
-
-                "バックアップ復元の確認",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No);
-
-            // 「いいえ」の場合は終了
-            if (result != MessageBoxResult.Yes)
-            {
-                return;
-            }
-
-            try
-            {
-                // データベースを復元
-                _repository.RestoreDatabase(dialog.FileName);
-
-                // テーブルが不足している場合は作成
-                _repository.InitializeDatabase();
-
-                // タスク一覧を再読み込み
-                _manager.LoadTodosFromDatabase(_repository);
-
-                // 一覧を更新
-                _viewModel.TodosView.Refresh();
-
-                // 検索・絞り込みを初期状態に戻す
-                _viewModel.SearchText = "";
-                _viewModel.FilterMode = 0;
-
-                // 入力フォームをリセット
-                ResetInputForm();
-
-                // 操作結果を表示
-                TaskStatusTextBlock.Text =
-                    "バックアップから復元しました。";
-
-                // 復元成功メッセージ
-                MessageBox.Show(
-                    "バックアップから復元しました。\n\n" +
-                    "タスク一覧を更新しました。",
-                    "復元完了",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                // 復元失敗
-                TaskStatusTextBlock.Text =
-                    "バックアップの復元に失敗しました。";
-
-                MessageBox.Show(
-                    $"バックアップの復元に失敗しました。\n\n" +
-                    $"詳細：\n{ex.Message}",
-                    "復元エラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-// ウィンドウ情報関連
-        // ウィンドウを閉じるときの処理
-        private void Window_Closing(
-            object? sender,
-            System.ComponentModel.CancelEventArgs e)
-        {
-            SaveWindowSettings();
-        }
-
-        // ウィンドウ設定を読み込む処理
-        private void LoadWindowSettings()
-        {
-            // 保存ファイルが存在しない場合は何もしない
-            if (!File.Exists(_windowSettingsPath))
-            {
-                return;
-            }
-
-            try
-            {
-                // 保存ファイルを読み込む
-                string json = File.ReadAllText(_windowSettingsPath);
-
-                // JSONをオブジェクトに変換
-                WindowSettings? settings =
-                    JsonSerializer.Deserialize<WindowSettings>(json);
-
-                if (settings == null)
-                {
-                    return;
-                }
-
-                // 画面からはみ出さないようにサイズを調整
-                double maxWidth =
-                    Math.Max(MinWidth, SystemParameters.WorkArea.Width);
-
-                double maxHeight =
-                    Math.Max(MinHeight, SystemParameters.WorkArea.Height);
-
-                // 幅を復元
-                if (double.IsFinite(settings.Width) &&
-                    settings.Width >= MinWidth)
-                {
-                    Width = Math.Clamp(
-                        settings.Width,
-                        MinWidth,
-                        maxWidth);
-                }
-
-                // 高さを復元
-                if (double.IsFinite(settings.Height) &&
-                    settings.Height >= MinHeight)
-                {
-                    Height = Math.Clamp(
-                        settings.Height,
-                        MinHeight,
-                        maxHeight);
-                }
-
-                // ウィンドウの位置を復元
-                if (settings.Left.HasValue &&
-                    settings.Top.HasValue &&
-                    double.IsFinite(settings.Left.Value) &&
-                    double.IsFinite(settings.Top.Value))
-                {
-                    // 現在の仮想デスクトップの範囲を取得
-                    double virtualLeft = SystemParameters.VirtualScreenLeft;
-                    double virtualTop = SystemParameters.VirtualScreenTop;
-
-                    double virtualRight =
-                        virtualLeft + SystemParameters.VirtualScreenWidth;
-
-                    double virtualBottom =
-                        virtualTop + SystemParameters.VirtualScreenHeight;
-
-                    // 画面からはみ出さない位置に調整
-                    double maxLeft = Math.Max(
-                        virtualLeft,
-                        virtualRight - Width);
-
-                    double maxTop = Math.Max(
-                        virtualTop,
-                        virtualBottom - Height);
-
-                    Left = Math.Clamp(
-                        settings.Left.Value,
-                        virtualLeft,
-                        maxLeft);
-
-                    Top = Math.Clamp(
-                        settings.Top.Value,
-                        virtualTop,
-                        maxTop);
-
-                    // 保存した位置を優先する
-                    WindowStartupLocation = WindowStartupLocation.Manual;
-                }
-
-                // 最大化状態を復元
-                if (settings.IsMaximized)
-                {
-                    WindowState = WindowState.Maximized;
-                }
-
-                // サイドバーの状態を復元
-                ApplySidebarState(settings.IsSidebarCollapsed);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"ウィンドウ設定の読み込みに失敗しました: {ex.Message}");
-            }
-        }
-
-        // ウィンドウ設定を保存する処理
-        private void SaveWindowSettings()
-        {
-            try
-            {
-                // 保存先のフォルダを作成
-                Directory.CreateDirectory(
-                    System.IO.Path.GetDirectoryName(_windowSettingsPath)!);
-
-                // 通常サイズのウィンドウ情報を取得
-                Rect bounds = WindowState == WindowState.Normal
-                    ? new Rect(Left, Top, Width, Height)
-                    : RestoreBounds;
-
-                // 保存する設定を作成
-                var settings = new WindowSettings
-                {
-                    Width = bounds.Width > 0 ? bounds.Width : Width,
-                    Height = bounds.Height > 0 ? bounds.Height : Height,
-
-                    Left = bounds.Left,
-                    Top = bounds.Top,
-
-                    IsMaximized = WindowState == WindowState.Maximized,
-
-                    IsSidebarCollapsed = _isSidebarCollapsed
-                };
-
-                // JSONに変換
-                string json = JsonSerializer.Serialize(
-                    settings,
-                    new JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-
-                // ファイルに保存
-                File.WriteAllText(_windowSettingsPath, json);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"ウィンドウ設定の保存に失敗しました: {ex.Message}");
-            }
-        }
-
-        // ウィンドウ設定を保存するためのクラス
-        private sealed class WindowSettings
-        {
-            public double Width { get; set; }
-
-            public double Height { get; set; }
-
-            // ウィンドウの表示位置
-            public double? Left { get; set; }
-
-            public double? Top { get; set; }
-
-            public bool IsMaximized { get; set; }
-
-            // サイドバーの折りたたみ状態
-            public bool IsSidebarCollapsed { get; set; }
-        }
-
-        // サイドバー開閉ボタン
+    // サイドバーの【開閉ボタン】がクリックされたときの処理
         private void SidebarToggleButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1474,7 +966,36 @@ namespace MyTodoApp.Wpf
                 animation);
         }
 
-        // コンパクトメニューがクリックされたとき
+    // サイドバーの状態を即時反映する
+        private void ApplySidebarState(bool collapsed)
+        {
+            // アニメーションを解除
+            SidebarPanel.BeginAnimation(
+                FrameworkElement.WidthProperty,
+                null);
+
+            // 状態を保存
+            _isSidebarCollapsed = collapsed;
+
+            // サイドバーの幅を設定
+            SidebarPanel.Width = collapsed ? 64 : 250;
+
+            // 通常メニューとアイコンメニューを切り替える
+            SidebarContent.Visibility = collapsed
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+
+            SidebarCompactPanel.Visibility = collapsed
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            // 開閉ボタンの表示を変更
+            SidebarToggleButton.Content = collapsed
+                ? "▶"
+                : "◀";
+        }
+
+    // 【コンパクトメニュー】がクリックされたときの処理
         private void SidebarCompactMenuButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1509,33 +1030,330 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // サイドバーの状態を即時反映する
-        private void ApplySidebarState(bool collapsed)
+
+// バックアップ関連
+    // 【バックアップ作成ボタン】がクリックされたときの処理
+        private void BackupButton_Click(
+            object sender,
+            RoutedEventArgs e)
         {
-            // アニメーションを解除
-            SidebarPanel.BeginAnimation(
-                FrameworkElement.WidthProperty,
-                null);
+            try
+            {
+                // データベースのバックアップを作成
+                string backupPath = _repository.BackupDatabase();
 
-            // 状態を保存
-            _isSidebarCollapsed = collapsed;
+                // 操作結果を報告
+                TaskStatusTextBlock.Text =
+                    "バックアップを作成しました。";
 
-            // サイドバーの幅を設定
-            SidebarPanel.Width = collapsed ? 64 : 250;
+                // 成功メッセージを表示
+                MessageBox.Show(
+                    $"バックアップを作成しました。\n\n保存先：\n{backupPath}",
+                    "バックアップ完了",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                // 失敗した場合
+                TaskStatusTextBlock.Text =
+                    "バックアップの作成に失敗しました。";
 
-            // 通常メニューとアイコンメニューを切り替える
-            SidebarContent.Visibility = collapsed
-                ? Visibility.Collapsed
-                : Visibility.Visible;
+                MessageBox.Show(
+                    $"バックアップの作成に失敗しました。\n\n詳細：\n{ex.Message}",
+                    "バックアップエラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
 
-            SidebarCompactPanel.Visibility = collapsed
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+    // 【バックアップ復元ボタン】がクリックされたときの処理
+        private void RestoreButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // バックアップ保存フォルダを取得
+            string databaseDirectory =
+                System.IO.Path.GetDirectoryName(
+                    _repository.ShowSavePath())!;
 
-            // 開閉ボタンの表示を変更
-            SidebarToggleButton.Content = collapsed
-                ? "▶"
-                : "◀";
+            string backupDirectory =
+                System.IO.Path.Combine(
+                    databaseDirectory,
+                    "Backups");
+
+            // ファイル選択画面を表示
+            var dialog = new OpenFileDialog
+            {
+                Title = "復元するバックアップを選択",
+
+                Filter =
+                    "バックアップファイル (*.db)|*.db|すべてのファイル (*.*)|*.*",
+
+                // バックアップフォルダを最初に表示
+                InitialDirectory = Directory.Exists(backupDirectory)
+                    ? backupDirectory
+                    : databaseDirectory,
+
+                // ファイル選択時の設定
+                CheckFileExists = true,
+                Multiselect = false
+            };
+
+            // ファイル選択画面を表示
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            // 復元前の確認
+            MessageBoxResult result = MessageBox.Show(
+                $"次のバックアップから復元します。\n\n" +
+                $"{dialog.FileName}\n\n" +
+                "現在のタスクは置き換えられます。\n" +
+                "復元を実行してもよろしいですか？",
+
+                "バックアップ復元の確認",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            // 「いいえ」の場合は終了
+            if (result != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                // データベースを復元
+                _repository.RestoreDatabase(dialog.FileName);
+
+                // テーブルが不足している場合は作成
+                _repository.InitializeDatabase();
+
+                // タスク一覧を再読み込み
+                _manager.LoadTodosFromDatabase(_repository);
+
+                // 一覧を更新
+                _viewModel.TodosView.Refresh();
+
+                // 検索・絞り込みを初期状態に戻す
+                _viewModel.SearchText = "";
+                _viewModel.FilterMode = 0;
+
+                // 入力フォームをリセット
+                ResetInputForm();
+
+                // ふきだしを元に戻す(?)
+                ShowInputPanelGuide();
+
+                // 操作結果を表示
+                TaskStatusTextBlock.Text =
+                    "バックアップから復元しました。";
+
+                // 復元成功メッセージ
+                MessageBox.Show(
+                    "バックアップから復元しました。\n\n" +
+                    "タスク一覧を更新しました。",
+                    "復元完了",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                // 復元失敗メッセージ
+                TaskStatusTextBlock.Text =
+                    "バックアップの復元に失敗しました。";
+
+                MessageBox.Show(
+                    $"バックアップの復元に失敗しました。\n\n" +
+                    $"詳細：\n{ex.Message}",
+                    "復元エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+
+// ウィンドウ情報関連
+    // ウィンドウを閉じるときの処理
+        private void Window_Closing(
+            object? sender,
+            System.ComponentModel.CancelEventArgs e)
+        {
+            // 直前のウィンドウ設定を保存
+            SaveWindowSettings();
+        }
+
+    // ウィンドウ設定を保存する処理
+        private void SaveWindowSettings()
+        {
+            try
+            {
+                // 保存先のフォルダを作成
+                Directory.CreateDirectory(
+                    System.IO.Path.GetDirectoryName(_windowSettingsPath)!);
+
+                // 通常サイズのウィンドウ情報を取得
+                Rect bounds = WindowState == WindowState.Normal
+                    ? new Rect(Left, Top, Width, Height)
+                    : RestoreBounds;
+
+                // 保存する設定を作成
+                var settings = new WindowSettings
+                {
+                    Width = bounds.Width > 0 ? bounds.Width : Width,
+                    Height = bounds.Height > 0 ? bounds.Height : Height,
+
+                    Left = bounds.Left,
+                    Top = bounds.Top,
+
+                    IsMaximized = WindowState == WindowState.Maximized,
+
+                    IsSidebarCollapsed = _isSidebarCollapsed
+                };
+
+                // JSONに変換
+                string json = JsonSerializer.Serialize(
+                    settings,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
+                // ファイルに保存
+                File.WriteAllText(_windowSettingsPath, json);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"ウィンドウ設定の保存に失敗しました: {ex.Message}");
+            }
+        }
+
+    // ウィンドウ設定を読み込む処理
+        private void LoadWindowSettings()
+        {
+            // 保存ファイルが存在しない場合は何もしない
+            if (!File.Exists(_windowSettingsPath))
+            {
+                return;
+            }
+
+            try
+            {
+                // 保存ファイルを読み込む
+                string json = File.ReadAllText(_windowSettingsPath);
+
+                // JSONをオブジェクトに変換
+                WindowSettings? settings =
+                    JsonSerializer.Deserialize<WindowSettings>(json);
+
+                if (settings == null)
+                {
+                    return;
+                }
+
+                // 画面からはみ出さないようにサイズを調整
+                double maxWidth =
+                    Math.Max(MinWidth, SystemParameters.WorkArea.Width);
+
+                double maxHeight =
+                    Math.Max(MinHeight, SystemParameters.WorkArea.Height);
+
+                // 幅を復元
+                if (double.IsFinite(settings.Width) &&
+                    settings.Width >= MinWidth)
+                {
+                    Width = Math.Clamp(
+                        settings.Width,
+                        MinWidth,
+                        maxWidth);
+                }
+
+                // 高さを復元
+                if (double.IsFinite(settings.Height) &&
+                    settings.Height >= MinHeight)
+                {
+                    Height = Math.Clamp(
+                        settings.Height,
+                        MinHeight,
+                        maxHeight);
+                }
+
+                // ウィンドウの位置を復元
+                if (settings.Left.HasValue &&
+                    settings.Top.HasValue &&
+                    double.IsFinite(settings.Left.Value) &&
+                    double.IsFinite(settings.Top.Value))
+                {
+                    // デスクトップの範囲を取得
+                    double virtualLeft = SystemParameters.VirtualScreenLeft;
+                    double virtualTop = SystemParameters.VirtualScreenTop;
+
+                    double virtualRight =
+                        virtualLeft + SystemParameters.VirtualScreenWidth;
+
+                    double virtualBottom =
+                        virtualTop + SystemParameters.VirtualScreenHeight;
+
+                    // 画面からはみ出さない位置に調整
+                    double maxLeft = Math.Max(
+                        virtualLeft,
+                        virtualRight - Width);
+
+                    double maxTop = Math.Max(
+                        virtualTop,
+                        virtualBottom - Height);
+
+                    Left = Math.Clamp(
+                        settings.Left.Value,
+                        virtualLeft,
+                        maxLeft);
+
+                    Top = Math.Clamp(
+                        settings.Top.Value,
+                        virtualTop,
+                        maxTop);
+
+                    // 保存した位置を優先する
+                    WindowStartupLocation = WindowStartupLocation.Manual;
+                }
+
+                // 最大化状態を復元
+                if (settings.IsMaximized)
+                {
+                    WindowState = WindowState.Maximized;
+                }
+
+                // サイドバーの状態を復元
+                ApplySidebarState(settings.IsSidebarCollapsed);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"ウィンドウ設定の読み込みに失敗しました: {ex.Message}");
+            }
+        }
+
+    // ウィンドウ設定を保存するためのクラス
+        private sealed class WindowSettings
+        {
+            // ウィンドウの大きさ
+            public double Width { get; set; }
+
+            public double Height { get; set; }
+
+            // ウィンドウの表示位置
+            public double? Left { get; set; }
+
+            public double? Top { get; set; }
+
+            public bool IsMaximized { get; set; }
+
+            // サイドバーの折りたたみ状態
+            public bool IsSidebarCollapsed { get; set; }
         }
     }
 }

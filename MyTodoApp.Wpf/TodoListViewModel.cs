@@ -140,7 +140,7 @@ namespace MyTodoApp.Wpf
             };
         }
 
-        // 以下、処理メソッド
+// 以下、処理メソッド
         // 検索・絞り込み処理
         private bool FilterTodos(object item)
         {

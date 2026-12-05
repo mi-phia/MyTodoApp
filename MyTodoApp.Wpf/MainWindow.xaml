@@ -19,281 +19,155 @@
     Closing="Window_Closing"
     Background="#E3F4FF">
 
+
+<!-- 共通デザイン設定 -->
     <Window.Resources>
 
-        <!-- タスク一覧用チェックボックスのデザイン -->
-        <Style
-    x:Key="TaskCheckBoxStyle"
-    TargetType="{x:Type CheckBox}">
-
-            <!-- 基本設定 -->
-            <Setter Property="Foreground" Value="#334155"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-
-            <!-- チェックボックスの外観 -->
-            <Setter Property="Template">
-
-                <Setter.Value>
-
-                    <ControlTemplate TargetType="{x:Type CheckBox}">
-
-                        <Grid SnapsToDevicePixels="True">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- チェックボックス本体 -->
-                            <Grid
-    Grid.Column="0"
-    Width="16"
-    Height="16"
-    VerticalAlignment="Center">
-
-                                <!-- 四角形の枠 -->
-                                <Border
-        x:Name="CheckBoxBorder"
-        Width="16"
-        Height="16"
-        Background="White"
-        BorderBrush="#CBD5E1"
-        BorderThickness="1.5"
-        CornerRadius="4"/>
-
-                                <!-- チェックマーク -->
-                                <Path
-        x:Name="CheckMark"
-        Width="12"
-        Height="10"
-        Data="M 1.5,5 L 4.5,8 L 10.5,1.5"
-        Stretch="Uniform"
-        Stroke="#60A5FA"
-        StrokeThickness="2.6"
-        StrokeStartLineCap="Round"
-        StrokeEndLineCap="Round"
-        StrokeLineJoin="Round"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-        Visibility="Collapsed"/>
-
-                            </Grid>
-
-                            <!-- タスク名 -->
-                            <ContentPresenter
-                        Grid.Column="1"
-                        Margin="7,0,0,0"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        RecognizesAccessKey="True"/>
-
-                        </Grid>
-
-                        <!-- 状態によるデザイン変更 -->
-                        <ControlTemplate.Triggers>
-
-                            <!-- マウスを合わせたとき -->
-                            <Trigger
-                        Property="IsMouseOver"
-                        Value="True">
-
-                                <Setter
-                            TargetName="CheckBoxBorder"
-                            Property="BorderBrush"
-                            Value="#60A5FA"/>
-
-                            </Trigger>
-
-                            <!-- チェックされたとき -->
-                            <Trigger
-    Property="IsChecked"
-    Value="True">
-
-                                <!-- 背景は白 -->
-                                <Setter
-        TargetName="CheckBoxBorder"
-        Property="Background"
-        Value="#FFFFFF"/>
-
-                                <!-- 枠線は青 -->
-                                <Setter
-        TargetName="CheckBoxBorder"
-        Property="BorderBrush"
-        Value="#60A5FA"/>
-
-                                <!-- チェックマークを表示 -->
-                                <Setter
-        TargetName="CheckMark"
-        Property="Visibility"
-        Value="Visible"/>
-
-                            </Trigger>
-                            <!-- 無効状態 -->
-                            <Trigger
-                        Property="IsEnabled"
-                        Value="False">
-
-                                <Setter
-                            Property="Opacity"
-                            Value="0.5"/>
-
-                            </Trigger>
-
-                        </ControlTemplate.Triggers>
-
-                    </ControlTemplate>
-
-                </Setter.Value>
-
-            </Setter>
-
-        </Style>
-
-        <!-- タグの色変換 -->
+    <!-- タグの色変換 -->
         <local:TagColorToBrushConverter
             x:Key="TagColorToBrushConverter"/>
 
-
-        <!-- タグボタン共通デザイン -->
+    <!-- タグボタン共通デザイン -->
         <Style
-    x:Key="TagChipListBoxItemStyle"
-    TargetType="{x:Type ListBoxItem}">
+            x:Key="TagChipListBoxItemStyle"
+            TargetType="{x:Type ListBoxItem}">
 
-            <!-- ボタンのサイズ -->
+            <!-- 基本設置 -->
             <Setter Property="Height" Value="34"/>
             <Setter Property="MinWidth" Value="66"/>
-
-            <!-- 内側の余白（通常時・選択時共通） -->
-            <Setter Property="Padding" Value="16,6"/>
-
-            <!-- ボタン同士の間隔 -->
             <Setter Property="Margin" Value="3,0"/>
-
-            <!-- ボタンの配置 -->
             <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-
-            <!-- 文字の大きさ -->
             <Setter Property="FontSize" Value="15"/>
+
+            <!-- 内側の余白（通常時・選択時共通） -->
+            <Setter Property="Padding" Value="16,6"/>
 
             <!-- フォーカス時の枠を非表示 -->
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
             <!-- ボタンの形状 -->
             <Setter Property="Template">
-                <Setter.Value>
+                
+                <Setter.Value>                    
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
 
                         <Border
-                    CornerRadius="13"
-                    SnapsToDevicePixels="True"
-                    UseLayoutRounding="True"
-                    Padding="{TemplateBinding Padding}">
+                            CornerRadius="13"
+                            SnapsToDevicePixels="True"
+                            UseLayoutRounding="True"
+                            Padding="{TemplateBinding Padding}">
 
                             <Border.Style>
                                 <Style TargetType="{x:Type Border}">
 
                                     <!-- 通常時 -->
                                     <Setter
-                                Property="Background"
-                                Value="White"/>
+                                        Property="Background"
+                                        Value="White"/>
 
                                     <Setter
-                                Property="BorderBrush"
-                                Value="{Binding Color,
-                                    Converter={StaticResource TagColorToBrushConverter}}"/>
+                                        Property="BorderBrush"
+                                        Value="{Binding Color,
+                                            Converter={StaticResource TagColorToBrushConverter}}"/>
 
                                     <Setter
-                                Property="BorderThickness"
-                                Value="2"/>
+                                        Property="BorderThickness"
+                                        Value="2"/>
 
                                     <Style.Triggers>
-
+                                        
                                         <!-- 選択時 -->
                                         <DataTrigger
-    Binding="{Binding IsSelected,
-        RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-    Value="True">
+                                            Binding="{Binding IsSelected,
+                                                RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                            Value="True">
 
                                             <!-- 背景をタグの色で塗りつぶす -->
                                             <Setter
-        Property="Background"
-        Value="{Binding Color,
-            Converter={StaticResource TagColorToBrushConverter}}"/>
+                                                Property="Background"
+                                                Value="{Binding Color,
+                                                    Converter={StaticResource TagColorToBrushConverter}}"/>
 
                                             <!-- 枠線を完全になくす -->
                                             <Setter
-        Property="BorderThickness"
-        Value="0"/>
+                                                Property="BorderThickness"
+                                                Value="0"/>
 
                                         </DataTrigger>
 
                                     </Style.Triggers>
+                                    
                                 </Style>
+                                
                             </Border.Style>
 
                             <!-- タグ名 -->
                             <TextBlock
-                        Text="{Binding Name}"
-                        FontSize="{TemplateBinding FontSize}"
-                        FontWeight="Bold"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
+                                Text="{Binding Name}"
+                                FontSize="{TemplateBinding FontSize}"
+                                FontWeight="Bold"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
 
                                 <TextBlock.Style>
                                     <Style TargetType="{x:Type TextBlock}">
 
                                         <!-- 通常時の文字色 -->
                                         <Setter
-                                    Property="Foreground"
-                                    Value="{Binding Color,
-                                        Converter={StaticResource TagColorToBrushConverter}}"/>
+                                            Property="Foreground"
+                                            Value="{Binding Color,
+                                                Converter={StaticResource TagColorToBrushConverter}}"/>
 
                                         <!-- 選択時は白文字 -->
                                         <Style.Triggers>
                                             <DataTrigger
-                                        Binding="{Binding IsSelected,
-                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                        Value="True">
+                                                Binding="{Binding IsSelected,
+                                                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                                Value="True">
 
                                                 <Setter
-                                            Property="Foreground"
-                                            Value="White"/>
+                                                    Property="Foreground"
+                                                    Value="White"/>
 
                                             </DataTrigger>
+                                            
                                         </Style.Triggers>
 
                                     </Style>
+                                    
                                 </TextBlock.Style>
+                                
                             </TextBlock>
 
                         </Border>
 
                     </ControlTemplate>
+                    
                 </Setter.Value>
+                
             </Setter>
             
             <!-- 選択時の余白調整 -->
+                <!-- 枠と併用すると塗りつぶしが甘くなるため、枠分の大きさを確保している -->
             <Style.Triggers>
                 <Trigger
-        Property="IsSelected"
-        Value="True">
+                    Property="IsSelected"
+                    Value="True">
 
                     <Setter
-            Property="Padding"
-            Value="18,8"/>
+                        Property="Padding"
+                        Value="18,8"/>
 
                 </Trigger>
+                
             </Style.Triggers>
 
         </Style>
 
-        <!-- ボタン共通の角丸デザイン -->
+    <!-- ボタン共通の角丸デザイン -->
         <ControlTemplate
             x:Key="RoundedButtonTemplate"
             TargetType="{x:Type Button}">
@@ -314,12 +188,139 @@
 
         </ControlTemplate>
 
-        <!-- 入力欄の角丸デザイン -->
+    <!-- 追加ボタンのデザイン -->
+        <Style x:Key="PrimaryButtonStyle"
+            TargetType="{x:Type Button}">
+
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="MinWidth" Value="100"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Background" Value="#87CEFA"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+
+            <Setter
+                Property="Template"
+                Value="{StaticResource RoundedButtonTemplate}"/>
+
+            <Style.Triggers>
+
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background"
+                        Value="#5BB8ED"/>
+                </Trigger>
+
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background"
+                        Value="#1E40AF"/>
+                </Trigger>
+
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background"
+                        Value="#94A3B8"/>
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+    <!-- 編集ボタンのデザイン -->
+        <Style x:Key="SecondaryButtonStyle"
+           TargetType="{x:Type Button}">
+
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+
+            <Setter
+                Property="Template"
+                Value="{StaticResource RoundedButtonTemplate}"/>
+
+            <Style.Triggers>
+
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background"
+                        Value="#CBD5E1"/>
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+    <!-- 入力リセットボタンのデザイン -->
+        <Style x:Key="ResetButtonStyle"
+            TargetType="{x:Type Button}">
+
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="MinWidth" Value="112"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Background" Value="#FFD54F"/>
+            <Setter Property="Foreground" Value="#52627F"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+
+            <Setter
+                Property="Template"
+                Value="{StaticResource RoundedButtonTemplate}"/>
+
+            <Style.Triggers>
+
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background"
+                        Value="#FFF9E6"/>
+                </Trigger>
+
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background"
+                        Value="#FCA5A5"/>
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+    <!-- 削除ボタンのデザイン -->
+        <Style x:Key="DangerButtonStyle"
+           TargetType="{x:Type Button}">
+
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Background" Value="#FFD54F"/>
+            <Setter Property="Foreground" Value="#52627F"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+
+            <Setter
+                Property="Template"
+                Value="{StaticResource RoundedButtonTemplate}"/>
+
+            <Style.Triggers>
+
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background"
+                        Value="#FFF9E6"/>
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+    <!-- 入力欄の角丸デザイン -->
         <Style x:Key="InputTextBoxStyle"
             TargetType="{x:Type TextBox}">
 
             <Setter Property="Height" Value="34"/>
-            <Setter Property="Padding" Value="5,3"/>
+            <Setter Property="Padding" Value="4,3"/>
             <Setter Property="BorderBrush" Value="#CBD5E1"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Background" Value="#FFFFFF"/>
@@ -331,7 +332,6 @@
             <Setter Property="Template">
 
                 <Setter.Value>
-
                     <ControlTemplate TargetType="{x:Type TextBox}">
 
                         <Border
@@ -351,27 +351,22 @@
 
                         </Border>
 
-                        <!-- 状態によるデザイン変更 -->
                         <ControlTemplate.Triggers>
-
+                            
                             <!-- マウスを合わせたとき -->
                             <Trigger Property="IsMouseOver" Value="True">
-
                                 <Setter
                                     TargetName="TextBoxBorder"
                                     Property="BorderBrush"
                                     Value="#93C5FD"/>
-
                             </Trigger>
 
                             <!-- 入力欄を選択したとき -->
                             <Trigger Property="IsKeyboardFocused" Value="True">
-
                                 <Setter
                                     TargetName="TextBoxBorder"
                                     Property="BorderBrush"
                                     Value="#60A5FA"/>
-
                             </Trigger>
 
                         </ControlTemplate.Triggers>
@@ -384,7 +379,7 @@
 
         </Style>
         
-<!-- ComboBoxの選択肢のデザイン -->
+    <!-- ComboBoxの選択肢のデザイン -->
         <Style x:Key="InputComboBoxItemStyle"
             TargetType="{x:Type ComboBoxItem}">
 
@@ -393,9 +388,8 @@
             <Setter Property="Foreground" Value="#334155"/>
 
             <Setter Property="Template">
-                
-                <Setter.Value>
 
+                <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ComboBoxItem}">
 
                         <Border
@@ -451,7 +445,7 @@
 
         </Style>
 
-<!-- ComboBox本体のデザイン -->
+    <!-- ComboBox本体のデザイン -->
         <Style x:Key="InputComboBoxStyle"
             TargetType="{x:Type ComboBox}">
 
@@ -468,11 +462,9 @@
             <Setter Property="Template">
 
                 <Setter.Value>
-
                     <ControlTemplate TargetType="{x:Type ComboBox}">
-
-                        <Grid>
-
+                        
+                        <Grid>                          
                             <!-- 外枠 -->
                             <Border
                                 x:Name="ComboBorder"
@@ -492,9 +484,7 @@
                                     Mode=TwoWay,
                                     RelativeSource={RelativeSource TemplatedParent}}">
 
-
-                                <ToggleButton.Template>
-
+                                <ToggleButton.Template>                                    
                                     <ControlTemplate TargetType="{x:Type ToggleButton}">
 
                                         <Border Background="Transparent">
@@ -567,22 +557,18 @@
 
                             <!-- マウスを合わせたとき -->
                             <Trigger Property="IsMouseOver" Value="True">
-
                                 <Setter
                                     TargetName="ComboBorder"
                                     Property="BorderBrush"
                                     Value="#93C5FD"/>
-
                             </Trigger>
 
                             <!-- キーボードでフォーカスしたとき -->
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-
                                 <Setter
                                     TargetName="ComboBorder"
                                     Property="BorderBrush"
                                     Value="#60A5FA"/>
-
                             </Trigger>
 
                         </ControlTemplate.Triggers>
@@ -595,7 +581,7 @@
 
         </Style>
 
-<!-- DatePickerの角丸デザイン -->
+    <!-- DatePickerの角丸デザイン -->
         <Style x:Key="InputDatePickerStyle"
             TargetType="{x:Type DatePicker}">
 
@@ -610,11 +596,9 @@
             <Setter Property="Template">
 
                 <Setter.Value>
-
                     <ControlTemplate TargetType="{x:Type DatePicker}">
 
                         <Grid>
-
                             <!-- 外枠 -->
                             <Border
                                 x:Name="DatePickerBorder"
@@ -622,6 +606,7 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="6"/>
+                            
                             <Grid>
 
                                 <Grid.ColumnDefinitions>
@@ -649,7 +634,6 @@
                                     BorderThickness="0">
 
                                     <Button.Template>
-
                                         <ControlTemplate TargetType="{x:Type Button}">
 
                                             <Border
@@ -677,7 +661,7 @@
                                                 <Trigger
                                                     Property="IsMouseOver"
                                                     Value="True">
-
+                                                    
                                                     <Setter
                                                         TargetName="CalendarButtonBorder"
                                                         Property="Background"
@@ -733,29 +717,130 @@
                         <ControlTemplate.Triggers>
 
                             <Trigger Property="IsMouseOver" Value="True">
-
                                 <Setter
                                     TargetName="DatePickerBorder"
                                     Property="BorderBrush"
                                     Value="#93C5FD"/>
-
                             </Trigger>
 
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-
                                 <Setter
                                     TargetName="DatePickerBorder"
                                     Property="BorderBrush"
                                     Value="#60A5FA"/>
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+    <!-- チェックボックスの共通デザイン -->
+        <Style
+        x:Key="TaskCheckBoxStyle"
+        TargetType="{x:Type CheckBox}">
+
+            <!-- 基本設定 -->
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+
+            <!-- チェックボックスの外観 -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type CheckBox}">
+
+                        <Grid SnapsToDevicePixels="True">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- チェックボックス本体 -->
+                            <Grid
+                            Grid.Column="0"
+                            Width="16"
+                            Height="16"
+                            VerticalAlignment="Center">
+
+                                <!-- 四角形の枠 -->
+                                <Border
+                                x:Name="CheckBoxBorder"
+                                Width="16"
+                                Height="16"
+                                Background="White"
+                                BorderBrush="#CBD5E1"
+                                BorderThickness="1.5"
+                                CornerRadius="4"/>
+
+                                <!-- チェックマーク -->
+                                <Path
+                                x:Name="CheckMark"
+                                Width="12"
+                                Height="10"
+                                Data="M 1.5,5 L 4.5,8 L 10.5,1.5"
+                                Stretch="Uniform"
+                                Stroke="#60A5FA"
+                                StrokeThickness="2.6"
+                                StrokeStartLineCap="Round"
+                                StrokeEndLineCap="Round"
+                                StrokeLineJoin="Round"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed"/>
+
+                            </Grid>
+
+                            <!-- タスク名 -->
+                            <ContentPresenter
+                            Grid.Column="1"
+                            Margin="7,0,0,0"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            RecognizesAccessKey="True"/>
+
+                        </Grid>
+
+                        <!-- 状態によるデザイン変更 -->
+                        <ControlTemplate.Triggers>
+
+                            <!-- マウスを合わせたとき -->
+                            <Trigger
+                            Property="IsMouseOver"
+                            Value="True">
+
+                                <!-- 枠線が青に -->
+                                <Setter
+                                TargetName="CheckBoxBorder"
+                                Property="BorderBrush"
+                                Value="#60A5FA"/>
 
                             </Trigger>
 
-                            <Trigger Property="IsEnabled" Value="False">
+                            <!-- チェックされたとき -->
+                            <Trigger
+                            Property="IsChecked"
+                            Value="True">
 
+                                <!-- 枠線が青に -->
                                 <Setter
-                                    TargetName="DatePickerBorder"
-                                    Property="Opacity"
-                                    Value="0.5"/>
+                                TargetName="CheckBoxBorder"
+                                Property="BorderBrush"
+                                Value="#60A5FA"/>
+
+                                <!-- チェックマークを表示 -->
+                                <Setter
+                                TargetName="CheckMark"
+                                Property="Visibility"
+                                Value="Visible"/>
 
                             </Trigger>
 
@@ -769,140 +854,16 @@
 
         </Style>
 
-<!-- 追加ボタンのデザイン -->
-        <Style x:Key="PrimaryButtonStyle"
-            TargetType="{x:Type Button}">
-
-            <Setter Property="Height" Value="36"/>
-            <Setter Property="MinWidth" Value="100"/>
-            <Setter Property="Padding" Value="12,5"/>
-            <Setter Property="Background" Value="#87CEFA"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            
-            <Setter
-                Property="Template"
-                Value="{StaticResource RoundedButtonTemplate}"/>
-
-            <Style.Triggers>
-
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background"
-                        Value="#5BB8ED"/>
-                </Trigger>
-
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background"
-                        Value="#1E40AF"/>
-                </Trigger>
-
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background"
-                        Value="#94A3B8"/>
-                </Trigger>
-
-            </Style.Triggers>
-
-        </Style>
-        <!-- 入力リセットボタンのデザイン -->
-        <Style x:Key="ResetButtonStyle"
-    TargetType="{x:Type Button}">
-
-            <Setter Property="Height" Value="36"/>
-            <Setter Property="MinWidth" Value="112"/>
-            <Setter Property="Padding" Value="12,5"/>
-            <Setter Property="Background" Value="#FFD54F"/>
-            <Setter Property="Foreground" Value="#52627F"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Cursor" Value="Hand"/>
-
-            <Setter
-        Property="Template"
-        Value="{StaticResource RoundedButtonTemplate}"/>
-
-            <Style.Triggers>
-
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background"
-            Value="#FFF9E6"/>
-                </Trigger>
-
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background"
-            Value="#FCA5A5"/>
-                </Trigger>
-
-            </Style.Triggers>
-
-        </Style>
-        
-<!-- 編集ボタンのデザイン -->
-        <Style x:Key="SecondaryButtonStyle"
-           TargetType="{x:Type Button}">
-
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="MinWidth" Value="60"/>
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Background" Value="#E2E8F0"/>
-            <Setter Property="Foreground" Value="#1E293B"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-
-            <Setter
-                Property="Template"
-                Value="{StaticResource RoundedButtonTemplate}"/>
-
-            <Style.Triggers>
-                
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background"
-                        Value="#CBD5E1"/>
-                </Trigger>
-           
-            </Style.Triggers>
-
-        </Style>
-
-<!-- 削除ボタンのデザイン -->
-        <Style x:Key="DangerButtonStyle"
-           TargetType="{x:Type Button}">
-
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="MinWidth" Value="60"/>
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Background" Value="#FFD54F"/>
-            <Setter Property="Foreground" Value="#52627F"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-
-            <Setter
-                Property="Template"
-                Value="{StaticResource RoundedButtonTemplate}"/>
-
-            <Style.Triggers>
-                
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background"
-                        Value="#FFF9E6"/>
-                </Trigger>
-            
-            </Style.Triggers>
-
-        </Style>
-
     </Window.Resources>
 
+    
+<!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -->
 
-
+    
 <!-- 以下、実際の画面情報 -->
     <Grid>
-
-        <!-- 左右2列に分割 -->
+        
+    <!-- 左右2列に分割 -->
         <Grid.ColumnDefinitions>
 
             <!-- サイドバー：幅Auto -->
@@ -916,7 +877,7 @@
 
         </Grid.ColumnDefinitions>
 
-        <!-- サイドバー -->
+    <!-- サイドバー -->
         <Border
             x:Name="SidebarPanel"
             Grid.Column="0"
@@ -968,7 +929,7 @@
                             Margin="0,0,0,20"/>
 
                         <!-- ==================== -->
-                        <!-- 検索機能 -->
+                        <!--       検索機能       -->
                         <!-- ==================== -->
                         <Expander
                             IsExpanded="False"
@@ -1046,7 +1007,9 @@
 
                         </Expander>
 
-                        <!-- タグ管理 -->
+                        <!-- ==================== -->
+                        <!--       タグ管理       -->
+                        <!-- ==================== -->
                         <Expander
                             x:Name="TagManagementExpander"
                             IsExpanded="False"
@@ -1064,13 +1027,13 @@
 
                             <StackPanel Margin="8,12,0,0">
 
-                                <!-- 説明 -->
+                            <!-- 説明 -->
                                 <TextBlock
                                     Text="登録済みのタグ"
                                     FontWeight="Bold"
                                     Margin="0,0,0,8"/>
 
-                                <!-- タグ一覧 -->
+                            <!-- タグ一覧 -->
                                 <ListBox
                                     x:Name="TagManagementListBox"
                                     ItemsSource="{Binding AvailableTags}"
@@ -1082,37 +1045,30 @@
                                     Background="Transparent"
                                     HorizontalContentAlignment="Left">
 
-                                    <!-- タスク追加画面と共通のタグデザイン -->
-                                    <!-- タグ一覧の各行のデザイン -->
+                                    <!-- タグ一覧独自のデザイン -->
                                     <ListBox.ItemContainerStyle>
 
                                         <Style
-        TargetType="{x:Type ListBoxItem}"
-        BasedOn="{StaticResource TagChipListBoxItemStyle}">
+                                            TargetType="{x:Type ListBoxItem}"
+                                            BasedOn="{StaticResource TagChipListBoxItemStyle}">
 
-                                            <!-- タグ管理画面専用の内側の余白 -->
                                             <Setter Property="Padding" Value="10,0"/>
-
-                                            <!-- タグ同士の間隔 -->
                                             <Setter Property="Margin" Value="0,5"/>
-
-                                            <!-- タグを左寄せ -->
                                             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-
-                                            <!-- タグ管理画面では文字を少し小さく -->
                                             <Setter Property="FontSize" Value="14"/>
 
                                             <!-- 選択時の余白調整 -->
                                             <Style.Triggers>
                                                 <Trigger
-        Property="IsSelected"
-        Value="True">
+                                                    Property="IsSelected"
+                                                    Value="True">
 
                                                     <Setter
-            Property="Padding"
-            Value="12,2"/>
+                                                        Property="Padding"
+                                                        Value="12,2"/>
 
                                                 </Trigger>
+                                                
                                             </Style.Triggers>
 
                                         </Style>
@@ -1121,7 +1077,7 @@
 
                                 </ListBox>
 
-                                <!-- タグ操作ボタン -->
+                            <!-- タグ操作ボタン -->
                                 <Grid Margin="0,8,0,0">
 
                                     <Grid.ColumnDefinitions>
@@ -1168,8 +1124,7 @@
 
                                 </Grid>
 
-
-                                <!-- タグ追加フォーム -->
+                            <!-- タグ追加フォーム -->
                                 <Border
                                     x:Name="SidebarTagEditorPanel"
                                     Visibility="Collapsed"
@@ -1326,7 +1281,8 @@
                                                 FontWeight="Bold"
                                                 Style="{StaticResource PrimaryButtonStyle}"
                                                 Click="SidebarAddTagButton_Click"/>
-
+                                            
+                                            <!-- キャンセルボタン -->
                                             <Button
                                                 Grid.Column="1"                                               
                                                 Content="キャンセル"
@@ -1348,14 +1304,14 @@
 
                         </Expander>
 
-                        <!-- 区切り線 -->
+                    <!-- 区切り線 -->
                         <Border
                             Height="1"
                             Background="#CBD5E1"
                             Margin="0,0,0,15"/>
 
                         <!-- ==================== -->
-                        <!-- データ管理 -->
+                        <!--     データ管理       -->
                         <!-- ==================== -->
                         <Expander
                             IsExpanded="False"
@@ -1370,7 +1326,6 @@
 
                             </Expander.Header>
 
-                            <!-- メニューの中身 -->
                             <StackPanel Margin="8,12,0,0">
 
                                 <!-- バックアップ作成 -->
@@ -1401,7 +1356,7 @@
                     
                 </ScrollViewer>
 
-                <!-- 折りたたみ時に表示するアイコンメニュー -->
+        <!-- 折りたたみ時に表示するアイコンメニュー -->
                 <StackPanel
                     x:Name="SidebarCompactPanel"
                     Grid.Row="1"
@@ -1504,11 +1459,11 @@
 
                     <!-- タグ管理 -->
                     <Button
-    Content="＃"
-    Style="{StaticResource SidebarIconButtonStyle}"
-    ToolTip="タグ管理"
-    Tag="Tags"
-    Click="SidebarCompactMenuButton_Click"/>
+                        Content="＃"
+                        Style="{StaticResource SidebarIconButtonStyle}"
+                        ToolTip="タグ管理"
+                        Tag="Tags"
+                        Click="SidebarCompactMenuButton_Click"/>
                     
                     <!-- 区切り線 -->
                     <Border
@@ -1523,10 +1478,14 @@
 
         </Border>
 
-        <!-- メイン画面 -->
+
+<!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -->
+
+
+    <!-- メイン画面 -->
         <Grid
-        Grid.Column="1"
-        Margin="20">
+            Grid.Column="1"
+            Margin="20">
 
             <!-- メイン画面を上下2段に分割 -->
             <Grid.RowDefinitions>
@@ -1534,24 +1493,23 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- タスク追加フォーム -->
-        <StackPanel
-            Grid.Row="0"
-            Orientation="Vertical"
-            Margin="0,0,0,16">
+            <StackPanel
+                Grid.Row="0"
+                Orientation="Vertical"
+                Margin="0,0,0,16">
 
-            <!-- アプリタイトル -->
-            <TextBlock
-                Text="My Todo List"
-                FontSize="24"
-                FontWeight="Bold"
-                Margin="0,0,0,16"/>
+                <!-- アプリタイトル -->
+                <TextBlock
+                    Text="My Todo List"
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Margin="0,0,0,16"/>
 
-                <!-- 共有スペース全体 -->
+                <!-- ふきだし全体 -->
                 <Grid Margin="0,0,0,16">
 
                     <Grid.ColumnDefinitions>
-                        <!-- 入力フォーム -->
+                        <!-- ふきだし -->
                         <ColumnDefinition Width="*"/>
 
                         <!-- 吹き出しの三角形 -->
@@ -1561,270 +1519,277 @@
                         <ColumnDefinition Width="124"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- 入力フォームを囲む枠 -->
+                    <!-- ふきだし枠 -->
                     <Border
-        Grid.Column="0"
-        Background="#FFFFFF"
-        BorderBrush="#93C5FD"
-        BorderThickness="2"
-        CornerRadius="18"
-        Padding="18"
-        Margin="0">
+                        Grid.Column="0"
+                        Background="#FFFFFF"
+                        BorderBrush="#93C5FD"
+                        BorderThickness="2"
+                        CornerRadius="18"
+                        Padding="18"
+                        Margin="0">
 
                         <StackPanel Orientation="Vertical">
 
-                            <!-- 共有スペースの見出し -->
+                            <!-- 見出し部分 -->
                             <TextBlock
-        x:Name="InputPanelHeaderTextBlock"
-        Text="初期見出し"
-        FontSize="18"
-        FontWeight="Bold"
-        Foreground="#334155"
-        Margin="0,0,0,12"/>
+                                x:Name="InputPanelHeaderTextBlock"
+                                Text="見出しをここに表示"
+                                FontSize="18"
+                                FontWeight="Bold"
+                                Foreground="#334155"
+                                Margin="0,0,0,12"/>
 
-                            <!-- 見出しと入力フォームの区切り線 -->
+                            <!-- 区切り線 -->
                             <Border
-        Height="1"
-        Background="#CBD5E1"
-        Margin="0,0,0,14"/>
+                                Height="1"
+                                Background="#CBD5E1"
+                                Margin="0,0,0,14"/>
 
                             <!-- 入力フォームを閉じているときの案内 -->
                             <StackPanel
-    x:Name="InputPanelGuidePanel"
-    Visibility="Visible">
+                                x:Name="InputPanelGuidePanel"
+                                Visibility="Visible">
 
                                 <!-- 操作説明 -->
                                 <TextBlock
-        Text="初期操作案内"
-        FontSize="13"
-        Foreground="#64748B"
-        TextWrapping="Wrap"/>
+                                    Text="初期操作案内"
+                                    FontSize="13"
+                                    Foreground="#64748B"
+                                    TextWrapping="Wrap"/>
 
                             </StackPanel>
 
-                            <!-- 入力フォーム部分 -->
+                    <!-- 入力フォーム部分 -->
                             <StackPanel
-        x:Name="TaskInputPanel"
-        Visibility="Collapsed">
+                                x:Name="TaskInputPanel"
+                                Visibility="Collapsed">
 
-            <Grid Margin="0,10,0,0">
+                                <Grid Margin="0,10,0,0">
 
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0">
-                                      
-                    <TextBlock
-                        Text="タスク名"
-                        FontWeight="Bold"
-                        Margin="0,0,0,5"/>
+                                    <StackPanel Grid.Column="0">
 
-                    <TextBox
-                        x:Name="TaskInputTextBox"
-                        Width="240"
-                        Style="{StaticResource InputTextBoxStyle}"
-                        HorizontalAlignment="Left"
-                        MaxLength="30"/>
+                                        <TextBlock
+                                            Text="タスク名"
+                                            FontWeight="Bold"
+                                            Margin="0,0,0,5"/>
 
-                </StackPanel>
+                                        <TextBox
+                                            x:Name="TaskInputTextBox"
+                                            Width="240"
+                                            Style="{StaticResource InputTextBoxStyle}"
+                                            HorizontalAlignment="Left"
+                                            MaxLength="30"/>
 
-                <!-- 期限 -->
-                <StackPanel 
-                    Grid.Column="1"
-                    Margin="11,0,0,0">
+                                    </StackPanel>
 
-                    <TextBlock
-                        Text="期限"
-                        FontWeight="Bold"
-                        Margin="0,0,0,5"/>
+                                    <!-- 期限 -->
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Margin="11,0,0,0">
 
-                    <DatePicker
-                        x:Name="DueDatePicker"
-                        Width="150"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource InputDatePickerStyle}"/>
+                                        <TextBlock
+                                            Text="期限"
+                                            FontWeight="Bold"
+                                            Margin="0,0,0,5"/>
 
-                </StackPanel>
+                                        <DatePicker
+                                            x:Name="DueDatePicker"
+                                            Width="150"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource InputDatePickerStyle}"/>
 
-                <!-- 優先度 -->
-                <StackPanel 
-                    Grid.Column="2"
-                    Margin="7,0,0,0">
+                                    </StackPanel>
 
-                    <TextBlock
-                        Text="優先度"
-                        FontWeight="Bold"
-                        Margin="0,0,0,5"/>
+                                    <!-- 優先度 -->
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        Margin="7,0,0,0">
 
-                    <ComboBox
-                        x:Name="PriorityComboBox"
-                        Width="150"
-                            Style="{StaticResource InputComboBoxStyle}"
-                        SelectedIndex="1"
-                        HorizontalAlignment="Left">
+                                        <TextBlock
+                                            Text="優先度"
+                                            FontWeight="Bold"
+                                            Margin="0,0,0,5"/>
 
-                        <ComboBoxItem Content="低"/>
-                        <ComboBoxItem Content="中"/>
-                        <ComboBoxItem Content="高"/>
+                                        <ComboBox
+                                            x:Name="PriorityComboBox"
+                                            Width="150"
+                                                Style="{StaticResource InputComboBoxStyle}"
+                                            SelectedIndex="1"
+                                            HorizontalAlignment="Left">
 
-                    </ComboBox>
+                                            <ComboBoxItem Content="低"/>
+                                            <ComboBoxItem Content="中"/>
+                                            <ComboBoxItem Content="高"/>
 
-                </StackPanel>
+                                        </ComboBox>
 
-            </Grid>
+                                    </StackPanel>
 
-            <!-- タグ選択 -->
-            <StackPanel Margin="0,10,0,0">
+                                </Grid>
 
-                <!-- タイトル -->
-                <TextBlock
-                    Text="タグ（クリックして選択・解除）"
-                    FontWeight="Bold"
-                    Margin="0,0,0,5"/>
+                            <!-- タグ選択 -->
+                                <StackPanel Margin="0,10,0,0">
 
-                <!-- タグ一覧と追加ボタンをまとめて横スクロール -->
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Disabled">
+                                    <TextBlock
+                                        Text="タグ（クリックして選択・解除）"
+                                        FontWeight="Bold"
+                                        Margin="0,0,0,5"/>
 
-                    <StackPanel Orientation="Horizontal">
+                                    <!-- タグ一覧を横スクロール -->
+                                    <ScrollViewer
+                                        HorizontalScrollBarVisibility="Auto"
+                                        VerticalScrollBarVisibility="Disabled">
 
-                        <!-- タグ一覧 -->
-                        <ListBox
-                            x:Name="TagSelectionListBox"
-                            ItemsSource="{Binding AvailableTags}"
-                            SelectionMode="Multiple"
-                            MinHeight="36"
-                            Padding="3"
-                            HorizontalAlignment="Left"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                            ScrollViewer.CanContentScroll="False"
-                            VerticalContentAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
 
-                                <ListBox.ItemContainerStyle>
-                                    <Style
-        TargetType="{x:Type ListBoxItem}"
-        BasedOn="{StaticResource TagChipListBoxItemStyle}">
+                                            <!-- タグ一覧 -->
+                                            <ListBox
+                                                x:Name="TagSelectionListBox"
+                                                ItemsSource="{Binding AvailableTags}"
+                                                SelectionMode="Multiple"
+                                                MinHeight="36"
+                                                Padding="3"
+                                                HorizontalAlignment="Left"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                                ScrollViewer.CanContentScroll="False"
+                                                VerticalContentAlignment="Center">
 
-                                        <Setter Property="Padding" Value="16,6"/>
-                                    </Style>
+                                                <ListBox.ItemContainerStyle>
+                                                    
+                                                    <Style
+                                                        TargetType="{x:Type ListBoxItem}"
+                                                        BasedOn="{StaticResource TagChipListBoxItemStyle}">
 
-                                </ListBox.ItemContainerStyle>
+                                                        <Setter Property="Padding" Value="16,6"/>
+                                                        
+                                                    </Style>
 
-                                <!-- タグを横一列に並べる -->
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal"/>
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
+                                                </ListBox.ItemContainerStyle>
+
+                                                <!-- タグを横一列に並べる -->
+                                                <ListBox.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ListBox.ItemsPanel>
                             
 
-                            </ListBox>
+                                            </ListBox>
 
-                        <!-- タグ追加ボタン -->
-                        <Button
-                            Content="＋"
-                            Height="36"
-                            MinWidth="36"
-                            Margin="3,0,0,0"
-                            Padding="8,0"
-                            FontSize="12"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            ToolTip="サイドバーを開いてタグを追加"
-                            Click="OpenTagEditorFromTaskButton_Click"/>
+                                        <!-- タグ追加ボタン -->
+                                            <Button
+                                                Content="＋"
+                                                Height="36"
+                                                MinWidth="36"
+                                                Margin="3,0,0,0"
+                                                Padding="8,0"
+                                                FontSize="12"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                ToolTip="タグを追加"
+                                                Click="OpenTagEditorFromTaskButton_Click"/>
 
-                    </StackPanel>
+                                        </StackPanel>
 
-                </ScrollViewer>
-
-            </StackPanel>
-
-            <!-- 追加・入力リセットボタン -->
-            <StackPanel
-                Orientation="Horizontal"
-                Margin="0,10,0,0">
-
-                <!-- 追加・更新ボタン -->
-                <Button
-                    x:Name="AddButton"
-                    Content="追加"
-                    Width="100"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    HorizontalAlignment="Left"
-                    Click="AddButtun_Click"/>
-
-                <!-- 入力リセットボタン -->
-                <Button
-                    x:Name="ResetButton"
-                    Content="リセット"
-                    Style="{StaticResource ResetButtonStyle}"
-                    Margin="8,0,0,0"
-                    Click="ResetButton_Click"/>
-                
-                                    <!-- 入力キャンセルボタン -->
-                                    <Button
-    x:Name="CancelTaskInputButton"
-    Content="キャンセル"
-    Style="{StaticResource SecondaryButtonStyle}"
-    Margin="8,0,0,0"
-    Click="CancelTaskInputButton_Click"/>
+                                    </ScrollViewer>
 
                                 </StackPanel>
-                                
-                        </StackPanel>
+
+                            <!-- 追加・入力リセットボタン -->
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    Margin="0,10,0,0">
+
+                                    <!-- 追加・更新ボタン -->
+                                    <Button
+                                        x:Name="AddButton"
+                                        Content="追加"
+                                        Width="100"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        HorizontalAlignment="Left"
+                                        Click="AddButtun_Click"/>
+
+                                    <!-- 入力リセットボタン -->
+                                    <Button
+                                        x:Name="ResetButton"
+                                        Content="リセット"
+                                        Style="{StaticResource ResetButtonStyle}"
+                                        Margin="8,0,0,0"
+                                        Click="ResetButton_Click"/>
+
+                                    <!-- 入力キャンセルボタン -->
+                                    <Button
+                                        x:Name="CancelTaskInputButton"
+                                        Content="キャンセル"
+                                        Height="36"
+                                        Width="100"                         
+                                        Padding="12,5"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="8,0,0,0"
+                                        Click="CancelTaskInputButton_Click"/>
+
+                                </StackPanel>
+
+                            </StackPanel>
                             
                         </StackPanel>
-                        
-                    </Border>
-                    <!-- 吹き出しの三角形 -->
-                    <Path
-    Grid.Column="1"
-    Width="18"
-    Height="24"
-    Margin="-2,0,0,0"
-    HorizontalAlignment="Left"
-    VerticalAlignment="Center"
-    Fill="#FFFFFF"
-    Stroke="#93C5FD"
-    StrokeThickness="2"
-    Data="M 0,0 L 18,12 L 0,24"
-    Panel.ZIndex="1"/>
 
-                    <!-- 右側の画像アイコン -->
+                    </Border>
+                    
+                <!-- 吹き出しの三角形 -->
+                    <Path
+                        Grid.Column="1"
+                        Width="18"
+                        Height="24"
+                        Margin="-2,0,0,0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Fill="#FFFFFF"
+                        Stroke="#93C5FD"
+                        StrokeThickness="2"
+                        Data="M 0,0 L 18,12 L 0,24"
+                        Panel.ZIndex="1"/>
+
+                <!-- 右側の画像アイコン -->
                     <Border
-    Grid.Column="2"
-    Width="118"
-    Height="118"
-    CornerRadius="18"
-    Background="#93C5FD"
-    Padding="3"
-    HorizontalAlignment="Center"
-    VerticalAlignment="Center">
+                        Grid.Column="2"
+                        Width="118"
+                        Height="118"
+                        CornerRadius="18"
+                        Background="#93C5FD"
+                        Padding="3"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
 
                         <!-- 白い内枠 -->
                         <Border
-        Background="#FFFFFF"
-        CornerRadius="17"
-        Padding="4">
+                            Background="#FFFFFF"
+                            CornerRadius="17"
+                            Padding="4">
 
                             <!-- 角丸四角形の画像 -->
                             <Rectangle
-            RadiusX="12"
-            RadiusY="12"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch">
+                                RadiusX="12"
+                                RadiusY="12"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch">
 
                                 <Rectangle.Fill>
                                     <ImageBrush
-                    ImageSource="/Assets/icon.png"
-                    Stretch="UniformToFill"/>
+                                        ImageSource="/Assets/icon.png"
+                                        Stretch="UniformToFill"/>
                                 </Rectangle.Fill>
 
                             </Rectangle>
@@ -1836,16 +1801,21 @@
                 </Grid>
 
             </StackPanel>
+            
 
+<!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -->
+
+           
+     <!-- 以下、タスク一覧 -->
             <Grid Grid.Row="1">
 
+                <!-- タイトル/一覧/報告を上下に配置 -->
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- タスク一覧のタイトル -->
                 <StackPanel
                     Grid.Row="0"
                     Margin="0,0,0,10">
@@ -1858,16 +1828,15 @@
 
                 </StackPanel>
             
-            <!-- タスク一覧 -->
-            <Grid Grid.Row="1">
+                <Grid Grid.Row="1">
 
-                <!-- タスク一覧の外枠 -->
+                    <!-- タスク一覧の外枠 -->
                     <Border
-    BorderBrush="#CBD5E1"
-    BorderThickness="1"
-    CornerRadius="8"
-    Background="#FFFFFF"
-    ClipToBounds="True">
+                        BorderBrush="#CBD5E1"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Background="#FFFFFF"
+                        ClipToBounds="True">
 
                         <!-- 一覧と追加ボタンを上下に配置 -->
                         <Grid>
@@ -1878,517 +1847,125 @@
                             </Grid.RowDefinitions>
 
                             <ListBox
-            Grid.Row="0"
-            x:Name="TaskListBox"
-                        ItemsSource="{Binding TodosView}"
-                        MinHeight="220"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-                        ScrollViewer.CanContentScroll="False">
+                                Grid.Row="0"
+                                x:Name="TaskListBox"
+                                ItemsSource="{Binding TodosView}"
+                                MinHeight="220"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                ScrollViewer.CanContentScroll="False">
 
-                    <!-- スクロール領域の設定(4つめの数字を増やすと余白でスクロールが余計に可能になる) -->
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel
-                                    Margin="0,0,0,0"/>
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
+                                <!-- スクロール領域の設定(4つめの数字を増やすとスクロールが余計に可能になる) -->
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Margin="0,0,0,0"/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
     
-                        <ListBox.ItemTemplate>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
 
-                            <DataTemplate>
-
-                               <!-- タスク間のボーダー -->
-                               <Border
-                                    CornerRadius="6">
+                                        <!-- タスク間のボーダー -->
+                                        <Border
+                                            CornerRadius="6">
                                    
-                                    <!-- マウスオーバー時のデザイン -->
-                                    <Border.Style>
-                                        <Style TargetType="{x:Type Border}">
+                                            <!-- マウスオーバー時のデザイン -->
+                                            <Border.Style>
+                                                <Style TargetType="{x:Type Border}">
 
-                                                <!-- 通常時の余白と高さ -->
-                                            <Setter
-                                                Property="Padding"
-                                                Value="8,6"/>
-
-                                            <Setter
-                                                Property="MinHeight"
-                                                Value="44"/>
-
-                                            <Setter
-                                                Property="Background"
-                                                Value="Transparent"/>
-
-                                            <Setter
-                                                Property="BorderBrush"
-                                                Value="#E2E8F0"/>
-                                            
-                                            <!-- 通常の境界線 -->
-                                            <Setter
-                                                Property="BorderThickness"
-                                                Value="0,0,0,1"/>
-                                           
-                                            <!-- 通常の余白 -->
-                                            <Setter
-                                                Property="Margin"
-                                                Value="0,2"/>
-
-                                            <Style.Triggers>
-
-                                                <!-- マウスを合わせたとき -->
-                                                <DataTrigger
-                                                    Binding="{Binding IsMouseOver,
-                                                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                                    Value="True">
-
-                                                    <!-- 背景色 -->
-                                                    <Setter
-                                                        Property="Background"
-                                                        Value="#EFF6FF"/>
-
-                                                    <!-- 枠線 -->
-                                                    <Setter
-                                                        Property="BorderBrush"
-                                                        Value="#BFDBFE"/>
-
-                                                </DataTrigger>
-
-                                                <!-- サブタスクの表示設定 -->
-                                                <DataTrigger
-                                                    Binding="{Binding IsSubtask}"
-                                                    Value="True">
-
-                                                    <Setter
-                                                        Property="Margin"
-                                                        Value="24,0,0,2"/>
-
+                                                    <!-- 通常の内部の余白と高さ -->
                                                     <Setter
                                                         Property="Padding"
-                                                        Value="8,2,8,4"/>
+                                                        Value="8,6"/>
 
                                                     <Setter
                                                         Property="MinHeight"
-                                                        Value="36"/>
-
-                                                </DataTrigger>
-
-                                                    <!-- 子タスクを持つ親が展開されている場合 -->
-                                                    <MultiDataTrigger>
-
-                                                        <MultiDataTrigger.Conditions>
-
-                                                            <!-- 子タスクが存在する -->
-                                                            <Condition
-            Binding="{Binding HasChildren}"
-            Value="True"/>
-
-                                                            <!-- 子タスクが展開されている -->
-                                                            <Condition
-            Binding="{Binding IsExpanded}"
-            Value="True"/>
-
-                                                        </MultiDataTrigger.Conditions>
-
-                                                        <!-- 境界線を消す -->
-                                                        <Setter
-        Property="BorderThickness"
-        Value="0"/>
-
-                                                        <Setter
-        Property="Padding"
-        Value="8,6,8,0"/>
-
-                                                    </MultiDataTrigger>
-
-                                                </Style.Triggers>
-
-                                        </Style>
-                                        
-                                    </Border.Style>
-
-<!-- 以下グリッドをボーダーの中心に置く -->
-                                    <Grid VerticalAlignment="Stretch">
-
-                                            <!-- 4列に分割 -->
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="170"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="44"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- タスク名とタグ -->
-                                        <StackPanel
-                                            Grid.Column="0"
-                                            VerticalAlignment="Center">
-
-                                            <StackPanel.Style>
-
-                                                <Style TargetType="{x:Type StackPanel}">
+                                                        Value="44"/>
 
                                                     <Setter
+                                                        Property="Background"
+                                                        Value="Transparent"/>
+
+                                                    <Setter
+                                                        Property="BorderBrush"
+                                                        Value="#E2E8F0"/>
+
+                                                    <!-- 通常の境界線 -->
+                                                    <Setter
+                                                        Property="BorderThickness"
+                                                        Value="0,0,0,1"/>
+
+                                                    <!-- 通常のタスク同士の余白 -->
+                                                    <Setter
                                                         Property="Margin"
-                                                        Value="0"/>
+                                                        Value="0,2"/>
 
                                                     <Style.Triggers>
 
-                                                        <!-- サブタスクだけ右にずらす -->
+                                                        <!-- マウスを合わせたとき -->
+                                                        <DataTrigger
+                                                            Binding="{Binding IsMouseOver,
+                                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                                            Value="True">
+
+                                                            <!-- 背景色 -->
+                                                            <Setter
+                                                                Property="Background"
+                                                                Value="#EFF6FF"/>
+
+                                                            <!-- 枠線 -->
+                                                            <Setter
+                                                                Property="BorderBrush"
+                                                                Value="#BFDBFE"/>
+
+                                                        </DataTrigger>
+
+                                                        <!-- サブタスクの表示設定 -->
                                                         <DataTrigger
                                                             Binding="{Binding IsSubtask}"
                                                             Value="True">
 
                                                             <Setter
                                                                 Property="Margin"
-                                                                Value="22,0,0,0"/>
+                                                                Value="24,0,0,2"/>
+
+                                                            <Setter
+                                                                Property="Padding"
+                                                                Value="8,2,8,4"/>
+
+                                                            <Setter
+                                                                Property="MinHeight"
+                                                                Value="36"/>
 
                                                         </DataTrigger>
 
-                                                    </Style.Triggers>
+                                                        <!-- 子タスクを持つ親が展開されている場合 -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
 
-                                                </Style>
-
-                                            </StackPanel.Style>
-
-                                            <!-- 開閉ボタンとタスク名を横並びにする -->
-                                            <StackPanel
-                                                Orientation="Horizontal"
-                                                VerticalAlignment="Center">
-
-                                                    <!-- タスク名 -->
-                                                    <CheckBox
-    IsChecked="{Binding IsCompleted, Mode=TwoWay}"
-    Click="TaskCheckBox_Click"
-    Style="{StaticResource TaskCheckBoxStyle}"
-    VerticalAlignment="Center"
-    VerticalContentAlignment="Center">
-
-                                                        <TextBlock
-        Text="{Binding Title}"
-        VerticalAlignment="Center">
-
-                                                        <!-- 状態による文字の変更 -->
-                                                        <TextBlock.Style>
-
-                                                            <Style TargetType="TextBlock">
-
-                                                                <Setter
-                                                                    Property="Foreground"
-                                                                    Value="Black"/>
-
-                                                                <Style.Triggers>
-
-                                                                    <!-- サブタスクの場合は文字を薄くする -->
-                                                                    <DataTrigger
-                                                                        Binding="{Binding IsSubtask}"
-                                                                        Value="True">
-
-                                                                        <Setter
-                                                                            Property="Foreground"
-                                                                            Value="Gray"/>
-
-                                                                    </DataTrigger>
-
-                                                                    <!-- 完了状態による文字の変更 -->
-                                                                    <DataTrigger
-                                                                        Binding="{Binding IsCompleted}"
-                                                                        Value="True">
-
-                                                                        <Setter
-                                                                            Property="Foreground"
-                                                                            Value="Gray"/>
-
-                                                                        <Setter
-                                                                            Property="TextDecorations"
-                                                                            Value="Strikethrough"/>
-
-                                                                    </DataTrigger>
-
-                                                                </Style.Triggers>
-
-                                                            </Style>
-
-                                                        </TextBlock.Style>
-
-                                                    </TextBlock>
-
-                                                </CheckBox>
-
-                                                <!-- サブタスクの開閉ボタン -->
-                                                <Button
-                                                    Width="22"
-                                                    Height="24"
-                                                    VerticalAlignment="Center"
-                                                    Padding="0"
-                                                    Margin="0,0,3,0"
-                                                    Background="Transparent"
-                                                    Foreground="#64748B"
-                                                    BorderThickness="0"
-                                                    FontSize="14"
-                                                    Cursor="Hand"
-                                                    ToolTip="サブタスクの表示を切り替え"
-                                                    Click="ToggleSubtasksButton_Click">
-
-                                                    <Button.Style>
-
-                                                        <Style TargetType="{x:Type Button}">
-
-                                                            <!-- 通常は非表示 -->
-                                                            <Setter
-                                                                Property="Visibility"
-                                                                Value="Collapsed"/>
-
-                                                            <!-- 折りたたみ時の記号 -->
-                                                            <Setter
-                                                                Property="Content"
-                                                                Value="▸"/>
-
-                                                            <Style.Triggers>
-
-                                                                <!-- 子タスクがある場合だけ表示 -->
-                                                                <DataTrigger
+                                                                <Condition
                                                                     Binding="{Binding HasChildren}"
-                                                                    Value="True">
+                                                                    Value="True"/>
 
-                                                                    <Setter
-                                                                        Property="Visibility"
-                                                                        Value="Visible"/>
-
-                                                                </DataTrigger>
-
-                                                                <!-- 展開中は下向き矢印 -->
-                                                                <DataTrigger
+                                                                <Condition
                                                                     Binding="{Binding IsExpanded}"
-                                                                    Value="True">
+                                                                    Value="True"/>
 
-                                                                    <Setter
-                                                                        Property="Content"
-                                                                        Value="▾"/>
+                                                            </MultiDataTrigger.Conditions>
 
-                                                                </DataTrigger>
-
-                                                            </Style.Triggers>
-
-                                                        </Style>
-
-                                                    </Button.Style>
-
-                                                 </Button>
-
-                                            </StackPanel>
-
-                                            <!-- タグ一覧 -->
-                                            <ItemsControl
-                                                ItemsSource="{Binding Tags}"
-                                                Margin="24,1,0,0">
-
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <WrapPanel/>
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-
-                                                    <ItemsControl.ItemTemplate>
-
-                                                        <DataTemplate>
-
-                                                            <Grid Margin="3,1">
-
-                                                                <!-- 通常のタグ表示 -->
-                                                                <Border
-                x:Name="TagChip"
-                Background="{Binding Color,
-                    Converter={StaticResource TagColorToBrushConverter}}"
-                CornerRadius="7"
-                Padding="6,3"
-                SnapsToDevicePixels="True">
-
-                                                                    <TextBlock
-                    x:Name="TagText"
-                    Text="{Binding Name}"
-                    FontSize="11"
-                    FontWeight="Bold"
-                    Foreground="White"/>
-
-                                                                </Border>
-
-                                                                <!-- サブタスク用の丸 -->
-                                                                <Ellipse
-                x:Name="TagDot"
-                Width="10"
-                Height="10"
-                Fill="{Binding Color,
-                    Converter={StaticResource TagColorToBrushConverter}}"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Visibility="Collapsed"/>
-
-                                                            </Grid>
-
-                                                            <!-- サブタスクの場合の表示変更 -->
-                                                            <DataTemplate.Triggers>
-
-                                                                <DataTrigger
-                Binding="{Binding DataContext.IsSubtask,
-                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                Value="True">
-
-                                                                    <!-- 通常のタグを非表示 -->
-                                                                    <Setter
-                    TargetName="TagChip"
-                    Property="Visibility"
-                    Value="Collapsed"/>
-
-                                                                    <!-- 色付きの丸を表示 -->
-                                                                    <Setter
-                    TargetName="TagDot"
-                    Property="Visibility"
-                    Value="Visible"/>
-
-                                                                </DataTrigger>
-
-                                                            </DataTemplate.Triggers>
-
-                                                        </DataTemplate>
-
-                                                    </ItemsControl.ItemTemplate>
-
-                                                </ItemsControl>
-
-                                        </StackPanel>
-
-                                        <!-- 期限 -->
-                                            <!-- 期限 -->
-                                            <TextBlock
-    Grid.Column="1"
-    Width="60"
-    HorizontalAlignment="Left"
-    Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, TargetNullValue=―}"
-    VerticalAlignment="Center">
-
-                                            <!-- 期限切れによる文字色の変更 -->
-                                            <TextBlock.Style>
-
-                                                <Style TargetType="TextBlock">
-
-                                                    <!-- 通常時の文字色 -->
-                                                    <Setter
-                                                        Property="Foreground"
-                                                        Value="#334155"/>
-
-                                                    <Style.Triggers>
-                                                       
-                                                        <!-- サブタスクの場合は文字を薄くする -->
-                                                        <DataTrigger
-                                                            Binding="{Binding IsSubtask}"
-                                                            Value="True">
+                                                            <!-- 境界線を消す -->
+                                                            <Setter
+                                                                Property="BorderThickness"
+                                                                Value="0"/>
 
                                                             <Setter
-                                                                Property="Foreground"
-                                                                Value="Gray"/>
+                                                                Property="Padding"
+                                                                Value="8,6,8,0"/>
 
-                                                            </DataTrigger>
-
-                                                            <!-- 期日が未設定の場合は横棒を薄い色にする -->
-                                                            <DataTrigger
-    Binding="{Binding DueDate}"
-    Value="{x:Null}">
-
-                                                                <Setter
-        Property="Foreground"
-        Value="#CBD5E1"/>
-
-                                                                <Setter
-        Property="TextAlignment"
-        Value="Center"/>
-
-                                                            </DataTrigger>
-
-                                                            <!-- 期限切れの場合 -->
-                                                        <DataTrigger
-                                                            Binding="{Binding IsOverdue}"
-                                                            Value="True">
-
-                                                            <Setter
-                                                                Property="Foreground"
-                                                                Value="#DC2626"/>
-
-                                                            <Setter
-                                                                Property="FontWeight"
-                                                                Value="Bold"/>
-
-                                                        </DataTrigger>
-
-                                                    </Style.Triggers>
-
-                                                </Style>
-
-                                            </TextBlock.Style>
-
-                                        </TextBlock>
-
-                                        <!-- 優先度 -->
-                                        <Border
-                                            Grid.Column="2"
-                                            Width="64"
-                                            Height="32"
-                                            Padding="0"
-                                            CornerRadius="5"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Center">
-
-                                            <Border.Style>
-
-                                                <Style TargetType="Border">
-
-                                                    <Setter
-                                                        Property="Background"
-                                                        Value="#DCFCE7"/>
-
-                                                    <Style.Triggers>
-
-                                                        <DataTrigger
-                                                            Binding="{Binding Priority}"
-                                                            Value="{x:Static core:TodoPriority.High}">
-
-                                                            <Setter
-                                                                Property="Background"
-                                                                Value="#FEE2E2"/>
-
-                                                        </DataTrigger>
-
-                                                        <DataTrigger
-                                                            Binding="{Binding Priority}"
-                                                            Value="{x:Static core:TodoPriority.Medium}">
-
-                                                            <Setter
-                                                                Property="Background"
-                                                                Value="#FEF3C7"/>
-
-                                                        </DataTrigger>
-
-                                                        <DataTrigger
-                                                            Binding="{Binding Priority}"
-                                                            Value="{x:Static core:TodoPriority.Low}">
-
-                                                            <Setter
-                                                                Property="Background"
-                                                                Value="#DCFCE7"/>
-
-                                                        </DataTrigger>
-
-                                                        <!-- サブタスクの場合は文字付き表示を隠す -->
-                                                        <DataTrigger
-                                                            Binding="{Binding IsSubtask}"
-                                                            Value="True">
-
-                                                            <Setter
-                                                                Property="Visibility"
-                                                                Value="Collapsed"/>
-
-                                                        </DataTrigger>
+                                                        </MultiDataTrigger>
 
                                                     </Style.Triggers>
 
@@ -2396,414 +1973,788 @@
 
                                             </Border.Style>
 
-                                            <TextBlock
-                                                Text="{Binding Priority}"
-                                                VerticalAlignment="Center"
-                                                HorizontalAlignment="Stretch"
-                                                TextAlignment="Center"
-                                                FontWeight="SemiBold">
+                                    <!-- 以下グリッドをボーダーの中心に置く -->
+                                            <Grid VerticalAlignment="Stretch">
 
-                                                <TextBlock.Style>
-                                                        
-                                                    <Style TargetType="TextBlock">
+                                                <!-- 4列に分割 -->
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="140"/>
+                                                    <ColumnDefinition Width="44"/>
+                                                </Grid.ColumnDefinitions>
 
-                                                        <Setter
-                                                            Property="Foreground"
-                                                            Value="#15803D"/>
+                                                <!-- タスク名とタグ -->
+                                                <StackPanel
+                                                    Grid.Column="0"
+                                                    VerticalAlignment="Center">
 
-                                                        <Style.Triggers>
-
-                                                            <DataTrigger
-                                                                Binding="{Binding Priority}"
-                                                                Value="{x:Static core:TodoPriority.High}">
-
-                                                                <Setter
-                                                                    Property="Foreground"
-                                                                    Value="#B91C1C"/>
-
-                                                            </DataTrigger>
-
-                                                            <DataTrigger
-                                                                Binding="{Binding Priority}"
-                                                                Value="{x:Static core:TodoPriority.Medium}">
-
-                                                                <Setter
-                                                                    Property="Foreground"
-                                                                    Value="#B45309"/>
-
-                                                            </DataTrigger>
-
-                                                        </Style.Triggers>
-                                                    
-                                                    </Style>
-                                                
-                                                </TextBlock.Style>
-
-                                            </TextBlock>
-                                        
-                                        </Border>
-
-                                        <!-- サブタスクの優先度を丸で表示 -->
-                                        <Ellipse
-                                            Grid.Column="2"
-                                            Width="10"
-                                            Height="11"
-                                            Margin="25,0,0,0"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Center"
-                                            ToolTip="{Binding Priority}">
-
-                                            <Ellipse.Style>
-
-                                                <Style TargetType="{x:Type Ellipse}">
-
-                                                    <!-- 初期状態では非表示 -->
-                                                    <Setter
-                                                        Property="Visibility"
-                                                        Value="Collapsed"/>
-
-                                                    <!-- 初期色（低） -->
-                                                    <Setter
-                                                        Property="Fill"
-                                                        Value="#DCFCE7"/>
-
-                                                    <Style.Triggers>
-
-                                                        <!-- サブタスクだけ表示 -->
-                                                        <DataTrigger
-                                                            Binding="{Binding IsSubtask}"
-                                                            Value="True">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="{x:Type StackPanel}">
 
                                                             <Setter
-                                                                Property="Visibility"
-                                                                Value="Visible"/>
+                                                                Property="Margin"
+                                                                Value="0"/>
 
-                                                        </DataTrigger>
+                                                            <Style.Triggers>
+                                                                
+                                                                <!-- サブタスクだけ右にずらす -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsSubtask}"
+                                                                    Value="True">
 
-                                                        <!-- 優先度：高 -->
-                                                        <DataTrigger
-                                                            Binding="{Binding Priority}"
-                                                            Value="{x:Static core:TodoPriority.High}">
-
-                                                            <Setter
-                                                                Property="Fill"
-                                                                Value="#FEE2E2"/>
-
-                                                        </DataTrigger>
-
-                                                        <!-- 優先度：中 -->
-                                                        <DataTrigger
-                                                            Binding="{Binding Priority}"
-                                                            Value="{x:Static core:TodoPriority.Medium}">
-
-                                                            <Setter
-                                                                Property="Fill"
-                                                                Value="#FEF3C7"/>
-
-                                                        </DataTrigger>
-
-                                                        <!-- 優先度：低 -->
-                                                        <DataTrigger
-                                                            Binding="{Binding Priority}"
-                                                            Value="{x:Static core:TodoPriority.Low}">
-
-                                                            <Setter
-                                                                Property="Fill"
-                                                                Value="#DCFCE7"/>
-
-                                                        </DataTrigger>
-
-                                                    </Style.Triggers>
-
-                                                </Style>
-
-                                            </Ellipse.Style>
-
-                                        </Ellipse>
-
-                                            <!-- タスク操作メニュー -->
-                                            <Grid
-    Grid.Column="3"
-    HorizontalAlignment="Center"
-    VerticalAlignment="Center">
-
-                                                <!-- メニューを開くボタン -->
-                                                <ToggleButton
-    x:Name="TaskActionsToggle"
-    Content="…"
-    Width="32"
-    Height="30"
-    Background="Transparent"
-    Foreground="#64748B"
-    BorderThickness="0"
-    FontSize="22"
-    FontWeight="Bold"
-    Cursor="Hand"
-    FocusVisualStyle="{x:Null}"
-    ToolTip="タスク操作">
-
-                                                    <ToggleButton.Template>
-                                                        <ControlTemplate TargetType="ToggleButton">
-                                                            <Border
-                x:Name="ButtonBorder"
-                Background="{TemplateBinding Background}"
-                CornerRadius="8">
-
-                                                                <ContentPresenter
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"/>
-                                                            </Border>
-
-                                                            <ControlTemplate.Triggers>
-                                                                <!-- マウスを乗せたとき -->
-                                                                <Trigger Property="IsMouseOver" Value="True">
                                                                     <Setter
-                        TargetName="ButtonBorder"
-                        Property="Background"
-                        Value="#F1F5F9"/>
-                                                                </Trigger>
+                                                                        Property="Margin"
+                                                                        Value="22,0,0,0"/>
 
-                                                                <!-- クリックしてメニューを開いているとき -->
-                                                                <Trigger Property="IsChecked" Value="True">
-                                                                    <Setter
-                        TargetName="ButtonBorder"
-                        Property="Background"
-                        Value="#E2E8F0"/>
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </ToggleButton.Template>
+                                                                </DataTrigger>
 
-                                                </ToggleButton>
+                                                            </Style.Triggers>
 
-                                                <!-- 操作メニュー -->
-                                                <Popup
-        PlacementTarget="{Binding ElementName=TaskActionsToggle}"
-        Placement="Bottom"
-        HorizontalOffset="108"
-        VerticalOffset="2"
-        StaysOpen="False"
-        AllowsTransparency="True"
-        PopupAnimation="Fade"
-        IsOpen="{Binding IsChecked,
-            ElementName=TaskActionsToggle,
-            Mode=TwoWay}"
-        DataContext="{Binding PlacementTarget.DataContext,
-            RelativeSource={RelativeSource Self}}">
+                                                        </Style>
 
-                                                    <Border
-            Background="White"
-            BorderBrush="#CBD5E1"
-            BorderThickness="1"
-            CornerRadius="8"
-            Padding="5"
-            Width="140">
+                                                    </StackPanel.Style>
 
-                                                        <Border.Effect>
-                                                            <DropShadowEffect
-                    BlurRadius="10"
-                    ShadowDepth="2"
-                    Opacity="0.15"/>
-                                                        </Border.Effect>
+                                                    <!-- 開閉ボタンとタスク名を横並びにする -->
+                                                    <StackPanel
+                                                        Orientation="Horizontal"
+                                                        VerticalAlignment="Center">
 
-                                                        <StackPanel>
+                                                <!-- タスク名 -->
+                                                        <CheckBox
+                                                            IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                                            Click="TaskCheckBox_Click"
+                                                            Style="{StaticResource TaskCheckBoxStyle}"
+                                                            VerticalAlignment="Center"
+                                                            VerticalContentAlignment="Center">
 
-                                                            <!-- サブタスク追加 -->
-                                                            <Button
-                    Content="サブタスク追加"
-                    Width="128"
-                    MinWidth="0"
-                    Height="32"
-                    HorizontalContentAlignment="Left"
-                    Padding="10,0"
-                    Margin="0,0,0,4"
-                    Click="AddSubtaskButton_Click">
+                                                            <TextBlock
+                                                                Text="{Binding Title}"
+                                                                VerticalAlignment="Center">
 
-                                                                <Button.Style>
-                                                                    <Style
-                            TargetType="{x:Type Button}"
-                            BasedOn="{StaticResource PrimaryButtonStyle}">
+                                                                <!-- 状態による文字の変更 -->
+                                                                <TextBlock.Style>
+
+                                                                    <Style TargetType="TextBlock">
 
                                                                         <Setter
-                                Property="Width"
-                                Value="128"/>
-
-                                                                        <Setter
-                                Property="MinWidth"
-                                Value="0"/>
-
-                                                                        <Setter
-                                Property="HorizontalContentAlignment"
-                                Value="Left"/>
-
-                                                                        <Setter
-                                Property="Padding"
-                                Value="10,0"/>
+                                                                            Property="Foreground"
+                                                                            Value="Black"/>
 
                                                                         <Style.Triggers>
 
-                                                                            <!-- サブタスクには追加ボタンを表示しない -->
+                                                                            <!-- サブタスクの場合は文字を薄くする -->
                                                                             <DataTrigger
-                                    Binding="{Binding IsSubtask}"
-                                    Value="True">
+                                                                                Binding="{Binding IsSubtask}"
+                                                                                Value="True">
 
                                                                                 <Setter
-                                        Property="Visibility"
-                                        Value="Collapsed"/>
+                                                                                    Property="Foreground"
+                                                                                    Value="Gray"/>
+
+                                                                            </DataTrigger>
+
+                                                                            <!-- 完了状態による文字の変更 -->
+                                                                            <DataTrigger
+                                                                                Binding="{Binding IsCompleted}"
+                                                                                Value="True">
+
+                                                                                <Setter
+                                                                                    Property="Foreground"
+                                                                                    Value="Gray"/>
+
+                                                                                <Setter
+                                                                                    Property="TextDecorations"
+                                                                                    Value="Strikethrough"/>
 
                                                                             </DataTrigger>
 
                                                                         </Style.Triggers>
 
                                                                     </Style>
-                                                                </Button.Style>
 
-                                                            </Button>
+                                                                </TextBlock.Style>
 
-                                                            <!-- 編集 -->
-                                                            <Button
-                    Content="編集"
-                    Width="128"
-                    MinWidth="0"
-                    Height="32"
-                    HorizontalContentAlignment="Left"
-                    Padding="10,0"
-                    Margin="0,0,0,4"
-                    Style="{StaticResource SecondaryButtonStyle}"
-                    Click="EditButton_Click"/>
+                                                            </TextBlock>
 
-                                                            <!-- 削除 -->
-                                                            <Button
-                    Content="削除"
-                    Width="128"
-                    MinWidth="0"
-                    Height="32"
-                    HorizontalContentAlignment="Left"
-                    Padding="10,0"
-                    Style="{StaticResource DangerButtonStyle}"
-                    Click="DeleteButton_Click"/>
+                                                        </CheckBox>
 
-                                                        </StackPanel>
+                                                        <!-- サブタスクの開閉ボタン -->
+                                                        <Button
+                                                            Width="22"
+                                                            Height="24"
+                                                            VerticalAlignment="Center"
+                                                            Padding="0"
+                                                            Margin="0,0,3,0"
+                                                            Background="Transparent"
+                                                            Foreground="#64748B"
+                                                            BorderThickness="0"
+                                                            FontSize="14"
+                                                            Cursor="Hand"
+                                                            ToolTip="サブタスクの表示を切り替え"
+                                                            Click="ToggleSubtasksButton_Click">
 
-                                                    </Border>
+                                                            <Button.Style>
+                                                                <Style TargetType="{x:Type Button}">
 
-                                                </Popup>
+                                                                    <!-- 通常は非表示 -->
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Collapsed"/>
+
+                                                                    <!-- 折りたたみ時の記号 -->
+                                                                    <Setter
+                                                                        Property="Content"
+                                                                        Value="▸"/>
+
+                                                                    <Style.Triggers>
+
+                                                                        <!-- 子タスクがある場合だけ表示 -->
+                                                                        <DataTrigger
+                                                                            Binding="{Binding HasChildren}"
+                                                                            Value="True">
+
+                                                                            <Setter
+                                                                                Property="Visibility"
+                                                                                Value="Visible"/>
+
+                                                                        </DataTrigger>
+
+                                                                        <!-- 展開中は下向き矢印 -->
+                                                                        <DataTrigger
+                                                                            Binding="{Binding IsExpanded}"
+                                                                            Value="True">
+
+                                                                            <Setter
+                                                                                Property="Content"
+                                                                                Value="▾"/>
+
+                                                                        </DataTrigger>
+
+                                                                    </Style.Triggers>
+
+                                                                </Style>
+
+                                                            </Button.Style>
+
+                                                        </Button>
+
+                                                    </StackPanel>
+
+                                            <!-- タグの表示 -->
+                                                    <ItemsControl
+                                                        ItemsSource="{Binding Tags}"
+                                                        Margin="24,1,0,0">
+
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+
+                                                        <ItemsControl.ItemTemplate>
+
+                                                            <DataTemplate>
+
+                                                                <Grid Margin="3,1">
+
+                                                                    <!-- 通常のタグ表示 -->
+                                                                    <Border
+                                                                        x:Name="TagChip"
+                                                                        Background="{Binding Color,
+                                                                            Converter={StaticResource TagColorToBrushConverter}}"
+                                                                        CornerRadius="7"
+                                                                        Padding="6,3"
+                                                                        SnapsToDevicePixels="True">
+
+                                                                        <TextBlock
+                                                                            x:Name="TagText"
+                                                                            Text="{Binding Name}"
+                                                                            FontSize="11"
+                                                                            FontWeight="Bold"
+                                                                            Foreground="White"/>
+
+                                                                    </Border>
+
+                                                                    <!-- サブタスク用の丸 -->
+                                                                    <Ellipse
+                                                                        x:Name="TagDot"
+                                                                        Width="10"
+                                                                        Height="10"
+                                                                        Fill="{Binding Color,
+                                                                            Converter={StaticResource TagColorToBrushConverter}}"
+                                                                        HorizontalAlignment="Center"
+                                                                        VerticalAlignment="Center"
+                                                                        Visibility="Collapsed"/>
+
+                                                                </Grid>
+
+                                                             <!-- サブタスクの場合の表示変更 -->
+                                                                <DataTemplate.Triggers>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding DataContext.IsSubtask,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                                                        Value="True">
+
+                                                                        <!-- 通常のタグを非表示 -->
+                                                                        <Setter
+                                                                            TargetName="TagChip"
+                                                                            Property="Visibility"
+                                                                            Value="Collapsed"/>
+
+                                                                        <!-- 色付きの丸を表示 -->
+                                                                        <Setter
+                                                                            TargetName="TagDot"
+                                                                            Property="Visibility"
+                                                                            Value="Visible"/>
+
+                                                                    </DataTrigger>
+
+                                                                </DataTemplate.Triggers>
+
+                                                            </DataTemplate>
+
+                                                        </ItemsControl.ItemTemplate>
+
+                                                    </ItemsControl>
+
+                                                </StackPanel>
+
+                                        <!-- 期限 -->
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    Width="60"
+                                                    HorizontalAlignment="Left"
+                                                    Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, TargetNullValue=―}"
+                                                    VerticalAlignment="Center">
+
+                                                    <!-- 期限切れによる文字色の変更 -->
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+
+                                                            <Setter
+                                                                Property="Foreground"
+                                                                Value="#334155"/>
+
+                                                            <Style.Triggers>
+                                                       
+                                                                <!-- サブタスクの場合は文字を薄くする -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsSubtask}"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Foreground"
+                                                                        Value="Gray"/>
+
+                                                                </DataTrigger>
+
+                                                                <!-- 期日が未設定の場合は文字を薄くする -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding DueDate}"
+                                                                    Value="{x:Null}">
+
+                                                                    <Setter
+                                                                        Property="Foreground"
+                                                                        Value="#CBD5E1"/>
+
+                                                                    <Setter
+                                                                        Property="TextAlignment"
+                                                                        Value="Center"/>
+
+                                                                </DataTrigger>
+
+                                                                <!-- 期限切れの場合 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsOverdue}"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Foreground"
+                                                                        Value="#DC2626"/>
+
+                                                                    <Setter
+                                                                        Property="FontWeight"
+                                                                        Value="Bold"/>
+
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </TextBlock.Style>
+
+                                                </TextBlock>
+
+                                            <!-- 優先度 -->
+                                                <Border
+                                                    Grid.Column="2"
+                                                    Width="64"
+                                                    Height="32"
+                                                    Padding="0"
+                                                    CornerRadius="5"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center">
+
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+
+                                                            <Setter
+                                                            Property="Background"
+                                                            Value="#FEF3C7"/>
+
+                                                            <Style.Triggers>
+
+                                                                <DataTrigger
+                                                                Binding="{Binding Priority}"
+                                                                Value="{x:Static core:TodoPriority.High}">
+                                                                    <Setter
+                                                                    Property="Background"
+                                                                    Value="#FEE2E2"/>
+                                                                </DataTrigger>
+
+                                                                <DataTrigger
+                                                                Binding="{Binding Priority}"
+                                                                Value="{x:Static core:TodoPriority.Medium}">
+                                                                    <Setter
+                                                                    Property="Background"
+                                                                    Value="#FEF3C7"/>
+                                                                </DataTrigger>
+
+                                                                <DataTrigger
+                                                                Binding="{Binding Priority}"
+                                                                Value="{x:Static core:TodoPriority.Low}">
+                                                                    <Setter
+                                                                    Property="Background"
+                                                                    Value="#DCFCE7"/>
+                                                                </DataTrigger>
+
+                                                                <!-- サブタスクの場合は隠す -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsSubtask}"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Collapsed"/>
+
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </Border.Style>
+
+                                                    <TextBlock
+                                                        Text="{Binding Priority}"
+                                                        VerticalAlignment="Center"
+                                                        HorizontalAlignment="Stretch"
+                                                        TextAlignment="Center"
+                                                        FontWeight="SemiBold">
+
+                                                        <TextBlock.Style>                                                        
+                                                            <Style TargetType="TextBlock">
+
+                                                                <Setter
+                                                                    Property="Foreground"
+                                                                    Value="#B45309"/>
+
+                                                                <Style.Triggers>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding Priority}"
+                                                                        Value="{x:Static core:TodoPriority.High}">
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#B91C1C"/>
+                                                                    </DataTrigger>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding Priority}"
+                                                                        Value="{x:Static core:TodoPriority.Medium}">
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#B45309"/>
+                                                                    </DataTrigger>
+                                                                    
+                                                                    <DataTrigger
+                                                                      Binding="{Binding Priority}"
+                                                                      Value="{x:Static core:TodoPriority.Low}">
+                                                                        <Setter
+                                                                          Property="Foreground"
+                                                                          Value="#15803D"/>
+                                                                    </DataTrigger>
+
+                                                                </Style.Triggers>
+                                                    
+                                                            </Style>
+                                                
+                                                        </TextBlock.Style>
+
+                                                    </TextBlock>
+                                        
+                                                </Border>
+
+                                                <!-- サブタスクの優先度を丸で表示 -->
+                                                <Ellipse
+                                                    Grid.Column="2"
+                                                    Width="10"
+                                                    Height="10"
+                                                    Margin="25,0,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip="{Binding Priority}">
+
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="{x:Type Ellipse}">
+
+                                                            <!-- 初期状態では非表示 -->
+                                                            <Setter
+                                                                Property="Visibility"
+                                                                Value="Collapsed"/>
+
+                                                            <!-- 初期色（低） -->
+                                                            <Setter
+                                                                Property="Fill"
+                                                                Value="#DCFCE7"/>
+
+                                                            <Style.Triggers>
+
+                                                                <!-- サブタスクだけ表示 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsSubtask}"
+                                                                    Value="True">
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Visible"/>
+                                                                </DataTrigger>
+
+                                                                <!-- 優先度：高 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding Priority}"
+                                                                    Value="{x:Static core:TodoPriority.High}">
+                                                                    <Setter
+                                                                        Property="Fill"
+                                                                        Value="#FEE2E2"/>
+                                                                </DataTrigger>
+
+                                                                <!-- 優先度：中 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding Priority}"
+                                                                    Value="{x:Static core:TodoPriority.Medium}">
+                                                                    <Setter
+                                                                        Property="Fill"
+                                                                        Value="#FEF3C7"/>
+                                                                </DataTrigger>
+
+                                                                <!-- 優先度：低 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding Priority}"
+                                                                    Value="{x:Static core:TodoPriority.Low}">
+                                                                    <Setter
+                                                                        Property="Fill"
+                                                                        Value="#DCFCE7"/>
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </Ellipse.Style>
+
+                                                </Ellipse>
+
+                                        <!-- タスク操作メニュー -->
+                                                <Grid
+                                                    Grid.Column="3"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center">
+
+                                                    <!-- メニューを開くボタン -->
+                                                    <ToggleButton
+                                                        x:Name="TaskActionsToggle"
+                                                        Content="…"
+                                                        Width="32"
+                                                        Height="30"
+                                                        Background="Transparent"
+                                                        Foreground="#64748B"
+                                                        BorderThickness="0"
+                                                        FontSize="22"
+                                                        FontWeight="Bold"
+                                                        Cursor="Hand"
+                                                        FocusVisualStyle="{x:Null}"
+                                                        ToolTip="タスク操作">
+
+                                                        <ToggleButton.Template>
+                                                            <ControlTemplate TargetType="ToggleButton">
+                                                            
+                                                                <Border
+                                                                    x:Name="ButtonBorder"
+                                                                    Background="{TemplateBinding Background}"
+                                                                    CornerRadius="8">
+
+                                                                    <ContentPresenter
+                                                                        HorizontalAlignment="Center"
+                                                                        VerticalAlignment="Center"/>
+                                                                </Border>
+
+                                                                <ControlTemplate.Triggers>
+                                                                
+                                                                    <!-- マウスを乗せたとき -->
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter
+                                                                            TargetName="ButtonBorder"
+                                                                            Property="Background"
+                                                                            Value="#F1F5F9"/>
+                                                                    </Trigger>
+
+                                                                    <!-- クリックしてメニューを開いているとき -->
+                                                                    <Trigger Property="IsChecked" Value="True">
+                                                                        <Setter
+                                                                            TargetName="ButtonBorder"
+                                                                            Property="Background"
+                                                                            Value="#E2E8F0"/>
+                                                                    </Trigger>
+                                                                
+                                                                </ControlTemplate.Triggers>
+                                                            
+                                                            </ControlTemplate>
+                                                        
+                                                        </ToggleButton.Template>
+
+                                                    </ToggleButton>
+
+                                                    <!-- 操作メニュー -->
+                                                    <Popup
+                                                        PlacementTarget="{Binding ElementName=TaskActionsToggle}"
+                                                        Placement="Bottom"
+                                                        HorizontalOffset="108"
+                                                        VerticalOffset="2"
+                                                        StaysOpen="False"
+                                                        AllowsTransparency="True"
+                                                        PopupAnimation="Fade"
+                                                        IsOpen="{Binding IsChecked,
+                                                            ElementName=TaskActionsToggle,
+                                                            Mode=TwoWay}"
+                                                        DataContext="{Binding PlacementTarget.DataContext,
+                                                            RelativeSource={RelativeSource Self}}">
+
+                                                        <Border
+                                                            Background="White"
+                                                            BorderBrush="#CBD5E1"
+                                                            BorderThickness="1"
+                                                            CornerRadius="8"
+                                                            Padding="5"
+                                                            Width="140">
+
+                                                            <Border.Effect>
+                                                                <DropShadowEffect
+                                                                    BlurRadius="10"
+                                                                    ShadowDepth="2"
+                                                                    Opacity="0.15"/>
+                                                            </Border.Effect>
+
+                                                            <StackPanel>
+
+                                                                <!-- サブタスク追加 -->
+                                                                <Button
+                                                                    Content="サブタスク追加"
+                                                                    Width="128"
+                                                                    MinWidth="0"
+                                                                    Height="32"
+                                                                    HorizontalContentAlignment="Left"
+                                                                    Padding="10,0"
+                                                                    Margin="0,0,0,4"
+                                                                    Click="AddSubtaskButton_Click">
+
+                                                                    <Button.Style>
+                                                                        <Style
+                                                                            TargetType="{x:Type Button}"
+                                                                            BasedOn="{StaticResource PrimaryButtonStyle}">
+
+                                                                            <Setter
+                                                                                Property="Width"
+                                                                                Value="128"/>
+
+                                                                            <Setter
+                                                                                Property="MinWidth"
+                                                                                Value="0"/>
+
+                                                                            <Setter
+                                                                                Property="HorizontalContentAlignment"
+                                                                                Value="Left"/>
+
+                                                                            <Setter
+                                                                                Property="Padding"
+                                                                                Value="10,0"/>
+
+                                                                            <Style.Triggers>
+
+                                                                                <!-- サブタスクには追加ボタンを表示しない -->
+                                                                                <DataTrigger
+                                                                                    Binding="{Binding IsSubtask}"
+                                                                                    Value="True">
+                                                                                
+                                                                                        <Setter
+                                                                                        Property="Visibility"
+                                                                                        Value="Collapsed"/>
+
+                                                                                </DataTrigger>
+
+                                                                            </Style.Triggers>
+
+                                                                        </Style>
+                                                                    
+                                                                    </Button.Style>
+
+                                                                </Button>
+
+                                                                <!-- 編集 -->
+                                                                <Button
+                                                                    Content="編集"
+                                                                    Width="128"
+                                                                    MinWidth="0"
+                                                                    Height="32"
+                                                                    HorizontalContentAlignment="Left"
+                                                                    Padding="10,0"
+                                                                    Margin="0,0,0,4"
+                                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                                    Click="EditButton_Click"/>
+
+                                                                <!-- 削除 -->
+                                                                <Button
+                                                                    Content="削除"
+                                                                    Width="128"
+                                                                    MinWidth="0"
+                                                                    Height="32"
+                                                                    HorizontalContentAlignment="Left"
+                                                                    Padding="10,0"
+                                                                    Style="{StaticResource DangerButtonStyle}"
+                                                                    Click="DeleteButton_Click"/>
+
+                                                            </StackPanel>
+
+                                                        </Border>
+
+                                                    </Popup>
+
+                                                </Grid>
 
                                             </Grid>
-
-                                        </Grid>
                             
-                                </Border>
+                                        </Border>
                      
-                            </DataTemplate>
+                                    </DataTemplate>
                     
-                        </ListBox.ItemTemplate>
+                                </ListBox.ItemTemplate>
 
                             </ListBox>
 
-                            <!-- タスク追加ボタン -->
+                    <!-- タスク追加ボタン -->
                             <Button
-    Grid.Row="1"
-    Content="＋ タスクを追加"
-    Height="42"
-    Margin="8"
-    HorizontalAlignment="Stretch"
-    Style="{StaticResource PrimaryButtonStyle}"
-    Click="OpenTaskInputPanelButton_Click"/>
+                                Grid.Row="1"
+                                Content="＋ タスクを追加"
+                                Height="42"
+                                Margin="8"
+                                HorizontalAlignment="Stretch"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Click="OpenTaskInputPanelButton_Click"/>
 
                         </Grid>
 
                     </Border>
 
-                    <!-- タスクが0件の場合のメッセージ -->
-                <TextBlock
-                    Text="表示できるタスクがありません&#x0a;検索条件を変更するか、新しいタスクを追加してください。"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    TextAlignment="Center"
-                    Foreground="Gray"
-                    FontSize="14"
-                    IsHitTestVisible="False">
+                <!-- タスクが0件の場合のメッセージ -->
+                    <TextBlock
+                        Text="表示できるタスクがありません&#x0a;検索条件を変更するか、新しいタスクを追加してください。"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        TextAlignment="Center"
+                        Foreground="Gray"
+                        FontSize="14"
+                        IsHitTestVisible="False">
 
-                    <TextBlock.Style>
-
-                        <Style TargetType="TextBlock">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
                             
-                            <Setter
-                                Property="Visibility"
-                                Value="Collapsed"/>
+                                <Setter
+                                    Property="Visibility"
+                                    Value="Collapsed"/>
 
-                            <Style.Triggers>
+                                <Style.Triggers>
                                 
-                                <DataTrigger
-                                    Binding="{Binding TodosView.IsEmpty}"
-                                    Value="True">
+                                    <DataTrigger
+                                        Binding="{Binding TodosView.IsEmpty}"
+                                        Value="True">
 
-                                    <Setter
-                                        Property="Visibility"
-                                        Value="Visible"/>
+                                        <Setter
+                                            Property="Visibility"
+                                            Value="Visible"/>
 
-                                </DataTrigger>
+                                    </DataTrigger>
 
-                            </Style.Triggers>
+                                </Style.Triggers>
 
-                        </Style>
+                            </Style>
 
-                    </TextBlock.Style>
+                        </TextBlock.Style>
 
-                </TextBlock>
+                    </TextBlock>
+
+                </Grid>
+
+        <!-- 操作結果の表示 -->
+                <StackPanel
+                    Grid.Row="2"
+                    Margin="0,10,0,0">
+
+                    <!-- DBから読み込んだ件数 -->
+                    <StackPanel Orientation="Horizontal">
+
+                        <TextBlock
+                            Text="{Binding Todos.Count}"
+                            FontWeight="Bold"/>
+
+                        <TextBlock
+                            Text="件のタスクを読み込みました"/>
+
+                    </StackPanel>
+
+                    <!-- 現在の表示件数 -->
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Margin="0,5,0,5">
+
+                        <TextBlock
+                            Text="表示件数："
+                            Foreground="Gray"/>
+
+                        <TextBlock
+                            Text="{Binding FilteredCount}"
+                            FontWeight="Bold"/>
+
+                        <TextBlock
+                            Text="件"
+                            Foreground="Gray"/>
+
+                    </StackPanel>
+
+                    <!-- タスクの操作結果 -->
+                    <TextBlock
+                            x:Name="TaskStatusTextBlock"
+                            Text="タスクの状態がここに表示されます"
+                            Foreground="Gray"
+                            Margin="0,3,0,0"/>
+
+                </StackPanel>
 
             </Grid>
 
-                <!-- 操作結果の表示 -->
-            <StackPanel
-                Grid.Row="2"
-                Margin="0,10,0,0">
-
-                <!-- DBから読み込んだ件数 -->
-                <StackPanel Orientation="Horizontal">
-
-                    <TextBlock
-                        Text="{Binding Todos.Count}"
-                        FontWeight="Bold"/>
-
-                    <TextBlock
-                        Text="件のタスクを読み込みました"/>
-
-                </StackPanel>
-
-                <!-- 現在の表示件数 -->
-                <StackPanel
-                    Orientation="Horizontal"
-                    Margin="0,5,0,5">
-
-                    <TextBlock
-                        Text="表示件数："
-                        Foreground="Gray"/>
-
-                    <TextBlock
-                        Text="{Binding FilteredCount}"
-                        FontWeight="Bold"/>
-
-                    <TextBlock
-                        Text="件"
-                        Foreground="Gray"/>
-
-                </StackPanel>
-
-                <!-- タスクの操作結果 -->
-                <TextBlock
-                        x:Name="TaskStatusTextBlock"
-                        Text="タスクの状態がここに表示されます"
-                        Foreground="Gray"
-                        Margin="0,3,0,0"/>
-             
-            </StackPanel>
-
         </Grid>
-
-    </Grid>
         
-</Grid>
+    </Grid>
 
 </Window>
