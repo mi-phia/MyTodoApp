@@ -1550,9 +1550,14 @@
                 <!-- 共有スペース全体 -->
                 <Grid Margin="0,0,0,16">
 
-                    <!-- 左側：入力フォーム、右側：アイコン -->
                     <Grid.ColumnDefinitions>
+                        <!-- 入力フォーム -->
                         <ColumnDefinition Width="*"/>
+
+                        <!-- 吹き出しの三角形 -->
+                        <ColumnDefinition Width="18"/>
+
+                        <!-- アイコン -->
                         <ColumnDefinition Width="88"/>
                     </Grid.ColumnDefinitions>
 
@@ -1564,42 +1569,9 @@
         BorderThickness="2"
         CornerRadius="18"
         Padding="18"
-        Margin="0,0,12,0">
+        Margin="0">
 
                         <StackPanel Orientation="Vertical">
-
-                            <!-- 吹き出しの三角形 -->
-                            <Path
-    Grid.Column="0"
-    Width="18"
-    Height="24"
-    HorizontalAlignment="Right"
-    VerticalAlignment="Center"
-    Fill="#FFFFFF"
-    Stroke="#93C5FD"
-    StrokeThickness="2"
-    Data="M 0,0 L 18,12 L 0,24 Z"
-    Panel.ZIndex="1"/>
-
-                            <!-- 右側のアイコン -->
-                            <Border
-    Grid.Column="1"
-    Width="76"
-    Height="76"
-    CornerRadius="38"
-    Background="#DBEAFE"
-    HorizontalAlignment="Center"
-    VerticalAlignment="Center">
-
-                                <TextBlock
-        Text="✎"
-        FontFamily="Segoe UI Symbol"
-        FontSize="46"
-        Foreground="#2563EB"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"/>
-
-                            </Border>
 
                             <!-- 入力フォーム部分 -->
                             <StackPanel
@@ -1802,6 +1774,40 @@
                         </StackPanel>
                         </StackPanel>
                     </Border>
+                    <!-- 吹き出しの三角形 -->
+                    <Path
+    Grid.Column="1"
+    Width="18"
+    Height="24"
+    Margin="-2,0,0,0"
+    HorizontalAlignment="Left"
+    VerticalAlignment="Center"
+    Fill="#FFFFFF"
+    Stroke="#93C5FD"
+    StrokeThickness="2"
+    Data="M 0,0 L 18,12 L 0,24"
+    Panel.ZIndex="1"/>
+
+                    <!-- 右側のアイコン -->
+                    <Border
+    Grid.Column="2"
+    Width="76"
+    Height="76"
+    CornerRadius="38"
+    Background="#DBEAFE"
+    HorizontalAlignment="Center"
+    VerticalAlignment="Center">
+
+                        <TextBlock
+        Text="✎"
+        FontFamily="Segoe UI Symbol"
+        FontSize="46"
+        Foreground="#2563EB"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"/>
+
+                    </Border>
+
 
                 </Grid>
 
