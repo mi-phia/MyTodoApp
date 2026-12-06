@@ -138,6 +138,10 @@ namespace MyTodoApp.Wpf
                 }
             }
 
+            // 操作結果の報告内容
+            string reportHeader;
+            string reportBody;
+
             // 編集か追加かで処理を分ける
             if (_editingTodo != null)
             {
@@ -157,8 +161,10 @@ namespace MyTodoApp.Wpf
                     return;
                 }
 
-                TaskStatusTextBlock.Text =
-                    $"「{taskTitle}」を更新しました。";
+                reportHeader = "タスクを更新しました";
+
+                reportBody =
+                    $"「{taskTitle}」の更新に成功しました。";
             }
             else
             {
@@ -180,21 +186,25 @@ namespace MyTodoApp.Wpf
                 // 追加作業の操作結果を報告
                 if (_subtaskParent != null)
                 {
-                    TaskStatusTextBlock.Text =
+                    reportHeader = "サブタスクを追加しました";
+
+                    reportBody =
                         $"「{taskTitle}」を「{_subtaskParent.Title}」のサブタスクとして追加しました。";
                 }
                 else
                 {
-                    TaskStatusTextBlock.Text =
-                        $"「{taskTitle}」を追加しました。";
+                    reportHeader = "タスクを追加しました";
+
+                    reportBody =
+                        $"「{taskTitle}」の追加に成功しました。";
                 }
             }
 
             // 入力フォームをリセット
             ResetInputForm();
 
-            // ふきだしを元に戻す(?)
-            ShowInputPanelGuide();
+            // 操作結果をふきだしに表示
+            ShowInputPanelGuide(reportHeader, reportBody);
         }
 
     // 【リセットボタン】がクリックされたときの処理
@@ -304,68 +314,105 @@ namespace MyTodoApp.Wpf
             object sender,
             RoutedEventArgs e)
         {
-            // クリックされたボタンを取得
-            if(sender is not Button button)
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem todo)
             {
                 return;
             }
 
-            // 削除対象のタスクを取得
-            if (button.DataContext is not TodoItem todo)
-            {
-                return;
-            }
-
-            // 削除対象を保持
-                // (ダイアログ表示後も扱えるように)
+            // 削除対象を保存
             _deletingTodo = todo;
 
-            // 削除確認ダイアログを表示
-            MessageBoxResult result = MessageBox.Show(
-                $"「{todo.Title}」を削除してもよろしいですか？",
-                "削除の確認",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No);
-
-            // 「はい」が選択された場合
-            if (result == MessageBoxResult.Yes)
+            // 入力フォームが開いていた場合は終了
+            if (TaskInputPanel.Visibility == Visibility.Visible)
             {
-                // DBから削除する
-                bool deleted = _manager.DeleteTodoById(
-                    todo.Id,
-                    _repository);
-
-                // 削除に失敗した場合
-                if (!deleted)
-                {
-                    MessageBox.Show(
-                        "タスクを削除できませんでした。",
-                        "削除エラー",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-
-                    _deletingTodo = null;
-                    return;
-                }
-
-                // 削除に成功した場合
-                TaskStatusTextBlock.Text =
-                    $"「{todo.Title}」を削除しました。";
-
-                _deletingTodo = null;
+                ResetInputForm();
             }
-            // 「いいえ」が選択された場合
-            else
-            {
-                TaskStatusTextBlock.Text =
-                    "削除をキャンセルしました。";
 
-                _deletingTodo = null;
-            }            
+            // 入力フォームと通常案内を非表示
+            TaskInputPanel.Visibility = Visibility.Collapsed;
+            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+
+            // 見出しを変更
+            InputPanelHeaderTextBlock.Text =
+                "タスクの削除を確認します";
+
+            // 削除確認の本文
+            BubbleDeleteConfirmationTextBlock.Text =
+                $"「{todo.Title}」を削除してもよろしいですか？\n" +
+                "この操作は取り消せません。";
+
+            // 削除確認欄を表示
+            BubbleDeleteConfirmationPanel.Visibility =
+                Visibility.Visible;
         }
 
-    // 【サブタスク追加ボタン】がクリックされたときの処理
+    // ふきだしの【削除するボタン】がクリックされたとき
+        private void ConfirmTaskDeleteButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            if (_deletingTodo == null)
+            {
+                return;
+            }
+
+            TodoItem todo = _deletingTodo;
+
+            // DBから削除
+            bool deleted = _manager.DeleteTodoById(
+                todo.Id,
+                _repository);
+
+            // 削除確認欄を閉じる
+            BubbleDeleteConfirmationPanel.Visibility =
+                Visibility.Collapsed;
+
+            // 削除対象を解除
+            _deletingTodo = null;
+
+            // 削除失敗
+            if (!deleted)
+            {
+                ShowBubbleMessage(
+                    "タスクを削除できませんでした",
+                    $"「{todo.Title}」の削除に失敗しました。");
+
+                return;
+            }
+
+            // 削除成功
+            ShowBubbleMessage(
+                "タスクを削除しました",
+                $"「{todo.Title}」の削除に成功しました。");
+        }
+
+    // ふきだしの【キャンセルボタン】がクリックされたとき
+        private void CancelTaskDeleteButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            if (_deletingTodo == null)
+            {
+                return;
+            }
+
+            TodoItem todo = _deletingTodo;
+
+            // 削除確認欄を閉じる
+            BubbleDeleteConfirmationPanel.Visibility =
+                Visibility.Collapsed;
+
+            // 削除対象を解除
+            _deletingTodo = null;
+
+            // キャンセル結果を表示
+            ShowBubbleMessage(
+                "削除をキャンセルしました",
+                $"「{todo.Title}」は削除されていません。");
+        }
+
+        // 【サブタスク追加ボタン】がクリックされたときの処理
         private void AddSubtaskButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -450,20 +497,18 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
-            //操作結果を報告
-            if (isCompleted)
-            {
-                TaskStatusTextBlock.Text =
-                    $"「{todo.Title}」を完了にしました。";
-            }
-            else
-            {
-                TaskStatusTextBlock.Text =
-                    $"「{todo.Title}」を未完了にしました。";
-            }
+            // 操作結果を報告
+            ShowBubbleMessage(
+                isCompleted
+                    ? "タスクを完了しました"
+                    : "タスクを未完了に戻しました",
+
+                isCompleted
+                    ? $"「{todo.Title}」を完了にしました。"
+                    : $"「{todo.Title}」を未完了にしました。");
 
             // タスク一覧の表示を更新
-            // 未完了/完了/期限切れの絞り込みを即座に反映できるように
+                // 未完了/完了/期限切れの絞り込みを即座に反映できるように
             _viewModel.TodosView.Refresh();
         }
 
@@ -476,6 +521,8 @@ namespace MyTodoApp.Wpf
             ShowTaskInputPanel();
         }
 
+
+// ふきだし関連
     // ふきだしに入力フォームを表示する
         private void ShowTaskInputPanel()
         {
@@ -506,17 +553,40 @@ namespace MyTodoApp.Wpf
             TaskInputTextBox.Focus();
         }
 
-    // ふきだしを初期設定に戻す
-        private void ShowInputPanelGuide()
+    // ふきだしの表示を切り替える
+        private void ShowInputPanelGuide(
+            string header = "",
+            string body = "")
         {
             // 入力フォームを非表示
             TaskInputPanel.Visibility = Visibility.Collapsed;
 
-            // セリフを表示
+            // 案内・報告を表示
             InputPanelGuidePanel.Visibility = Visibility.Visible;
 
-            // 初期の見出しに戻す
-            InputPanelHeaderTextBlock.Text = "見出しをここに表示";
+            // 見出しと本文を設定
+            InputPanelHeaderTextBlock.Text = header;
+            InputPanelBodyTextBlock.Text = body;
+        }
+
+
+    // 操作結果をふきだしに表示する
+        private void ShowBubbleMessage(
+            string header,
+            string body)
+        {
+            // 入力フォームが開いている場合は変更しない
+            if (TaskInputPanel.Visibility == Visibility.Visible)
+            {
+                return;
+            }
+
+            // 見出しと本文を設定
+            InputPanelHeaderTextBlock.Text = header;
+            InputPanelBodyTextBlock.Text = body;
+
+            // ふきだしの案内部分を表示
+            InputPanelGuidePanel.Visibility = Visibility.Visible;
         }
 
 

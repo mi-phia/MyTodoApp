@@ -1551,9 +1551,9 @@
                                 x:Name="InputPanelGuidePanel"
                                 Visibility="Visible">
 
-                                <!-- 操作説明 -->
                                 <TextBlock
-                                    Text="初期操作案内"
+                                    x:Name="InputPanelBodyTextBlock"
+                                    Text="本文をここに表示"
                                     FontSize="13"
                                     Foreground="#64748B"
                                     TextWrapping="Wrap"/>
@@ -1634,7 +1634,7 @@
 
                                 </Grid>
 
-                            <!-- タグ選択 -->
+                                <!-- タグ選択 -->
                                 <StackPanel Margin="0,10,0,0">
 
                                     <TextBlock
@@ -1665,13 +1665,13 @@
                                                 VerticalContentAlignment="Center">
 
                                                 <ListBox.ItemContainerStyle>
-                                                    
+
                                                     <Style
                                                         TargetType="{x:Type ListBoxItem}"
                                                         BasedOn="{StaticResource TagChipListBoxItemStyle}">
 
                                                         <Setter Property="Padding" Value="16,6"/>
-                                                        
+
                                                     </Style>
 
                                                 </ListBox.ItemContainerStyle>
@@ -1682,11 +1682,11 @@
                                                         <StackPanel Orientation="Horizontal"/>
                                                     </ItemsPanelTemplate>
                                                 </ListBox.ItemsPanel>
-                            
+
 
                                             </ListBox>
 
-                                        <!-- タグ追加ボタン -->
+                                            <!-- タグ追加ボタン -->
                                             <Button
                                                 Content="＋"
                                                 Height="36"
@@ -1705,7 +1705,7 @@
 
                                 </StackPanel>
 
-                            <!-- 追加・入力リセットボタン -->
+                                <!-- 追加・入力リセットボタン -->
                                 <StackPanel
                                     Orientation="Horizontal"
                                     Margin="0,10,0,0">
@@ -1743,8 +1743,53 @@
                                 </StackPanel>
 
                             </StackPanel>
-                            
+
+                            <!-- ふきだし内の削除確認 -->
+                            <StackPanel
+                                x:Name="BubbleDeleteConfirmationPanel"
+                                Visibility="Collapsed"
+                                Margin="0,12,0,0">
+
+                                <!-- 入力フォーム表示中の確認見出し -->
+                                <TextBlock
+                                    x:Name="BubbleDeleteConfirmationHeaderTextBlock"
+                                    FontSize="14"
+                                    FontWeight="Bold"
+                                    Foreground="#334155"
+                                    Margin="0,0,0,6"
+                                    Visibility="Collapsed"/>
+
+                                <!-- 削除確認の本文 -->
+                                <TextBlock
+                                    x:Name="BubbleDeleteConfirmationTextBlock"
+                                    FontSize="13"
+                                    Foreground="#64748B"
+                                    TextWrapping="Wrap"/>
+
+                                <!-- 確認ボタン -->
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    Margin="0,12,0,0">
+
+                                    <Button
+                                        x:Name="ConfirmTaskDeleteButton"
+                                        Content="削除する"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Click="ConfirmTaskDeleteButton_Click"/>
+
+                                    <Button
+                                        x:Name="CancelTaskDeleteButton"
+                                        Content="キャンセル"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="8,0,0,0"
+                                        Click="CancelTaskDeleteButton_Click"/>
+
+                                </StackPanel>
+
+                            </StackPanel>
+
                         </StackPanel>
+                            
 
                     </Border>
                     
