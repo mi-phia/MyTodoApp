@@ -24,6 +24,9 @@ namespace MyTodoApp.Wpf
         public ObservableCollection<Tag> TagFilters { get; }
             = new();
 
+        // 選択できるリスト
+        public ObservableCollection<TodoList> TodoLists { get; }
+
         // 検索・絞り込み後のタスク件数
         public int FilteredCount =>
             TodosView.Cast<TodoItem>().Count();
@@ -112,6 +115,30 @@ namespace MyTodoApp.Wpf
             }
         }
 
+        // 選択中のリストID
+        // nullの場合は通常のタスク一覧
+        private int? _selectedListId = null;
+
+        public int? SelectedListId
+        {
+            get => _selectedListId;
+
+            set
+            {
+                if (_selectedListId == value) return;
+
+                _selectedListId = value;
+
+                OnPropertyChanged();
+
+                // 表示を更新
+                TodosView.Refresh();
+
+                // 表示件数を更新
+                OnPropertyChanged(nameof(FilteredCount));
+            }
+        }
+
         // コンストラクター
         public TodoListViewModel(
             TodoManager manager,
@@ -119,6 +146,12 @@ namespace MyTodoApp.Wpf
         {
             // 表示用のタスク一覧を取得
             Todos = manager.Todos;
+
+            // リスト一覧を取得
+            TodoLists = manager.TodoLists;
+
+            // データベースからリスト一覧を読み込む
+            manager.LoadTodoListsFromDatabase(repository);
 
             // 表示・検索・並び替えに対応できる型に変更
             TodosView = (ListCollectionView)
@@ -145,6 +178,12 @@ namespace MyTodoApp.Wpf
         private bool FilterTodos(object item)
         {
             if (item is not TodoItem todo)
+            {
+                return false;
+            }
+
+            // 選択中のリストに所属していないタスクは非表示
+            if (todo.ListId != SelectedListId)
             {
                 return false;
             }

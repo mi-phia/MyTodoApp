@@ -9,7 +9,12 @@ namespace MyTodoApp
         private readonly ObservableCollection<TodoItem> _todos = new();
         public ObservableCollection<TodoItem> Todos => _todos;
 
+        // リスト一覧
+        private readonly ObservableCollection<TodoList> _todoLists = new();
+        public ObservableCollection<TodoList> TodoLists => _todoLists;
+
         /// タスクの操作(追加、表示、完了、削除、編集)
+
         // 追加
         public void AddTodo(
             string trimmedTitle,
@@ -17,14 +22,36 @@ namespace MyTodoApp
             DateTime? dueDate = null,
             TodoPriority priority = TodoPriority.Medium,
             IEnumerable<int>? tagIds = null,
-            int? parentId = null)
+            int? parentId = null,
+            int? listId = null)
         {
+            // 登録するリストID
+            int? assignedListId = listId;
+
+            // サブタスクの場合は親タスクのリストを引き継ぐ
+            TodoItem? parentTodo = null;
+
+            if (parentId.HasValue)
+            {
+                parentTodo = _todos.FirstOrDefault(
+                    item => item.Id == parentId.Value);
+
+                if (parentTodo == null)
+                {
+                    throw new InvalidOperationException(
+                        "親タスクが見つかりません。");
+                }
+
+                assignedListId = parentTodo.ListId;
+            }
+
             // DBにタスクを追加
             int id = repository.InsertTodo(
                 trimmedTitle,
                 dueDate,
                 priority,
-                parentId);
+                parentId,
+                assignedListId);
 
             // タグが指定されている場合は紐づける
             if (tagIds != null)
@@ -40,8 +67,8 @@ namespace MyTodoApp
                 IsCompleted = false,
                 DueDate = dueDate,
                 Priority = priority,
-
-                ParentId = parentId
+                ParentId = parentId,
+                ListId = assignedListId
             };
 
             // タグ情報を取得
@@ -54,15 +81,9 @@ namespace MyTodoApp
             _todos.Add(todo);
 
             // サブタスクを追加した場合、親を展開する
-            if (parentId.HasValue)
+            if (parentTodo != null)
             {
-                TodoItem? parent = _todos.FirstOrDefault(
-                    item => item.Id == parentId.Value);
-
-                if (parent != null)
-                {
-                    parent.IsExpanded = true;
-                }
+                parentTodo.IsExpanded = true;
             }
 
             // 親タスクの子タスク情報を更新
@@ -447,5 +468,200 @@ namespace MyTodoApp
                     child => child.ParentId == parent.Id);
             }
         }
+
+        // データベースからリスト一覧を読み込む
+        public void LoadTodoListsFromDatabase(
+            TodoRepository repository)
+        {
+            // データベースからリストを取得
+            List<TodoList> loadedLists =
+                repository.GetAllTodoLists();
+
+            // 現在の一覧をクリア
+            _todoLists.Clear();
+
+            // 新しい一覧を追加
+            foreach (TodoList todoList in loadedLists)
+            {
+                _todoLists.Add(todoList);
+            }
+        }
+
+        // リストを追加
+        public TodoList AddTodoList(
+            string name,
+            TodoRepository repository)
+        {
+            // データベースにリストを追加
+            int id = repository.InsertTodoList(name);
+
+            // リストのオブジェクトを作成
+            TodoList todoList = new TodoList
+            {
+                Id = id,
+                Name = name.Trim()
+            };
+
+            // アプリ内の一覧にも追加
+            _todoLists.Add(todoList);
+
+            return todoList;
+        }
+
+        // リスト名を変更
+        public bool UpdateTodoListName(
+            int id,
+            string name,
+            TodoRepository repository)
+        {
+            // 対象のリストを取得
+            TodoList? todoList = _todoLists.FirstOrDefault(
+                item => item.Id == id);
+
+            // リストが存在しない場合
+            if (todoList == null)
+            {
+                return false;
+            }
+
+            // データベースの名前を変更
+            bool updated = repository.UpdateTodoListName(
+                id,
+                name);
+
+            if (!updated)
+            {
+                return false;
+            }
+
+            // アプリ内の名前も変更
+            todoList.Name = name.Trim();
+
+            return true;
+        }
+
+        // リストを削除
+        public bool DeleteTodoList(
+            int id,
+            TodoRepository repository)
+        {
+            // 対象のリストを取得
+            TodoList? todoList = _todoLists.FirstOrDefault(
+                item => item.Id == id);
+
+            if (todoList == null)
+            {
+                return false;
+            }
+
+            // データベースからリストを削除
+            bool deleted = repository.DeleteTodoList(id);
+
+            if (!deleted)
+            {
+                return false;
+            }
+
+            // 削除対象リストに所属するタスクを取得
+            var deletedIds = new HashSet<int>(
+                _todos
+                    .Where(todo => todo.ListId == id)
+                    .Select(todo => todo.Id));
+
+            // 親タスクに紐づくサブタスクも削除対象にする
+            bool added;
+
+            do
+            {
+                added = false;
+
+                foreach (TodoItem todo in _todos)
+                {
+                    if (todo.ParentId.HasValue &&
+                        deletedIds.Contains(todo.ParentId.Value) &&
+                        deletedIds.Add(todo.Id))
+                    {
+                        added = true;
+                    }
+                }
+
+            } while (added);
+
+            // アプリ内のタスク一覧から削除
+            foreach (TodoItem todo in _todos
+                .Where(todo => deletedIds.Contains(todo.Id))
+                .ToList())
+            {
+                _todos.Remove(todo);
+            }
+
+            // リスト一覧から削除
+            _todoLists.Remove(todoList);
+
+            // 親子関係の情報を更新
+            RefreshParentChildInfo();
+
+            return true;
+        }
+
+
+        // タスクを別のリストへ移動
+        public bool MoveTodoToList(
+            int id,
+            int? listId,
+            TodoRepository repository)
+        {
+            // 移動対象のタスクを取得
+            TodoItem? todo = _todos.FirstOrDefault(
+                item => item.Id == id);
+
+            // タスクが存在しない場合
+            if (todo == null)
+            {
+                return false;
+            }
+
+            // サブタスク単独では移動できない
+            if (todo.ParentId.HasValue)
+            {
+                return false;
+            }
+
+            // 移動先のリストが存在するか確認
+            if (listId.HasValue &&
+                !_todoLists.Any(item => item.Id == listId.Value))
+            {
+                return false;
+            }
+
+            // すでに同じリストに所属している場合
+            if (todo.ListId == listId)
+            {
+                return true;
+            }
+
+            // データベースの所属先を変更
+            bool updated = repository.UpdateTodoListIdWithChildren(
+                id,
+                listId);
+
+            if (!updated)
+            {
+                return false;
+            }
+
+            // メモリ上の親タスクも更新
+            todo.ListId = listId;
+
+            // メモリ上のサブタスクも更新
+            foreach (TodoItem child in _todos.Where(
+                item => item.ParentId == id))
+            {
+                child.ListId = listId;
+            }
+
+            return true;
+        }
+
     }
 }

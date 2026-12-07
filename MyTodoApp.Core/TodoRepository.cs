@@ -62,17 +62,23 @@ namespace MyTodoApp
                 // テーブルの作成
                 CreateTodoTable(connection, transaction);
 
-                // 親タスクIDの列を確認・追加
-                EnsureTodoParentIdColumn(connection, transaction);
-
-                // インデックスの作成
-                CreateTodoIndex(connection, transaction);
-
                 // タグ用テーブルの作成
                 CreateTagTables(connection, transaction);
 
+                // リスト用テーブルの作成
+                CreateTodoListsTable(connection, transaction);
+
+                // 親タスクIDの列を確認・追加
+                EnsureTodoParentIdColumn(connection, transaction);
+
                 // タグの色列を確認・追加
                 EnsureTagColorColumn(connection, transaction);
+
+                // リストIDの列を確認・追加
+                EnsureTodoListIdColumn(connection, transaction);
+
+                // インデックスの作成
+                CreateTodoIndex(connection, transaction);
 
                 transaction.Commit();
             }
@@ -124,6 +130,10 @@ namespace MyTodoApp
                 CREATE UNIQUE INDEX IF NOT EXISTS
                     IX_Todos_Title_NoCase
                 ON Todos (Title COLLATE NOCASE);
+
+                CREATE INDEX IF NOT EXISTS
+                    IX_Todos_ListId
+                ON Todos (ListId);
             ";
 
             command.ExecuteNonQuery();
@@ -262,13 +272,82 @@ namespace MyTodoApp
             }
         }
 
+        // リスト用テーブルの作成
+        private void CreateTodoListsTable(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            using var command = connection.CreateCommand();
+
+            command.Transaction = transaction;
+
+            command.CommandText = @"
+                CREATE TABLE IF NOT EXISTS TodoLists
+                (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE
+                );
+            ";
+
+            command.ExecuteNonQuery();
+        }
+
+        // TodosテーブルにListId列があるか確認・追加
+        private void EnsureTodoListIdColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasListIdColumn = false;
+
+            // 現在のテーブル構造を確認
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Todos);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    // 2番目の列からカラム名を取得
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "ListId")
+                    {
+                        hasListIdColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // ListId列がなければ追加
+            if (!hasListIdColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    ALTER TABLE Todos
+                    ADD COLUMN ListId INTEGER NULL
+                    REFERENCES TodoLists(Id)
+                    ON DELETE CASCADE;
+                ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
+
         /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
         // 追加
         public int InsertTodo(
             string title,
             DateTime? dueDate = null,
             TodoPriority priority = TodoPriority.Medium,
-            int? parentId = null)
+            int? parentId = null,
+            int? listId = null)
         {
             using var connection = CreateConnection();
             connection.Open();
@@ -277,9 +356,9 @@ namespace MyTodoApp
 
             command.CommandText = @"
                 INSERT INTO Todos
-                    (Title, IsCompleted, DueDate, Priority, ParentId)
+                    (Title, IsCompleted, DueDate, Priority, ParentId, ListId)
                 VALUES
-                    ($title, $isCompleted, $dueDate, $priority, $parentId);
+                    ($title, $isCompleted, $dueDate, $priority, $parentId, $listId);
 
                 SELECT last_insert_rowid();
             ";
@@ -314,6 +393,20 @@ namespace MyTodoApp
                     DBNull.Value);
             }
 
+            // 所属リストIDを登録
+            if (listId.HasValue)
+            {
+                command.Parameters.AddWithValue(
+                    "$listId",
+                    listId.Value);
+            }
+            else
+            {
+                command.Parameters.AddWithValue(
+                    "$listId",
+                    DBNull.Value);
+            }
+
             long id = (long)command.ExecuteScalar()!;
 
             return checked((int)id);
@@ -330,7 +423,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId
+                SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId, ListId
                 FROM Todos
                 ORDER BY Id ASC;
             ";
@@ -358,7 +451,12 @@ namespace MyTodoApp
                         // 親タスクID
                         ParentId = reader.IsDBNull(5)
                             ? null
-                            : reader.GetInt32(5)
+                            : reader.GetInt32(5),
+
+                        // 所属リストID
+                        ListId = reader.IsDBNull(6)
+                            ? null
+                            : reader.GetInt32(6)
                     };
 
                     todos.Add(todo);
@@ -1099,5 +1197,245 @@ namespace MyTodoApp
 
             return command.ExecuteNonQuery() == 1;
         }
+
+
+/// リスト用操作
+        // リストの追加
+        public int InsertTodoList(string name)
+        {
+            // 空欄チェック
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException(
+                    "リスト名を入力してください。",
+                    nameof(name));
+            }
+
+            // 前後の空白を削除
+            name = name.Trim();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 同じ名前のリストが存在しないか確認
+            using (var checkCommand = connection.CreateCommand())
+            {
+                checkCommand.CommandText = @"
+                    SELECT COUNT(*)
+                    FROM TodoLists
+                    WHERE Name = $name COLLATE NOCASE;
+                ";
+
+                checkCommand.Parameters.AddWithValue("$name", name);
+
+                long count = (long)checkCommand.ExecuteScalar()!;
+
+                if (count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "同じ名前のリストが既に存在します。");
+                }
+            }
+
+            // リストを追加
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                INSERT INTO TodoLists(Name)
+                VALUES ($name);
+
+                SELECT last_insert_rowid();
+            ";
+
+            command.Parameters.AddWithValue("$name", name);
+
+            long id = (long)command.ExecuteScalar()!;
+
+            return checked((int)id);
+        }
+
+        // すべてのリストを取得
+        public List<TodoList> GetAllTodoLists()
+        {
+            List<TodoList> lists = new();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                SELECT Id, Name
+                FROM TodoLists
+                ORDER BY Id ASC;
+            ";
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                TodoList todoList = new TodoList
+                {
+                    Id = reader.GetInt32(0),
+                    Name = reader.GetString(1)
+                };
+
+                lists.Add(todoList);
+            }
+
+            return lists;
+        }
+
+        // リスト名を更新
+        public bool UpdateTodoListName(int id, string name)
+        {
+            // 空欄チェック
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException(
+                    "リスト名を入力してください。",
+                    nameof(name));
+            }
+
+            // 前後の空白を削除
+            name = name.Trim();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 同じ名前のリストが存在しないか確認
+            using (var checkCommand = connection.CreateCommand())
+            {
+                checkCommand.CommandText = @"
+                    SELECT COUNT(*)
+                    FROM TodoLists
+                    WHERE Name = $name COLLATE NOCASE
+                        AND Id != $id;
+                ";
+
+                checkCommand.Parameters.AddWithValue("$name", name);
+                checkCommand.Parameters.AddWithValue("$id", id);
+
+                long count = (long)checkCommand.ExecuteScalar()!;
+
+                if (count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "同じ名前のリストが既に存在します。");
+                }
+            }
+
+            // リスト名を更新
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                UPDATE TodoLists
+                SET Name = $name
+                WHERE Id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() == 1;
+        }
+
+        // リストの削除
+        public bool DeleteTodoList(int id)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                DELETE FROM TodoLists
+                WHERE Id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() == 1;
+        }
+
+
+        // タスクとサブタスクの所属リストを変更
+        public bool UpdateTodoListIdWithChildren(
+            int id,
+            int? listId)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 一括更新の準備
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // 親タスクの所属リストを変更
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET ListId = $listId
+                        WHERE Id = $id
+                            AND ParentId IS NULL;
+                    ";
+
+                    // リストIDを設定
+                    command.Parameters.AddWithValue(
+                        "$listId",
+                        listId.HasValue
+                            ? listId.Value
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue("$id", id);
+
+                    // 対象の親タスクが存在しない場合
+                    if (command.ExecuteNonQuery() != 1)
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+                }
+
+                // サブタスクの所属リストも変更
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET ListId = $listId
+                        WHERE ParentId = $id;
+                    ";
+
+                    command.Parameters.AddWithValue(
+                        "$listId",
+                        listId.HasValue
+                            ? listId.Value
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue("$id", id);
+
+                    command.ExecuteNonQuery();
+                }
+
+                // 両方の更新が成功したら確定
+                transaction.Commit();
+
+                return true;
+            }
+            catch
+            {
+                // エラーが発生したら元に戻す
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+
     }
 }

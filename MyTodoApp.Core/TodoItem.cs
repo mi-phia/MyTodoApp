@@ -7,7 +7,7 @@ namespace MyTodoApp
 {
     public class TodoItem : INotifyPropertyChanged
     {
-        // プロパティの値を保存する変数
+// プロパティの値を保存する変数
         private int _id;
         private string _title = "";
         private bool _isCompleted;
@@ -17,10 +17,13 @@ namespace MyTodoApp
         // 親タスクのID（通常のタスクならnull）
         private int? _parentId;
 
+        // 所属しているリストのID（通常一覧ならnull）
+        private int? _listId;
+
         // タスクに付いているタグ
         public ObservableCollection<Tag> Tags { get; } = new();
 
-        // プロパティ変更通知イベント
+    // プロパティ変更通知イベント
         public event PropertyChangedEventHandler? PropertyChanged;
 
         // ID
@@ -107,7 +110,8 @@ namespace MyTodoApp
             }
         }
 
-        // プロパティ変更通知
+
+    // プロパティ変更通知
         private void OnPropertyChanged(
             [CallerMemberName] string? propertyName = null)
         {
@@ -152,6 +156,19 @@ namespace MyTodoApp
                 if (_isExpanded == value) return;
 
                 _isExpanded = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 所属しているリストのID
+        public int? ListId
+        {
+            get => _listId;
+            set
+            {
+                if (_listId == value) return;
+
+                _listId = value;
                 OnPropertyChanged();
             }
         }
