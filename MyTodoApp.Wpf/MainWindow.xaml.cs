@@ -8,6 +8,8 @@ using Microsoft.Win32;
 using System.Windows.Media.Animation;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Controls.Primitives;
+
 
 namespace MyTodoApp.Wpf
 {
@@ -34,6 +36,9 @@ namespace MyTodoApp.Wpf
 
         // 編集対象タグIDの保存用
         private int? _editingTagId;
+
+        // 現在表示しているテスト番号（-1は未選択）
+        private int _currentBubbleTestIndex = -1;
 
         // サイドバーが折りたたまれているかどうか
         private bool _isSidebarCollapsed = false;
@@ -70,6 +75,35 @@ namespace MyTodoApp.Wpf
             DataContext = _viewModel;
         }
 
+        // タスク操作メニューを閉じる
+        private void CloseTaskActionsPopup(Button menuButton)
+        {
+            DependencyObject? current = menuButton;
+
+            // 親要素をたどってPopupを探す
+            while (current != null)
+            {
+                if (current is Popup popup)
+                {
+                    // メニューを閉じる
+                    popup.IsOpen = false;
+
+                    // …ボタンの選択状態も解除
+                    if (popup.PlacementTarget is ToggleButton toggle)
+                    {
+                        toggle.IsChecked = false;
+                    }
+
+                    return;
+                }
+
+                current =
+                    LogicalTreeHelper.GetParent(current)
+                    ?? VisualTreeHelper.GetParent(current);
+            }
+        }
+
+
 // 以下、イベント
     // 【追加ボタン】がクリックされたときの処理
         private void AddButtun_Click(
@@ -83,6 +117,22 @@ namespace MyTodoApp.Wpf
             if (string.IsNullOrWhiteSpace(taskTitle))
             {
                 MessageBox.Show("タスク名を入力してください");
+                return;
+            }
+
+            // 重複チェック
+            int excludeId = _editingTodo?.Id ?? 0;
+
+            if (_repository.ExistsTodoTitle(
+                taskTitle,
+                excludeId))
+            {
+                MessageBox.Show(
+                    "同じ名前のタスクが既に登録されています。\n別の名前を入力してください。",
+                    "入力内容の確認",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+
                 return;
             }
 
@@ -265,6 +315,9 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
+            // タスク操作メニューを閉じる
+            CloseTaskActionsPopup(button);
+
             // 以前の入力状態をリセット
             ResetInputForm();
 
@@ -306,7 +359,7 @@ namespace MyTodoApp.Wpf
             TaskInputTextBox.SelectAll();
 
             // ボタンの表示を更新に変更
-            AddButton.Content = "更新";      
+            AddButton.Content = "更新";
         }
 
     // 【削除ボタン】がクリックされた時の処理
@@ -319,6 +372,9 @@ namespace MyTodoApp.Wpf
             {
                 return;
             }
+
+            // タスク操作メニューを閉じる
+            CloseTaskActionsPopup(button);
 
             // 削除対象を保存
             _deletingTodo = todo;
@@ -423,6 +479,9 @@ namespace MyTodoApp.Wpf
             {
                 return;
             }
+
+            // タスク操作メニューを閉じる
+            CloseTaskActionsPopup(button);
 
             // サブタスクを親にすることはできない
             if (parent.IsSubtask)
@@ -589,9 +648,63 @@ namespace MyTodoApp.Wpf
             InputPanelGuidePanel.Visibility = Visibility.Visible;
         }
 
+        // 画像アイコンがクリックされたとき
+        private void BubbleIconButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力フォーム表示中は切り替えない
+            if (TaskInputPanel.Visibility == Visibility.Visible)
+            {
+                return;
+            }
 
-// サイドバー関連
-    // タグ入力フォームの【追加ボタン】がクリックされたときの処理
+            // 削除確認中は切り替えない
+            if (BubbleDeleteConfirmationPanel.Visibility
+                == Visibility.Visible)
+            {
+                return;
+            }
+
+            int nextIndex;
+
+            // 直前と異なる番号をランダムに選ぶ
+            do
+            {
+                nextIndex = Random.Shared.Next(0, 3);
+
+            } while (nextIndex == _currentBubbleTestIndex);
+
+            // 選択した番号を保存
+            _currentBubbleTestIndex = nextIndex;
+
+            // 選ばれた内容を表示
+            switch (nextIndex)
+            {
+                case 0:
+                    ShowInputPanelGuide(
+                        "テスト①",
+                        "これはテスト表示①です。");
+                    break;
+
+                case 1:
+                    ShowInputPanelGuide(
+                        "テスト②",
+                        "これはテスト表示②です。");
+                    break;
+
+                case 2:
+                    ShowInputPanelGuide(
+                        "テスト③",
+                        "これはテスト表示③です。");
+                    break;
+            }
+        }
+
+
+
+        // サイドバー関連
+        // タグ入力フォームの【追加ボタン】がクリックされたときの処理
         private void SidebarAddTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -684,8 +797,10 @@ namespace MyTodoApp.Wpf
                     // 入力フォームを初期状態に戻す
                     ResetTagEditor();
 
-                    TaskStatusTextBlock.Text =
-                        $"タグ「{tagName}」を更新しました。";
+                    // 作業結果を報告
+                    ShowBubbleMessage(
+                        "タグを編集しました！",
+                        $"「{tagName}」を更新しました\nさっそくタスクを登録してみませんか？");
                 }
                 else
                 {
@@ -700,8 +815,10 @@ namespace MyTodoApp.Wpf
                     // 入力フォームを初期状態に戻す
                     ResetTagEditor();
 
-                    TaskStatusTextBlock.Text =
-                        $"タグ「{tagName}」を追加しました。";
+                    // 作業結果を報告
+                    ShowBubbleMessage(
+                        "タグを追加しました！",
+                        $"「{tagName}」を追加しました\nさっそくタスクを登録してみませんか？");
                 }
             }
             catch (InvalidOperationException ex)
@@ -864,15 +981,16 @@ namespace MyTodoApp.Wpf
                 // タスク一覧の表示を更新
                 _viewModel.TodosView.Refresh();
 
-                // 操作結果を報告
-                TaskStatusTextBlock.Text =
-                    $"タグ「{tag.Name}」を削除しました。";
-
                 // 編集中のタグを削除した場合
                 if (_editingTagId == tag.Id)
                 {
                     ResetTagEditor();
                 }
+
+                // 作業結果を報告
+                ShowBubbleMessage(
+                    "タグを削除しました！",
+                    $"「{tag.Name}」を削除しました");
             }
             catch (Exception ex)
             {
@@ -1113,27 +1231,16 @@ namespace MyTodoApp.Wpf
                 string backupPath = _repository.BackupDatabase();
 
                 // 操作結果を報告
-                TaskStatusTextBlock.Text =
-                    "バックアップを作成しました。";
-
-                // 成功メッセージを表示
-                MessageBox.Show(
-                    $"バックアップを作成しました。\n\n保存先：\n{backupPath}",
-                    "バックアップ完了",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ShowBubbleMessage(
+                    "バックアップを作成しました",
+                     $"以下のファイルに、バックアップを作成しました。\n\n保存先：\n{backupPath}");
             }
             catch (Exception ex)
             {
                 // 失敗した場合
-                TaskStatusTextBlock.Text =
-                    "バックアップの作成に失敗しました。";
-
-                MessageBox.Show(
-                    $"バックアップの作成に失敗しました。\n\n詳細：\n{ex.Message}",
-                    "バックアップエラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ShowBubbleMessage(
+                    "バックアップに失敗しました…",
+                    $"バックアップの作成に失敗しました。\n\n詳細：\n{ex.Message}");
             }
         }
 
@@ -1219,8 +1326,9 @@ namespace MyTodoApp.Wpf
                 ShowInputPanelGuide();
 
                 // 操作結果を表示
-                TaskStatusTextBlock.Text =
-                    "バックアップから復元しました。";
+                ShowBubbleMessage(
+                    "バックアップを復元しました",
+                    "指定されたバックアップデータを読み込みました");
 
                 // 復元成功メッセージ
                 MessageBox.Show(
@@ -1233,8 +1341,7 @@ namespace MyTodoApp.Wpf
             catch (Exception ex)
             {
                 // 復元失敗メッセージ
-                TaskStatusTextBlock.Text =
-                    "バックアップの復元に失敗しました。";
+
 
                 MessageBox.Show(
                     $"バックアップの復元に失敗しました。\n\n" +
