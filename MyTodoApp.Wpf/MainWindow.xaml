@@ -951,6 +951,27 @@
 
         </Style>
 
+    <!-- アイコン共通スタイル -->
+        <Style x:Key="IconPathStyle"
+           TargetType="{x:Type Path}">
+
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+
+            <Setter Property="Fill" Value="Transparent"/>
+            <Setter Property="Stroke" Value="#64748B"/>
+            <Setter Property="StrokeThickness" Value="1.8"/>
+
+            <!-- 線の端を丸くする -->
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+
+            <!-- 線の角を丸くする -->
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+
+        </Style>
+
     </Window.Resources>
 
     
@@ -1177,10 +1198,11 @@
 
                                 <!-- 追加 -->
                                 <Button
+                                    Grid.Column="0"
                                     Content="＋　リストを追加　 "
                                     Height="32"
                                     Padding="3,2"
-                                    Margin="0,10,0,0"
+                                    Margin="0,0"
                                     FontSize="13"
                                     Style="{StaticResource PrimaryButtonStyle}"
                                     Click="AddNewTodoListButton_Click"/>
@@ -1194,31 +1216,88 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
-
                                     <!-- 編集 -->
                                     <Button
                                         Grid.Column="0"
-                                        Content="編集"
                                         Height="32"
                                         MinWidth="0"
                                         Padding="3,2"
                                         Margin="2,0"
                                         FontSize="12"
                                         Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="EditTodoListButton_Click"/>
+                                        Click="EditTodoListButton_Click">
 
+                                        <StackPanel Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+
+                                            <!-- ゴミ箱アイコン -->
+                                            <Path
+                                                Style="{StaticResource IconPathStyle}"
+                                                Width="20"
+                                                Height="20"
+                                                Data="
+                                                    M4.5 19.5L5.8 14.2
+                                                    L15.5 4.5
+                                                    C16.3 3.7 17.5 3.7 18.3 4.5
+                                                    L19.5 5.7
+                                                    C20.3 6.5 20.3 7.7 19.5 8.5
+                                                    L9.8 18.2Z
+                                                    M5.8 14.2L9.8 18.2
+                                                    M14.5 5.5L18.5 9.5
+                                                "/>
+
+                                            <!-- ボタンの文字 -->
+                                            <TextBlock
+                                                Text="編集"
+                                                VerticalAlignment="Center"
+                                                Margin="7,0,0,0"
+                                                FontSize="13"
+                                                Foreground="#64748B"/>
+
+                                        </StackPanel>
+
+                                    </Button>
+                                    
                                     <!-- 削除 -->
                                     <Button
                                         Grid.Column="1"
-                                        Content="削除"
                                         Height="32"
                                         MinWidth="0"
                                         Padding="3,2"
                                         Margin="3,0,0,0"
                                         FontSize="12"
                                         Style="{StaticResource DangerButtonStyle}"
-                                        Click="DeleteTodoListButton_Click"/>
+                                        Click="DeleteTodoListButton_Click">
 
+                                        <StackPanel Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+
+                                            <!-- ゴミ箱アイコン -->
+                                            <Path
+                                                Style="{StaticResource IconPathStyle}"
+                                                Width="20"
+                                                Height="20"
+                                                Data="
+                                                    M9 5H15
+                                                    M10 5V4H14V5
+                                                    M5.5 6.5H18.5
+                                                    M7 7.5L8.2 20H15.8L17 7.5
+                                                    M10.5 10V17
+                                                    M13.5 10V17
+                                                "/>
+
+                                            <!-- ボタンの文字 -->
+                                            <TextBlock
+                                                Text="削除"
+                                                VerticalAlignment="Center"
+                                                Margin="7,0,0,0"
+                                                FontSize="13"
+                                                Foreground="#64748B"/>
+
+                                        </StackPanel>
+                                        
+                                    </Button>
+                                    
                                 </Grid>
 
                                 <!-- リスト入力フォーム -->
@@ -2109,6 +2188,7 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
@@ -2146,9 +2226,280 @@
 
                                     </StackPanel>
 
-                                    <!-- 優先度 -->
+                                    <!-- 時刻 -->
                                     <StackPanel
                                         Grid.Column="2"
+                                        Margin="11,0,0,0">
+
+                                        <TextBlock
+                                            Text="時刻"
+                                            FontWeight="Bold"
+                                            Margin="0,0,0,5"/>
+
+                                        <Grid
+                                            x:Name="DueTimePickerArea"
+                                            Width="130"
+                                            HorizontalAlignment="Left">
+
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="90"/>
+                                                <ColumnDefinition Width="34"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- 時刻入力欄 -->
+                                            <TextBox
+                                                x:Name="DueTimeTextBox"
+                                                Grid.Column="0"
+                                                Width="90"
+                                                MaxLength="5"
+                                                ToolTip="HH:mm形式で入力（例：09:30）"
+                                                TextAlignment="Center"
+                                                HorizontalAlignment="Left"
+                                                Style="{StaticResource InputTextBoxStyle}"/>
+
+                                            <!-- 時計ボタン -->
+                                            <Button
+                                                x:Name="OpenDueTimePickerButton"
+                                                Grid.Column="1"
+                                                Width="30"
+                                                Height="34"
+                                                Margin="4,0,0,0"
+                                                Content="◷"
+                                                FontSize="19"
+                                                Foreground="#475569"
+                                                Background="White"
+                                                BorderBrush="#CBD5E1"
+                                                BorderThickness="1"
+                                                Padding="0"
+                                                Cursor="Hand"/>
+
+                                            <!-- 時刻選択ポップアップ -->
+                                            <Popup
+                                                x:Name="DueTimePickerPopup"
+                                                PlacementTarget="{Binding ElementName=DueTimePickerArea}"
+                                                Placement="Bottom"
+                                                StaysOpen="False"
+                                                AllowsTransparency="True"
+                                                PopupAnimation="Fade">
+
+                                                <Border
+                                                    Width="190"
+                                                    Background="White"
+                                                    BorderBrush="#CBD5E1"
+                                                    BorderThickness="1"
+                                                    CornerRadius="9"
+                                                    Padding="12">
+                                                    
+                                                    <Border.Resources>
+
+                                                        <!-- 時刻一覧の共通デザイン -->
+                                                        <Style
+                                                            x:Key="TimePickerListBoxItemStyle"
+                                                            TargetType="{x:Type ListBoxItem}">
+
+                                                            <Setter Property="Height" Value="28"/>
+                                                            <Setter Property="Margin" Value="1"/>
+                                                            <Setter Property="Padding" Value="0"/>
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                            <Setter Property="Foreground" Value="#334155"/>
+                                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+
+                                                                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+
+                                                                        <Border
+                                                                            x:Name="ItemBorder"
+                                                                            Background="{TemplateBinding Background}"
+                                                                            CornerRadius="5"
+                                                                            Padding="3">
+
+                                                                            <ContentPresenter
+                                                                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+
+                                                                        </Border>
+
+                                                                        <ControlTemplate.Triggers>
+
+                                                                            <!-- マウスを合わせたとき -->
+                                                                            <Trigger
+                                                                                Property="IsMouseOver"
+                                                                                Value="True">
+
+                                                                                <Setter
+                                                                                    TargetName="ItemBorder"
+                                                                                    Property="Background"
+                                                                                    Value="#EFF6FF"/>
+
+                                                                            </Trigger>
+
+                                                                            <!-- 選択されているとき -->
+                                                                            <Trigger
+                                                                                Property="IsSelected"
+                                                                                Value="True">
+
+                                                                                <Setter
+                                                                                    TargetName="ItemBorder"
+                                                                                    Property="Background"
+                                                                                    Value="#DBEAFE"/>
+
+                                                                                <Setter
+                                                                                    Property="Foreground"
+                                                                                    Value="#1D4ED8"/>
+
+                                                                                <Setter
+                                                                                    Property="FontWeight"
+                                                                                    Value="SemiBold"/>
+
+                                                                            </Trigger>
+
+                                                                        </ControlTemplate.Triggers>
+
+                                                                    </ControlTemplate>
+
+                                                                </Setter.Value>
+                                                            </Setter>
+
+                                                        </Style>
+
+                                                        <!-- 数字の中央揃え -->
+                                                        <DataTemplate
+                                                            x:Key="TimePickerNumberTemplate">
+
+                                                            <TextBlock
+                                                                Text="{Binding}"
+                                                                TextAlignment="Center"
+                                                                HorizontalAlignment="Stretch"
+                                                                VerticalAlignment="Center"
+                                                                FontSize="13"/>
+
+                                                        </DataTemplate>
+
+                                                    </Border.Resources>
+                                                    
+                                                    <StackPanel>
+
+                                                        <TextBlock
+                                                            Text="時刻を選択"
+                                                            FontSize="14"
+                                                            FontWeight="Bold"
+                                                            Foreground="#334155"
+                                                            Margin="0,0,0,10"/>
+
+                                                        <!-- 時・分の選択欄 -->
+                                                        <Grid>
+
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="65"/>
+                                                                <ColumnDefinition Width="20"/>
+                                                                <ColumnDefinition Width="65"/>
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <!-- 時 -->
+                                                            <StackPanel Grid.Column="0">
+
+                                                                <TextBlock
+                                                                    Text="時"
+                                                                    TextAlignment="Center"
+                                                                    FontWeight="SemiBold"
+                                                                    Margin="0,0,0,5"/>
+
+                                                                <ListBox
+                                                                    x:Name="DueHourListBox"
+                                                                    Width="65"
+                                                                    Height="160"
+                                                                    Background="White"
+                                                                    BorderBrush="#E2E8F0"
+                                                                    BorderThickness="1"
+                                                                    ItemContainerStyle="{StaticResource TimePickerListBoxItemStyle}"
+                                                                    ItemTemplate="{StaticResource TimePickerNumberTemplate}"
+                                                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                                    SelectedIndex="-1"/>
+
+                                                            </StackPanel>
+
+                                                            <!-- 区切り -->
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                Text=":"
+                                                                FontSize="18"
+                                                                FontWeight="Bold"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center"/>
+
+                                                            <!-- 分 -->
+                                                            <StackPanel Grid.Column="2">
+
+                                                                <TextBlock
+                                                                    Text="分"
+                                                                    TextAlignment="Center"
+                                                                    FontWeight="SemiBold"
+                                                                    Margin="0,0,0,5"/>
+
+                                                                <ListBox
+                                                                    x:Name="DueMinuteListBox"
+                                                                    Width="65"
+                                                                    Height="160"
+                                                                    Background="White"
+                                                                    BorderBrush="#E2E8F0"
+                                                                    BorderThickness="1"
+                                                                    ItemContainerStyle="{StaticResource TimePickerListBoxItemStyle}"
+                                                                    ItemTemplate="{StaticResource TimePickerNumberTemplate}"
+                                                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                                    SelectedIndex="-1"/>
+                                                            </StackPanel>
+
+                                                        </Grid>
+
+                                                        <!-- 操作ボタン -->
+                                                        <Grid Margin="0,12,0,0">
+
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <Button
+                                                                x:Name="ClearDueTimeButton"
+                                                                Grid.Column="0"
+                                                                Content="クリア"
+                                                                Height="30"
+                                                                Margin="0,0,4,0"
+                                                                Background="White"
+                                                                BorderBrush="#CBD5E1"
+                                                                BorderThickness="1"
+                                                                Foreground="#475569"
+                                                                Cursor="Hand"/>
+
+                                                            <Button
+                                                                x:Name="ApplyDueTimeButton"
+                                                                Grid.Column="1"
+                                                                Content="決定"
+                                                                Height="30"
+                                                                Margin="4,0,0,0"
+                                                                Background="#3B82F6"
+                                                                BorderBrush="#3B82F6"
+                                                                Foreground="White"
+                                                                BorderThickness="1"
+                                                                Cursor="Hand"/>
+
+                                                        </Grid>
+
+                                                    </StackPanel>
+
+                                                </Border>
+
+                                            </Popup>
+
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- 優先度 -->
+                                    <StackPanel
+                                        Grid.Column="3"
                                         Margin="7,0,0,0">
 
                                         <TextBlock
@@ -2922,73 +3273,173 @@
                                                 </StackPanel>
 
                                         <!-- 期限 -->
-                                                <TextBlock
+                                                <!-- 期限（日付・時刻） -->
+                                                <StackPanel
                                                     Grid.Column="1"
-                                                    Width="60"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, TargetNullValue=―}"
-                                                    VerticalAlignment="Center">
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Left">
 
-                                                    <!-- 期限切れによる文字色の変更 -->
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
+                                                    <!-- 年月日 -->
+                                                    <TextBlock
+                                                        Width="80"
+                                                        TextAlignment="Center"
+                                                        Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}}">
 
-                                                            <Setter
-                                                                Property="Foreground"
-                                                                Value="#334155"/>
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
 
-                                                            <Style.Triggers>
-                                                       
-                                                                <!-- サブタスクの場合は文字を薄くする -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding IsSubtask}"
-                                                                    Value="True">
+                                                                <Setter
+                                                                    Property="Foreground"
+                                                                    Value="#334155"/>
 
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="Gray"/>
+                                                                <Setter
+                                                                    Property="Margin"
+                                                                    Value="0,0,0,4"/>
 
-                                                                </DataTrigger>
+                                                                <Style.Triggers>
 
-                                                                <!-- 期日が未設定の場合は文字を薄くする -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding DueDate}"
-                                                                    Value="{x:Null}">
+                                                                    <!-- サブタスクの場合 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsSubtask}"
+                                                                        Value="True">
 
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="#CBD5E1"/>
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#5e6b7d"/>
 
-                                                                    <Setter
-                                                                        Property="TextAlignment"
-                                                                        Value="Center"/>
+                                                                    </DataTrigger>
 
-                                                                </DataTrigger>
+                                                                    <!-- 年月日が未設定の場合は非表示 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding DueDate}"
+                                                                        Value="{x:Null}">
 
-                                                                <!-- 期限切れの場合 -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding IsOverdue}"
-                                                                    Value="True">
+                                                                        <Setter
+                                                                            Property="Visibility"
+                                                                            Value="Collapsed"/>
 
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="#DC2626"/>
+                                                                    </DataTrigger>
 
-                                                                    <Setter
-                                                                        Property="FontWeight"
-                                                                        Value="Bold"/>
+                                                                    <!-- 時刻が未設定なら余白をなくす -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding DueTime}"
+                                                                        Value="{x:Null}">
 
-                                                                </DataTrigger>
+                                                                        <Setter
+                                                                            Property="Margin"
+                                                                            Value="0,0,0,0"/>
 
-                                                            </Style.Triggers>
+                                                                    </DataTrigger>
 
-                                                        </Style>
+                                                                    <!-- 完了の場合 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsCompleted}"
+                                                                        Value="True">
 
-                                                    </TextBlock.Style>
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#8d939e"/>
 
-                                                </TextBlock>
+                                                                    </DataTrigger>
 
-                                            <!-- 優先度 -->
+                                                                    <!-- 期限切れの場合 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsOverdue}"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#DC2626"/>
+
+                                                                        <Setter
+                                                                            Property="FontWeight"
+                                                                            Value="Bold"/>
+
+                                                                    </DataTrigger>
+
+                                                                </Style.Triggers>
+
+                                                            </Style>
+                                                            
+                                                        </TextBlock.Style>
+
+                                                    </TextBlock>
+
+                                                    <!-- 時刻 -->
+                                                    <TextBlock
+                                                        Text="{Binding DueTime, StringFormat={}{0:HH:mm}}"
+                                                        Width="80"
+                                                        TextAlignment="Center"
+                                                        FontSize="11">
+
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+
+                                                                <Setter
+                                                                    Property="Foreground"
+                                                                    Value="#334155"/>
+
+                                                                <Style.Triggers>
+
+                                                                    <!-- 時刻が未設定の場合は非表示 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding DueTime}"
+                                                                        Value="{x:Null}">
+
+                                                                        <Setter
+                                                                            Property="Visibility"
+                                                                            Value="Collapsed"/>
+
+                                                                    </DataTrigger>
+
+                                                                    <!-- サブタスクの場合 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsSubtask}"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#5e6b7d"/>
+
+                                                                    </DataTrigger>
+
+                                                                    <!-- 完了の場合 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsCompleted}"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#8d939e"/>
+
+                                                                    </DataTrigger>
+
+                                                                    <!-- 期限切れの場合 -->
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsOverdue}"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            Property="Foreground"
+                                                                            Value="#DC2626"/>
+
+                                                                        <Setter
+                                                                            Property="FontWeight"
+                                                                            Value="Bold"/>
+
+                                                                    </DataTrigger>
+
+                                                                </Style.Triggers>
+
+                                                            </Style>
+                                                            
+                                                        </TextBlock.Style>
+
+                                                    </TextBlock>
+
+                                                </StackPanel>
+
+                                                <!-- 優先度 -->
                                                 <Border
                                                     Grid.Column="2"
                                                     Width="64"
@@ -3357,7 +3808,7 @@
                                                             BorderThickness="1"
                                                             CornerRadius="8"
                                                             Padding="5"
-                                                            Width="140">
+                                                            Width="130">
 
                                                             <Border.Effect>
                                                                 <DropShadowEffect
@@ -3370,19 +3821,47 @@
 
                                                                 <!-- サブタスク追加 -->
                                                                 <Button
-                                                                    Content="サブタスク追加"
-                                                                    Width="128"
+                                                                    Width="118"
                                                                     MinWidth="0"
-                                                                    Height="32"
+                                                                    Height="32"                                                                    
                                                                     HorizontalContentAlignment="Left"
                                                                     Padding="10,0"
                                                                     Margin="0,0,0,4"
                                                                     Click="AddSubtaskButton_Click">
 
+                                                                    <StackPanel Orientation="Horizontal"
+                                                                        VerticalAlignment="Center">
+
+                                                                        <!-- アイコン -->
+                                                                        <Path
+                                                                            Style="{StaticResource IconPathStyle}"
+                                                                            Width="18"
+                                                                            Height="18"
+                                                                            StrokeThickness="1.9"
+                                                                            Data="
+                                                                                M5 5
+                                                                                V11
+                                                                                Q5 15 9 15
+                                                                                H18
+                                                                                M14 11
+                                                                                L18 15
+                                                                                L14 19
+                                                                            "/>
+
+                                                                        <!-- ボタンの文字 -->
+                                                                        <TextBlock
+                                                                            Text="サブタスク"
+                                                                            VerticalAlignment="Center"
+                                                                            Margin="7,0,0,0"
+                                                                            FontSize="13"
+                                                                            Foreground="#64748B" />
+
+                                                                    </StackPanel>
+
                                                                     <Button.Style>
                                                                         <Style
                                                                             TargetType="{x:Type Button}"
-                                                                            BasedOn="{StaticResource PrimaryButtonStyle}">
+                                                                            BasedOn="{StaticResource SecondaryButtonStyle}">
 
                                                                             <Setter
                                                                                 Property="Width"
@@ -3406,8 +3885,8 @@
                                                                                 <DataTrigger
                                                                                     Binding="{Binding IsSubtask}"
                                                                                     Value="True">
-                                                                                
-                                                                                        <Setter
+
+                                                                                    <Setter
                                                                                         Property="Visibility"
                                                                                         Value="Collapsed"/>
 
@@ -3416,7 +3895,7 @@
                                                                             </Style.Triggers>
 
                                                                         </Style>
-                                                                    
+
                                                                     </Button.Style>
 
                                                                 </Button>
@@ -3424,14 +3903,56 @@
 
                                                                 <!-- リストへ移動 -->
                                                                 <Button
-                                                                    Content="リストへ移動"
-                                                                    Width="128"
+                                                                    Width="118"
                                                                     MinWidth="0"
                                                                     Height="32"
                                                                     HorizontalContentAlignment="Left"
                                                                     Padding="10,0"
                                                                     Margin="0,0,0,4"
                                                                     Click="MoveTodoToListButton_Click">
+
+                                                                    <StackPanel Orientation="Horizontal"
+                                                                        VerticalAlignment="Center">
+
+                                                                        <!-- アイコン -->
+                                                                        <Path
+                                                                            Style="{StaticResource IconPathStyle}"
+                                                                            Width="16"
+                                                                            Height="16"
+                                                                            StrokeThickness="2.5"
+                                                                            Data="
+                                                                                M6 5
+                                                                                C6.55 5 7 5.45 7 6
+                                                                                C7 6.55 6.55 7 6 7
+                                                                                C5.45 7 5 6.55 5 6
+                                                                                C5 5.45 5.45 5 6 5 Z
+
+                                                                                M6 11
+                                                                                C6.55 11 7 11.45 7 12
+                                                                                C7 12.55 6.55 13 6 13
+                                                                                C5.45 13 5 12.55 5 12
+                                                                                C5 11.45 5.45 11 6 11 Z
+
+                                                                                M6 17
+                                                                                C6.55 17 7 17.45 7 18
+                                                                                C7 18.55 6.55 19 6 19
+                                                                                C5.45 19 5 18.55 5 18
+                                                                                C5 17.45 5.45 17 6 17 Z
+
+                                                                                M10 6H19
+                                                                                M10 12H19
+                                                                                M10 18H19
+                                                                            "/>
+
+                                                                        <!-- ボタンの文字 -->
+                                                                        <TextBlock
+                                                                            Text="リスト"
+                                                                            VerticalAlignment="Center"
+                                                                            Margin="7,0,0,0"
+                                                                            FontSize="13"
+                                                                            Foreground="#64748B"/>
+
+                                                                    </StackPanel>
 
                                                                     <Button.Style>
 
@@ -3478,26 +3999,83 @@
 
                                                                 <!-- 編集 -->
                                                                 <Button
-                                                                    Content="編集"
-                                                                    Width="128"
+                                                                    Width="118"
                                                                     MinWidth="0"
                                                                     Height="32"
                                                                     HorizontalContentAlignment="Left"
                                                                     Padding="10,0"
                                                                     Margin="0,0,0,4"
                                                                     Style="{StaticResource SecondaryButtonStyle}"
-                                                                    Click="EditButton_Click"/>
+                                                                    Click="EditButton_Click">
 
+                                                                    <StackPanel Orientation="Horizontal"
+                                                                        VerticalAlignment="Center">
+                                                                        
+                                                                        <Path
+                                                                            Style="{StaticResource IconPathStyle}"
+                                                                            Width="20"
+                                                                            Height="20"
+                                                                            Data="
+                                                                                M4.5 19.5L5.8 14.2
+                                                                                L15.5 4.5
+                                                                                C16.3 3.7 17.5 3.7 18.3 4.5
+                                                                                L19.5 5.7
+                                                                                C20.3 6.5 20.3 7.7 19.5 8.5
+                                                                                L9.8 18.2Z
+                                                                                M5.8 14.2L9.8 18.2
+                                                                                M14.5 5.5L18.5 9.5
+                                                                            "/>
+                                                                            
+                                                                        <!-- ボタンの文字 -->
+                                                                        <TextBlock
+                                                                            Text="編集"
+                                                                            VerticalAlignment="Center"
+                                                                            Margin="7,0,0,0"
+                                                                            FontSize="13"
+                                                                            Foreground="#64748B"/>
+
+                                                                    </StackPanel>
+
+                                                                </Button>
+                                                              
                                                                 <!-- 削除 -->
                                                                 <Button
-                                                                    Content="削除"
-                                                                    Width="128"
+                                                                    Width="118"
                                                                     MinWidth="0"
                                                                     Height="32"
                                                                     HorizontalContentAlignment="Left"
                                                                     Padding="10,0"
                                                                     Style="{StaticResource DangerButtonStyle}"
-                                                                    Click="DeleteButton_Click"/>
+                                                                    Click="DeleteButton_Click">
+
+                                                                    <StackPanel Orientation="Horizontal"
+                                                                        VerticalAlignment="Center">
+
+                                                                        <!-- ゴミ箱アイコン -->
+                                                                        <Path
+                                                                            Style="{StaticResource IconPathStyle}"
+                                                                            Width="20"
+                                                                            Height="20"
+                                                                            Data="
+                                                                                M9 5H15
+                                                                                M10 5V4H14V5
+                                                                                M5.5 6.5H18.5
+                                                                                M7 7.5L8.2 20H15.8L17 7.5
+                                                                                M10.5 10V17
+                                                                                M13.5 10V17
+                                                                            "/>
+
+                                                                        <!-- ボタンの文字 -->
+                                                                        <TextBlock
+                                                                            Text="削除"
+                                                                            VerticalAlignment="Center"
+                                                                            Margin="7,0,0,0"
+                                                                            FontSize="13"
+                                                                            Foreground="#64748B"/>
+
+                                                                    </StackPanel>
+
+                                                                </Button>
 
                                                             </StackPanel>
 

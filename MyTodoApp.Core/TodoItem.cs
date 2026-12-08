@@ -12,6 +12,7 @@ namespace MyTodoApp
         private string _title = "";
         private bool _isCompleted;
         private DateTime? _dueDate;
+        private TimeOnly? _dueTime;
         private TodoPriority _priority = TodoPriority.Medium;
 
         // 期限切れかどうか
@@ -98,6 +99,19 @@ namespace MyTodoApp
 
                 // 期限切れ状態も更新する
                 OnPropertyChanged(nameof(IsOverdue));
+            }
+        }
+
+        // 期限の時刻
+        public TimeOnly? DueTime
+        {
+            get => _dueTime;
+            set
+            {
+                if (_dueTime == value) return;
+
+                _dueTime = value;
+                OnPropertyChanged();
             }
         }
 

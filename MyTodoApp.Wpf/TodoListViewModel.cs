@@ -324,9 +324,11 @@ namespace MyTodoApp.Wpf
 
                 // 期限が近い順
                 case 1:
-                    result = CompareDueDates(
+                    result = CompareDueDateAndTime(
                         parentA.DueDate,
-                        parentB.DueDate);
+                        parentA.DueTime,
+                        parentB.DueDate,
+                        parentB.DueTime);
                     break;
 
                 // 優先度が高い順
@@ -342,18 +344,57 @@ namespace MyTodoApp.Wpf
                 : parentA.Id.CompareTo(parentB.Id);
         }
 
-        // 期限の比較
-        private static int CompareDueDates(
-            DateTime? a,
-            DateTime? b)
+        // 期限（日付・時刻）の比較
+        private static int CompareDueDateAndTime(
+            DateTime? dateA,
+            TimeOnly? timeA,
+            DateTime? dateB,
+            TimeOnly? timeB)
         {
-            // 両方とも期限なし
+            // 両方とも日付が未設定の場合
+            if (!dateA.HasValue && !dateB.HasValue)
+            {
+                return CompareDueTimes(timeA, timeB);
+            }
+
+            // 日付が未設定なら最後にする
+            if (!dateA.HasValue)
+            {
+                return 1;
+            }
+
+            if (!dateB.HasValue)
+            {
+                return -1;
+            }
+
+            // まず年月日を比較
+            int dateResult = DateTime.Compare(
+                dateA.Value.Date,
+                dateB.Value.Date);
+
+            // 日付が違う場合は、その結果を返す
+            if (dateResult != 0)
+            {
+                return dateResult;
+            }
+
+            // 同じ日付なら時刻を比較
+            return CompareDueTimes(timeA, timeB);
+        }
+
+        // 時刻の比較
+        private static int CompareDueTimes(
+            TimeOnly? a,
+            TimeOnly? b)
+        {
+            // 両方とも時刻が未設定
             if (!a.HasValue && !b.HasValue)
             {
                 return 0;
             }
 
-            // 期限なしは最後
+            // 時刻が未設定なら最後にする
             if (!a.HasValue)
             {
                 return 1;
@@ -364,9 +405,8 @@ namespace MyTodoApp.Wpf
                 return -1;
             }
 
-            return DateTime.Compare(
-                a.Value.Date,
-                b.Value.Date);
+            // 時刻が早い方を先にする
+            return a.Value.CompareTo(b.Value);
         }
 
         // 親子関係を維持する比較クラス

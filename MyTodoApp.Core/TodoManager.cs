@@ -24,7 +24,8 @@ namespace MyTodoApp
             TodoPriority priority = TodoPriority.Medium,
             IEnumerable<int>? tagIds = null,
             int? parentId = null,
-            int? listId = null)
+            int? listId = null,
+            TimeOnly? dueTime = null)
         {
             // 登録するリストID
             int? assignedListId = listId;
@@ -52,7 +53,8 @@ namespace MyTodoApp
                 dueDate,
                 priority,
                 parentId,
-                assignedListId);
+                assignedListId,
+                dueTime);
 
             // タグが指定されている場合は紐づける
             if (tagIds != null)
@@ -67,6 +69,7 @@ namespace MyTodoApp
                 Title = trimmedTitle,
                 IsCompleted = false,
                 DueDate = dueDate,
+                DueTime = dueTime,
                 Priority = priority,
                 ParentId = parentId,
                 ListId = assignedListId
@@ -321,14 +324,16 @@ namespace MyTodoApp
             DateTime? dueDate,
             TodoPriority priority,
             TodoRepository repository,
-            IEnumerable<int>? tagIds = null)
+            IEnumerable<int>? tagIds = null,
+            TimeOnly? dueTime = null)
         {
             // タスク本体を更新
             if (!repository.UpdateTodoDetails(
                 id,
                 newTitle,
                 dueDate,
-                priority))
+                priority,
+                dueTime))
             {
                 return false;
             }

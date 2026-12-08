@@ -81,6 +81,9 @@ namespace MyTodoApp
                 // お気に入り列を確認・追加
                 EnsureTodoFavoriteColumn(connection, transaction);
 
+                // 時刻列を確認・追加
+                EnsureTodoDueTimeColumn(connection, transaction);
+
                 // インデックスの作成
                 CreateTodoIndex(connection, transaction);
 
@@ -108,6 +111,7 @@ namespace MyTodoApp
                     Title TEXT NOT NULL,
                     IsCompleted INTEGER NOT NULL DEFAULT 0,
                     DueDate TEXT NULL,
+                    DueTime TEXT NULL,
                     Priority INTEGER NOT NULL DEFAULT 2,
 
                     -- 親タスクのID
@@ -380,23 +384,69 @@ namespace MyTodoApp
                 command.Transaction = transaction;
 
                 command.CommandText = @"
-            ALTER TABLE Todos
-            ADD COLUMN IsFavorite INTEGER NOT NULL
-            DEFAULT 0;
+                    ALTER TABLE Todos
+                    ADD COLUMN IsFavorite INTEGER NOT NULL
+                    DEFAULT 0;
         ";
 
                 command.ExecuteNonQuery();
             }
         }
 
-        /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
+        // TodosテーブルにDueTime列があるか確認・追加
+        private void EnsureTodoDueTimeColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasDueTimeColumn = false;
+
+            // 現在のテーブル構造を確認
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Todos);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    // 2番目の列からカラム名を取得
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "DueTime")
+                    {
+                        hasDueTimeColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // DueTime列がなければ追加
+            if (!hasDueTimeColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    ALTER TABLE Todos
+                    ADD COLUMN DueTime TEXT NULL;
+                ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
+/// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
         // 追加
         public int InsertTodo(
             string title,
             DateTime? dueDate = null,
             TodoPriority priority = TodoPriority.Medium,
             int? parentId = null,
-            int? listId = null)
+            int? listId = null,
+            TimeOnly? dueTime = null)
         {
             using var connection = CreateConnection();
             connection.Open();
@@ -405,9 +455,9 @@ namespace MyTodoApp
 
             command.CommandText = @"
                 INSERT INTO Todos
-                    (Title, IsCompleted, DueDate, Priority, ParentId, ListId)
+                    (Title, IsCompleted, DueDate, DueTime, Priority, ParentId, ListId)
                 VALUES
-                    ($title, $isCompleted, $dueDate, $priority, $parentId, $listId);
+                    ($title, $isCompleted, $dueDate, $dueTime, $priority, $parentId, $listId);
 
                 SELECT last_insert_rowid();
             ";
@@ -424,6 +474,22 @@ namespace MyTodoApp
             else
             {
                 command.Parameters.AddWithValue("$dueDate", DBNull.Value);
+            }
+
+            // 時刻を登録
+            if (dueTime.HasValue)
+            {
+                command.Parameters.AddWithValue(
+                    "$dueTime",
+                    dueTime.Value.ToString(
+                        "HH:mm",
+                        CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                command.Parameters.AddWithValue(
+                    "$dueTime",
+                    DBNull.Value);
             }
 
             command.Parameters.AddWithValue("$priority", (int)priority);
@@ -472,8 +538,8 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, Priority, 
-                        ParentId, ListId, IsFavorite
+                SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority, 
+                       ParentId, ListId, IsFavorite
                 FROM Todos
                 ORDER BY Id ASC;
             ";
@@ -496,20 +562,28 @@ namespace MyTodoApp
                                 "yyyy-MM-dd",
                                 CultureInfo.InvariantCulture),
 
-                        Priority = (TodoPriority)reader.GetInt32(4),
+                        // 時刻
+                        DueTime = reader.IsDBNull(4)
+                            ? null
+                            : TimeOnly.ParseExact(
+                                reader.GetString(4),
+                                "HH:mm",
+                                CultureInfo.InvariantCulture),
+
+                        Priority = (TodoPriority)reader.GetInt32(5),
 
                         // 親タスクID
-                        ParentId = reader.IsDBNull(5)
-                            ? null
-                            : reader.GetInt32(5),
-
-                        // 所属リストID
-                        ListId = reader.IsDBNull(6)
+                        ParentId = reader.IsDBNull(6)
                             ? null
                             : reader.GetInt32(6),
 
+                        // 所属リストID
+                        ListId = reader.IsDBNull(7)
+                            ? null
+                            : reader.GetInt32(7),
+
                         // お気に入り状態
-                        IsFavorite = reader.GetBoolean(7)
+                        IsFavorite = reader.GetBoolean(8)
                     };
 
                     todos.Add(todo);
@@ -730,7 +804,8 @@ namespace MyTodoApp
             int id,
             string newTitle,
             DateTime? dueDate,
-            TodoPriority priority)
+            TodoPriority priority,
+            TimeOnly? dueTime = null)
         {
             using var connection = CreateConnection();
             connection.Open();
@@ -741,6 +816,7 @@ namespace MyTodoApp
                 UPDATE Todos
                 SET Title = $title,
                     DueDate = $dueDate,
+                    DueTime = $dueTime,
                     Priority = $priority
                 WHERE Id = $id;
              ";
@@ -756,6 +832,22 @@ namespace MyTodoApp
             else
             {
                 command.Parameters.AddWithValue("$dueDate", DBNull.Value);
+            }
+
+            // 時刻を更新
+            if (dueTime.HasValue)
+            {
+                command.Parameters.AddWithValue(
+                    "$dueTime",
+                    dueTime.Value.ToString(
+                        "HH:mm",
+                        CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                command.Parameters.AddWithValue(
+                    "$dueTime",
+                    DBNull.Value);
             }
 
             command.Parameters.AddWithValue("$priority", (int)priority);
@@ -775,7 +867,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                 SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId, ListId
+                 SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority, ParentId, ListId
                  FROM Todos
                  WHERE Title LIKE $keyword ESCAPE '\';
             ";
@@ -807,16 +899,24 @@ namespace MyTodoApp
                             "yyyy-MM-dd",
                             CultureInfo.InvariantCulture),
 
-                    Priority = (TodoPriority)reader.GetInt32(4),
-
-                    ParentId = reader.IsDBNull(5)
+                    // 時刻
+                    DueTime = reader.IsDBNull(4)
                         ? null
-                        : reader.GetInt32(5),
+                        : TimeOnly.ParseExact(
+                            reader.GetString(4),
+                            "HH:mm",
+                            CultureInfo.InvariantCulture),
+
+                    Priority = (TodoPriority)reader.GetInt32(5),
+
+                    ParentId = reader.IsDBNull(6)
+                        ? null
+                        : reader.GetInt32(6),
 
                     // 所属リストID
-                    ListId = reader.IsDBNull(6)
+                    ListId = reader.IsDBNull(7)
                         ? null
-                        : reader.GetInt32(6)
+                        : reader.GetInt32(7)
                 };
 
                 todos.Add(todo);

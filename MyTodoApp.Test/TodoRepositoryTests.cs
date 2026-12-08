@@ -1151,6 +1151,53 @@ namespace MyTodoApp.Test
                 repository.UpdateTagName(tagId, name!));
         }
 
+        // 時刻の保存・更新・検索ができることを確認する
+        [Fact]
+        public void DueTime_ShouldBeSavedUpdatedAndReturnedBySearch()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 時刻付きのタスクを追加
+            DateTime dueDate = new DateTime(2026, 12, 10);
+            TimeOnly dueTime = new TimeOnly(9, 30);
+
+            int id = repository.InsertTodo(
+                "時刻付きタスク",
+                dueDate,
+                TodoPriority.High,
+                dueTime: dueTime);
+
+            // 保存されたタスクを取得
+            var addedTodo = repository.GetAllTodos()
+                .Single(todo => todo.Id == id);
+
+            // 保存結果を確認
+            Assert.Equal(dueTime, addedTodo.DueTime);
+            Assert.Equal(dueDate, addedTodo.DueDate);
+
+            // 時刻を変更
+            TimeOnly updatedDueTime = new TimeOnly(14, 15);
+
+            bool updated = repository.UpdateTodoDetails(
+                id,
+                "更新したタスク",
+                new DateTime(2026, 12, 11),
+                TodoPriority.Medium,
+                updatedDueTime);
+
+            Assert.True(updated);
+
+            // 検索して時刻を確認
+            var searchedTodo = Assert.Single(
+                repository.SearchTodos("更新したタスク"));
+
+            Assert.Equal(updatedDueTime, searchedTodo.DueTime);
+            Assert.Equal(
+                new DateTime(2026, 12, 11),
+                searchedTodo.DueDate);
+        }
+
         // 接続準備
         private sealed class TestDatabase : IDisposable
         {

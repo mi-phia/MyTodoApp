@@ -9,6 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Controls.Primitives;
+using System.Globalization;
 
 
 namespace MyTodoApp.Wpf
@@ -63,6 +64,9 @@ namespace MyTodoApp.Wpf
             // 画面の部品に関する初期化処理
             InitializeComponent();
 
+            // 時刻選択機能を初期化
+            InitializeDueTimePicker();
+
             // DBに関する初期化処理
             _repository.InitializeDatabase();
 
@@ -83,7 +87,7 @@ namespace MyTodoApp.Wpf
 
 
 // 以下、イベント
-    // 【追加ボタン】がクリックされたときの処理
+        // 【追加ボタン】がクリックされたときの処理
         private void AddButtun_Click(
             object sender,
             RoutedEventArgs e)
@@ -128,6 +132,36 @@ namespace MyTodoApp.Wpf
                     MessageBoxImage.Warning);
 
                 return;
+            }
+
+            // 時刻を取得
+            TimeOnly? dueTime = null;
+
+            // 入力された文字列を取得
+            string dueTimeText = DueTimeTextBox.Text.Trim();
+
+            // 時刻が入力されている場合
+            if (!string.IsNullOrEmpty(dueTimeText))
+            {
+                // HH:mm形式か確認
+                if (!TimeOnly.TryParseExact(
+                    dueTimeText,
+                    "HH:mm",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out TimeOnly parsedDueTime))
+                {
+                    MessageBox.Show(
+                        "時刻は09:30のように入力してください。",
+                        "入力内容の確認",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+
+                    return;
+                }
+
+                // 正しい時刻を設定
+                dueTime = parsedDueTime;
             }
 
             // 優先度の選択番号を取得
@@ -180,7 +214,8 @@ namespace MyTodoApp.Wpf
                     dueDate,
                     priority,
                     _repository,
-                    selectedTagIds);
+                    selectedTagIds,
+                    dueTime);
 
                 // 編集作業の操作結果を報告
                 if (!updated)
@@ -207,7 +242,8 @@ namespace MyTodoApp.Wpf
                     priority,
                     selectedTagIds,
                     parentId,
-                    _viewModel.SelectedListId);
+                    _viewModel.SelectedListId,
+                    dueTime);
 
                 // タスク一覧の表示を更新
                 _viewModel.TodosView.Refresh();
@@ -272,6 +308,9 @@ namespace MyTodoApp.Wpf
             // 期限を未設定にする
             DueDatePicker.SelectedDate = null;
 
+            // 時刻を未設定にする
+            DueTimeTextBox.Clear();
+
             // 優先度を「中」に戻す
             PriorityComboBox.SelectedIndex = 1;
 
@@ -309,6 +348,8 @@ namespace MyTodoApp.Wpf
             // 情報をフォームに設定
             TaskInputTextBox.Text = todo.Title;
             DueDatePicker.SelectedDate = todo.DueDate;
+            DueTimeTextBox.Text =
+                todo.DueTime?.ToString("HH:mm") ?? "";
             PriorityComboBox.SelectedIndex = todo.Priority switch
             {
                 TodoPriority.Low => 0,
@@ -638,8 +679,129 @@ namespace MyTodoApp.Wpf
         }
 
 
+//時計関連
+        // 時刻選択機能の初期化
+        private void InitializeDueTimePicker()
+        {
+            // 0～23時を登録
+            for (int hour = 0; hour < 24; hour++)
+            {
+                DueHourListBox.Items.Add(hour.ToString("00"));
+            }
+
+            // 00～59分を登録
+            for (int minute = 0; minute < 60; minute++)
+            {
+                DueMinuteListBox.Items.Add(minute.ToString("00"));
+            }
+
+            // 時計ボタンを押したとき
+            OpenDueTimePickerButton.Click +=
+                OpenDueTimePickerButton_Click;
+
+            // 決定ボタンを押したとき
+            ApplyDueTimeButton.Click +=
+                ApplyDueTimeButton_Click;
+
+            // クリアボタンを押したとき
+            ClearDueTimeButton.Click +=
+                ClearDueTimeButton_Click;
+        }
+
+        // 時計ボタンを押したとき
+        private void OpenDueTimePickerButton_Click(object sender, RoutedEventArgs e)
+        {
+            // 最初に選択状態を解除する
+            DueHourListBox.SelectedIndex = -1;
+            DueMinuteListBox.SelectedIndex = -1;
+
+            // 現在入力されている時刻を取得する
+            string currentTime = DueTimeTextBox.Text.Trim();
+
+            // 入力済みの時刻が正しい形式なら、一覧に反映する
+            if (TimeOnly.TryParseExact(
+                currentTime,
+                "HH:mm",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out TimeOnly selectedTime))
+            {
+                DueHourListBox.SelectedIndex = selectedTime.Hour;
+                DueMinuteListBox.SelectedIndex = selectedTime.Minute;
+            }
+
+            // 時刻選択画面を開く
+            DueTimePickerPopup.IsOpen = true;
+
+            // 選択中の「時」が見える位置までスクロールする
+            if (DueHourListBox.SelectedItem != null)
+            {
+                DueHourListBox.ScrollIntoView(DueHourListBox.SelectedItem);
+            }
+            else if (DueHourListBox.Items.Count > 0)
+            {
+                // 時刻が未入力なら、一覧の先頭を表示する
+                DueHourListBox.ScrollIntoView(DueHourListBox.Items[0]);
+            }
+
+            // 選択中の「分」が見える位置までスクロールする
+            if (DueMinuteListBox.SelectedItem != null)
+            {
+                DueMinuteListBox.ScrollIntoView(DueMinuteListBox.SelectedItem);
+            }
+            else if (DueMinuteListBox.Items.Count > 0)
+            {
+                // 時刻が未入力なら、一覧の先頭を表示する
+                DueMinuteListBox.ScrollIntoView(DueMinuteListBox.Items[0]);
+            }
+        }
+
+        // 時刻を決定する
+        private void ApplyDueTimeButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 時と分が両方選択されているか確認
+            if (DueHourListBox.SelectedIndex < 0 ||
+                DueMinuteListBox.SelectedIndex < 0)
+            {
+                MessageBox.Show(
+                    "時と分の両方を選択してください。",
+                    "時刻の選択",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                return;
+            }
+
+            // 選択した時刻を入力欄に反映
+            DueTimeTextBox.Text =
+                $"{DueHourListBox.SelectedIndex:00}:" +
+                $"{DueMinuteListBox.SelectedIndex:00}";
+
+            // ポップアップを閉じる
+            DueTimePickerPopup.IsOpen = false;
+        }
+
+        // 時刻をクリアする
+        private void ClearDueTimeButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力欄を空にする
+            DueTimeTextBox.Clear();
+
+            // 選択状態を解除
+            DueHourListBox.SelectedIndex = -1;
+            DueMinuteListBox.SelectedIndex = -1;
+
+            // ポップアップを閉じる
+            DueTimePickerPopup.IsOpen = false;
+        }
+
+
 // ふきだし関連
-    // ふきだしに入力フォームを表示する
+        // ふきだしに入力フォームを表示する
         private void ShowTaskInputPanel()
         {
             // 入力フォームを表示
