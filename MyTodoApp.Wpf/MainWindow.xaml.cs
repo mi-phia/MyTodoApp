@@ -706,6 +706,9 @@ namespace MyTodoApp.Wpf
             // クリアボタンを押したとき
             ClearDueTimeButton.Click +=
                 ClearDueTimeButton_Click;
+
+            // ポップアップが開いたとき
+            DueTimePickerPopup.Opened += DueTimePickerPopup_Opened;
         }
 
         // 時計ボタンを押したとき
@@ -732,28 +735,106 @@ namespace MyTodoApp.Wpf
 
             // 時刻選択画面を開く
             DueTimePickerPopup.IsOpen = true;
+        }
 
-            // 選択中の「時」が見える位置までスクロールする
-            if (DueHourListBox.SelectedItem != null)
+        // ポップアップが開いたとき
+        private void DueTimePickerPopup_Opened(object? sender, EventArgs e)
+        {
+            // 時と分をそれぞれ中央付近に表示する
+            ScrollSelectedItemToCenter(DueHourListBox);
+            ScrollSelectedItemToCenter(DueMinuteListBox);
+        }
+
+        // 選択されている項目を中央にスクロールする
+        private void ScrollSelectedItemToCenter(ListBox listBox)
+        {
+            // 選択されていない場合
+            if (listBox.SelectedItem == null)
             {
-                DueHourListBox.ScrollIntoView(DueHourListBox.SelectedItem);
-            }
-            else if (DueHourListBox.Items.Count > 0)
-            {
-                // 時刻が未入力なら、一覧の先頭を表示する
-                DueHourListBox.ScrollIntoView(DueHourListBox.Items[0]);
+                // 一覧の先頭を表示する
+                if (listBox.Items.Count > 0)
+                {
+                    listBox.ScrollIntoView(listBox.Items[0]);
+                }
+
+                return;
             }
 
-            // 選択中の「分」が見える位置までスクロールする
-            if (DueMinuteListBox.SelectedItem != null)
+            // 選択項目を表示範囲に入れる
+            listBox.ScrollIntoView(listBox.SelectedItem);
+
+            // 表示位置を更新する
+            listBox.UpdateLayout();
+
+            // ListBox内のScrollViewerを取得する
+            ScrollViewer? scrollViewer =
+                FindVisualChild<ScrollViewer>(listBox);
+
+            // 選択項目の表示部品を取得する
+            FrameworkElement? itemContainer =
+                listBox.ItemContainerGenerator
+                .ContainerFromItem(listBox.SelectedItem)
+                as FrameworkElement;
+
+            // 必要な部品が取得できなければ終了
+            if (scrollViewer == null || itemContainer == null)
             {
-                DueMinuteListBox.ScrollIntoView(DueMinuteListBox.SelectedItem);
+                return;
             }
-            else if (DueMinuteListBox.Items.Count > 0)
+
+            // 選択項目の現在位置を取得する
+            Point itemPosition =
+                itemContainer.TranslatePoint(
+                    new Point(0, 0),
+                    scrollViewer);
+
+            // 選択項目を中央に置くためのスクロール量を計算する
+            double targetOffset =
+                scrollViewer.VerticalOffset
+                + itemPosition.Y
+                + itemContainer.ActualHeight / 2
+                - scrollViewer.ViewportHeight / 2;
+
+            // スクロール量がマイナスにならないようにする
+            if (targetOffset < 0)
             {
-                // 時刻が未入力なら、一覧の先頭を表示する
-                DueMinuteListBox.ScrollIntoView(DueMinuteListBox.Items[0]);
+                targetOffset = 0;
             }
+
+            // 計算した位置までスクロールする
+            scrollViewer.ScrollToVerticalOffset(targetOffset);
+        }
+
+        // VisualTreeの中から指定した部品を探す
+        private T? FindVisualChild<T>(DependencyObject parent)
+            where T : DependencyObject
+        {
+            // 子要素の数を取得する
+            int childCount = VisualTreeHelper.GetChildrenCount(parent);
+
+            // すべての子要素を調べる
+            for (int i = 0; i < childCount; i++)
+            {
+                DependencyObject child =
+                    VisualTreeHelper.GetChild(parent, i);
+
+                // 探している部品が見つかった場合
+                if (child is T target)
+                {
+                    return target;
+                }
+
+                // 子要素の中も再帰的に調べる
+                T? result = FindVisualChild<T>(child);
+
+                if (result != null)
+                {
+                    return result;
+                }
+            }
+
+            // 見つからなかった場合
+            return null;
         }
 
         // 時刻を決定する

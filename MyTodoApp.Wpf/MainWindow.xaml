@@ -2238,46 +2238,181 @@
 
                                         <Grid
                                             x:Name="DueTimePickerArea"
-                                            Width="130"
+                                            Width="150"
+                                            Height="36"
                                             HorizontalAlignment="Left">
 
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="90"/>
-                                                <ColumnDefinition Width="34"/>
-                                            </Grid.ColumnDefinitions>
+                                            <!-- 入力欄全体の外枠 -->
+                                            <Border
+                                                x:Name="DueTimePickerBorder"
+                                                CornerRadius="6">
 
-                                            <!-- 時刻入力欄 -->
-                                            <TextBox
-                                                x:Name="DueTimeTextBox"
-                                                Grid.Column="0"
-                                                Width="90"
-                                                MaxLength="5"
-                                                ToolTip="HH:mm形式で入力（例：09:30）"
-                                                TextAlignment="Center"
-                                                HorizontalAlignment="Left"
-                                                Style="{StaticResource InputTextBoxStyle}"/>
+                                                <Border.Style>
+                                                    <Style TargetType="{x:Type Border}">
 
-                                            <!-- 時計ボタン -->
-                                            <Button
-                                                x:Name="OpenDueTimePickerButton"
-                                                Grid.Column="1"
-                                                Width="30"
-                                                Height="34"
-                                                Margin="4,0,0,0"
-                                                Content="◷"
-                                                FontSize="19"
-                                                Foreground="#475569"
-                                                Background="White"
-                                                BorderBrush="#CBD5E1"
-                                                BorderThickness="1"
-                                                Padding="0"
-                                                Cursor="Hand"/>
+                                                        <Setter Property="Background" Value="#FFFFFF"/>
+                                                        <Setter Property="BorderBrush" Value="#CBD5E1"/>
+                                                        <Setter Property="BorderThickness" Value="1"/>
 
+                                                        <Style.Triggers>
+
+                                                            <!-- マウスを合わせたとき -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsMouseOver,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type Grid}}}"
+                                                                Value="True">
+
+                                                                <Setter
+                                                                    Property="BorderBrush"
+                                                                    Value="#93C5FD"/>
+
+                                                            </DataTrigger>
+
+                                                            <!-- 入力欄を選択したとき -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsKeyboardFocusWithin,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type Grid}}}"
+                                                                Value="True">
+
+                                                                <Setter
+                                                                    Property="BorderBrush"
+                                                                    Value="#60A5FA"/>
+
+                                                            </DataTrigger>
+
+                                                            <!-- 時刻選択ポップアップを開いているとき -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsOpen, ElementName=DueTimePickerPopup}"
+                                                                Value="True">
+
+                                                                <Setter
+                                                                    Property="BorderBrush"
+                                                                    Value="#60A5FA"/>
+
+                                                            </DataTrigger>
+
+                                                        </Style.Triggers>
+
+                                                    </Style>
+                                                    
+                                                </Border.Style>
+
+                                                <Grid>
+
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="36"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- 時刻入力欄 -->
+                                                    <TextBox
+                                                        x:Name="DueTimeTextBox"
+                                                        Grid.Column="0"
+                                                        Height="34"
+                                                        MaxLength="5"
+                                                        ToolTip="HH:mm形式で入力（例：09:30）"
+                                                        TextAlignment="Center"
+                                                        VerticalContentAlignment="Center"
+                                                        Padding="6,2"
+                                                        Background="Transparent"
+                                                        BorderBrush="Transparent"
+                                                        BorderThickness="0"
+                                                        Style="{StaticResource InputTextBoxStyle}"/>
+
+                                                    <!-- 時計ボタン -->
+                                                    <Button
+                                                        x:Name="OpenDueTimePickerButton"
+                                                        Grid.Column="1"
+                                                        Width="36"
+                                                        Height="34"
+                                                        Focusable="False"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="0"
+                                                        Cursor="Hand">
+
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="{x:Type Button}">
+
+                                                                <Border
+                                                                    x:Name="ClockButtonBorder"
+                                                                    Background="{TemplateBinding Background}"
+                                                                    CornerRadius="0,5,5,0">
+
+                                                                    <!-- 時計アイコン -->
+                                                                    <Grid>
+                                                                        <Path
+                                                                            x:Name="ClockIcon"
+                                                                            Width="16"
+                                                                            Height="16"
+                                                                            HorizontalAlignment="Center"
+                                                                            VerticalAlignment="Center"
+                                                                            Stroke="#64748B"
+                                                                            StrokeThickness="1.4"
+                                                                            StrokeStartLineCap="Round"
+                                                                            StrokeEndLineCap="Round"
+                                                                            StrokeLineJoin="Round"
+                                                                            Stretch="Uniform"
+                                                                            Data="M 8,1 A 7,7 0 1 0 8,15 A 7,7 0 1 0 8,1 Z M 8,4 L 8,8 L 11,10"/>
+                                                                    </Grid>
+
+                                                                </Border>
+
+                                                                <ControlTemplate.Triggers>
+
+                                                                    <!-- マウスオーバー時 -->
+                                                                    <Trigger
+                                                                        Property="IsMouseOver"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            TargetName="ClockButtonBorder"
+                                                                            Property="Background"
+                                                                            Value="#EFF6FF"/>
+
+                                                                        <Setter
+                                                                            TargetName="ClockIcon"
+                                                                            Property="Stroke"
+                                                                            Value="#2563EB"/>
+
+                                                                    </Trigger>
+
+                                                                    <!-- クリック時 -->
+                                                                    <Trigger
+                                                                        Property="IsPressed"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            TargetName="ClockButtonBorder"
+                                                                            Property="Background"
+                                                                            Value="#DBEAFE"/>
+
+                                                                        <Setter
+                                                                            TargetName="ClockIcon"
+                                                                            Property="Stroke"
+                                                                            Value="#1D4ED8"/>
+
+                                                                    </Trigger>
+
+                                                                </ControlTemplate.Triggers>
+
+                                                            </ControlTemplate>
+                                                            
+                                                        </Button.Template>
+
+                                                    </Button>
+
+                                                </Grid>
+
+                                            </Border>
+                                            
                                             <!-- 時刻選択ポップアップ -->
                                             <Popup
                                                 x:Name="DueTimePickerPopup"
                                                 PlacementTarget="{Binding ElementName=DueTimePickerArea}"
                                                 Placement="Bottom"
+                                                VerticalOffset="5"
+                                                HorizontalOffset="0"
                                                 StaysOpen="False"
                                                 AllowsTransparency="True"
                                                 PopupAnimation="Fade">
@@ -2287,9 +2422,19 @@
                                                     Background="White"
                                                     BorderBrush="#CBD5E1"
                                                     BorderThickness="1"
-                                                    CornerRadius="9"
-                                                    Padding="12">
-                                                    
+                                                    CornerRadius="6"
+                                                    Padding="12"
+                                                    SnapsToDevicePixels="True">
+
+                                                    <!-- 柔らかい影 -->
+                                                    <Border.Effect>
+                                                        <DropShadowEffect
+                                                            Color="#000000"
+                                                            BlurRadius="14"
+                                                            ShadowDepth="3"
+                                                            Opacity="0.16"/>
+                                                    </Border.Effect>
+
                                                     <Border.Resources>
 
                                                         <!-- 時刻一覧の共通デザイン -->
@@ -2378,6 +2523,199 @@
 
                                                         </DataTemplate>
 
+                                                        <!-- 時刻選択スクロールバーのデザイン -->
+                                                        <Style
+                                                            x:Key="TimePickerScrollBarStyle"
+                                                            TargetType="{x:Type ScrollBar}">
+
+                                                            <Setter Property="Width" Value="8"/>
+                                                            <Setter Property="Background" Value="Transparent"/>
+
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+
+                                                                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+
+                                                                        <Grid
+                                                                            Width="8"
+                                                                            Background="Transparent">
+
+                                                                            <Track
+                                                                                x:Name="PART_Track"
+                                                                                Orientation="{TemplateBinding Orientation}"
+                                                                                IsDirectionReversed="True"
+                                                                                Minimum="{TemplateBinding Minimum}"
+                                                                                Maximum="{TemplateBinding Maximum}"
+                                                                                Value="{TemplateBinding Value}"
+                                                                                ViewportSize="{TemplateBinding ViewportSize}">
+
+                                                                                <!-- 上側のスクロール領域 -->
+                                                                                <Track.DecreaseRepeatButton>
+                                                                                    <RepeatButton
+                                                                                        Command="ScrollBar.PageUpCommand"
+                                                                                        Focusable="False"
+                                                                                        IsTabStop="False"
+                                                                                        Opacity="0"/>
+                                                                                </Track.DecreaseRepeatButton>
+
+                                                                                <!-- スクロールバーのつまみ -->
+                                                                                <Track.Thumb>
+
+                                                                                    <Thumb MinHeight="12">
+
+                                                                                        <Thumb.Template>
+                                                                                            <ControlTemplate TargetType="{x:Type Thumb}">
+
+                                                                                                <Border
+                                                                                                    x:Name="ThumbBorder"
+                                                                                                    Background="#CBD5E1"
+                                                                                                    CornerRadius="4"
+                                                                                                    Margin="1"/>
+
+                                                                                                <ControlTemplate.Triggers>
+
+                                                                                                    <!-- マウスオーバー時 -->
+                                                                                                    <Trigger
+                                                                                                        Property="IsMouseOver"
+                                                                                                        Value="True">
+
+                                                                                                        <Setter
+                                                                                                            TargetName="ThumbBorder"
+                                                                                                            Property="Background"
+                                                                                                            Value="#93C5FD"/>
+
+                                                                                                    </Trigger>
+
+                                                                                                    <!-- ドラッグ中 -->
+                                                                                                    <Trigger
+                                                                                                        Property="IsDragging"
+                                                                                                        Value="True">
+
+                                                                                                        <Setter
+                                                                                                            TargetName="ThumbBorder"
+                                                                                                            Property="Background"
+                                                                                                            Value="#3B82F6"/>
+
+                                                                                                    </Trigger>
+
+                                                                                                </ControlTemplate.Triggers>
+
+                                                                                            </ControlTemplate>
+                                                                                        </Thumb.Template>
+
+                                                                                    </Thumb>
+
+                                                                                </Track.Thumb>
+
+                                                                                <!-- 下側のスクロール領域 -->
+                                                                                <Track.IncreaseRepeatButton>
+                                                                                    <RepeatButton
+                                                                                        Command="ScrollBar.PageDownCommand"
+                                                                                        Focusable="False"
+                                                                                        IsTabStop="False"
+                                                                                        Opacity="0"/>
+                                                                                </Track.IncreaseRepeatButton>
+
+                                                                            </Track>
+
+                                                                        </Grid>
+
+                                                                    </ControlTemplate>
+
+                                                                </Setter.Value>
+                                                            </Setter>
+
+                                                        </Style>
+
+                                                        <!-- 時刻選択ボタンの共通スタイル -->
+                                                        <Style
+                                                            x:Key="TimePickerActionButtonBaseStyle"
+                                                            TargetType="{x:Type Button}">
+
+                                                            <Setter Property="Height" Value="30"/>
+                                                            <Setter Property="FontSize" Value="13"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            <Setter Property="Cursor" Value="Hand"/>
+                                                            <Setter Property="BorderThickness" Value="1"/>
+                                                            <Setter Property="Padding" Value="6,0"/>
+
+                                                            <!-- ボタンの角丸デザイン -->
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+
+                                                                    <ControlTemplate TargetType="{x:Type Button}">
+
+                                                                        <Border
+                                                                            Background="{TemplateBinding Background}"
+                                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                                            CornerRadius="5">
+
+                                                                            <ContentPresenter
+                                                                                HorizontalAlignment="Center"
+                                                                                VerticalAlignment="Center"/>
+
+                                                                        </Border>
+
+                                                                    </ControlTemplate>
+
+                                                                </Setter.Value>
+                                                            </Setter>
+
+                                                        </Style>
+
+                                                        <!-- クリアボタン -->
+                                                        <Style
+                                                            x:Key="TimePickerSecondaryButtonStyle"
+                                                            TargetType="{x:Type Button}"
+                                                            BasedOn="{StaticResource TimePickerActionButtonBaseStyle}">
+
+                                                            <Setter Property="Background" Value="White"/>
+                                                            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+                                                            <Setter Property="Foreground" Value="#475569"/>
+
+                                                            <Style.Triggers>
+
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter Property="Background" Value="#EFF6FF"/>
+                                                                    <Setter Property="BorderBrush" Value="#93C5FD"/>
+                                                                    <Setter Property="Foreground" Value="#2563EB"/>
+                                                                </Trigger>
+
+                                                                <Trigger Property="IsPressed" Value="True">
+                                                                    <Setter Property="Background" Value="#DBEAFE"/>
+                                                                </Trigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                        <!-- 決定ボタン -->
+                                                        <Style
+                                                            x:Key="TimePickerPrimaryButtonStyle"
+                                                            TargetType="{x:Type Button}"
+                                                            BasedOn="{StaticResource TimePickerActionButtonBaseStyle}">
+
+                                                            <Setter Property="Background" Value="#3B82F6"/>
+                                                            <Setter Property="BorderBrush" Value="#3B82F6"/>
+                                                            <Setter Property="Foreground" Value="White"/>
+
+                                                            <Style.Triggers>
+
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter Property="Background" Value="#2563EB"/>
+                                                                    <Setter Property="BorderBrush" Value="#2563EB"/>
+                                                                </Trigger>
+
+                                                                <Trigger Property="IsPressed" Value="True">
+                                                                    <Setter Property="Background" Value="#1D4ED8"/>
+                                                                    <Setter Property="BorderBrush" Value="#1D4ED8"/>
+                                                                </Trigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
                                                     </Border.Resources>
                                                     
                                                     <StackPanel>
@@ -2416,8 +2754,19 @@
                                                                     BorderThickness="1"
                                                                     ItemContainerStyle="{StaticResource TimePickerListBoxItemStyle}"
                                                                     ItemTemplate="{StaticResource TimePickerNumberTemplate}"
+                                                                    ScrollViewer.CanContentScroll="False"
                                                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                                                    SelectedIndex="-1"/>
+                                                                    SelectedIndex="-1">
+
+                                                                    <ListBox.Resources>
+
+                                                                        <Style
+                                                                            TargetType="{x:Type ScrollBar}"
+                                                                            BasedOn="{StaticResource TimePickerScrollBarStyle}"/>
+
+                                                                    </ListBox.Resources>
+
+                                                                </ListBox>
 
                                                             </StackPanel>
 
@@ -2448,8 +2797,20 @@
                                                                     BorderThickness="1"
                                                                     ItemContainerStyle="{StaticResource TimePickerListBoxItemStyle}"
                                                                     ItemTemplate="{StaticResource TimePickerNumberTemplate}"
+                                                                    ScrollViewer.CanContentScroll="False"
                                                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                                                    SelectedIndex="-1"/>
+                                                                    SelectedIndex="-1">
+
+                                                                    <ListBox.Resources>
+
+                                                                        <Style
+                                                                            TargetType="{x:Type ScrollBar}"
+                                                                            BasedOn="{StaticResource TimePickerScrollBarStyle}"/>
+
+                                                                    </ListBox.Resources>
+
+                                                                </ListBox>
+                                                                
                                                             </StackPanel>
 
                                                         </Grid>
@@ -2466,26 +2827,16 @@
                                                                 x:Name="ClearDueTimeButton"
                                                                 Grid.Column="0"
                                                                 Content="クリア"
-                                                                Height="30"
                                                                 Margin="0,0,4,0"
-                                                                Background="White"
-                                                                BorderBrush="#CBD5E1"
-                                                                BorderThickness="1"
-                                                                Foreground="#475569"
-                                                                Cursor="Hand"/>
+                                                                Style="{StaticResource TimePickerSecondaryButtonStyle}"/>
 
                                                             <Button
                                                                 x:Name="ApplyDueTimeButton"
                                                                 Grid.Column="1"
                                                                 Content="決定"
-                                                                Height="30"
                                                                 Margin="4,0,0,0"
-                                                                Background="#3B82F6"
-                                                                BorderBrush="#3B82F6"
-                                                                Foreground="White"
-                                                                BorderThickness="1"
-                                                                Cursor="Hand"/>
-
+                                                                Style="{StaticResource TimePickerPrimaryButtonStyle}"/>
+                                                               
                                                         </Grid>
 
                                                     </StackPanel>
