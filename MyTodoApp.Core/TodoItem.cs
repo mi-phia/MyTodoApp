@@ -14,18 +14,37 @@ namespace MyTodoApp
         private DateTime? _dueDate;
         private TodoPriority _priority = TodoPriority.Medium;
 
-        // 親タスクのID（通常のタスクならnull）
+        // 期限切れかどうか
+        public bool IsOverdue =>
+            !IsCompleted &&
+            DueDate.HasValue &&
+            DueDate.Value.Date < DateTime.Today;
+
+    // サブタスク関連
+        // 親タスクのID（通常ならnull）
         private int? _parentId;
 
-        // 所属しているリストのID（通常一覧ならnull）
-        private int? _listId;
+        // 子タスクを持っているか
+        private bool _hasChildren;
 
+        // 子タスクを展開しているか
+        private bool _isExpanded = true;
+
+        // サブタスクかどうか
+        public bool IsSubtask => ParentId.HasValue;
+
+    // 識別関連
         // タスクに付いているタグ
         public ObservableCollection<Tag> Tags { get; } = new();
 
-    // プロパティ変更通知イベント
-        public event PropertyChangedEventHandler? PropertyChanged;
+        // 所属しているリストのID（通常ならnull）
+        private int? _listId;
 
+        // お気に入り状態
+        private bool _isFavorite;
+
+
+// 以下、変数のプロパティ
         // ID
         public int Id
         {
@@ -35,22 +54,6 @@ namespace MyTodoApp
                 if (_id == value) return;
                 _id = value;
                 OnPropertyChanged();
-            }
-        }
-
-        // 親タスクのID
-        public int? ParentId
-        {
-            get => _parentId;
-            set
-            {
-                if (_parentId == value) return;
-
-                _parentId = value;
-                OnPropertyChanged();
-
-                // サブタスクかどうかの変更も通知
-                OnPropertyChanged(nameof(IsSubtask));
             }
         }
 
@@ -110,31 +113,24 @@ namespace MyTodoApp
             }
         }
 
-
-    // プロパティ変更通知
-        private void OnPropertyChanged(
-            [CallerMemberName] string? propertyName = null)
+    // サブタスク関連
+        // 親タスクのID
+        public int? ParentId
         {
-            PropertyChanged?.Invoke(
-                this,
-                new PropertyChangedEventArgs(propertyName));
+            get => _parentId;
+            set
+            {
+                if (_parentId == value) return;
+
+                _parentId = value;
+                OnPropertyChanged();
+
+                // サブタスクかどうかの変更も通知
+                OnPropertyChanged(nameof(IsSubtask));
+            }
         }
 
-        // 期限切れかどうか
-        public bool IsOverdue =>
-            !IsCompleted &&
-            DueDate.HasValue &&
-            DueDate.Value.Date < DateTime.Today;
-
-        // サブタスクかどうか
-        public bool IsSubtask => ParentId.HasValue;
-
-        // 子タスクを持っているか
-        private bool _hasChildren;
-
-        // 子タスクを展開しているか
-        private bool _isExpanded = true;
-
+        // 子タスクをもっているかどうか
         public bool HasChildren
         {
             get => _hasChildren;
@@ -160,6 +156,7 @@ namespace MyTodoApp
             }
         }
 
+    // 識別関連
         // 所属しているリストのID
         public int? ListId
         {
@@ -172,9 +169,37 @@ namespace MyTodoApp
                 OnPropertyChanged();
             }
         }
+
+        // お気に入り状態
+        public bool IsFavorite
+        {
+            get => _isFavorite;
+            set
+            {
+                if (_isFavorite == value) return;
+
+                _isFavorite = value;
+                OnPropertyChanged();
+            }
+        }
+
+
+    // プロパティ変更通知イベント
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        // プロパティ変更通知
+        private void OnPropertyChanged(
+            [CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(propertyName));
+        }
+
+    // TodoItemの区切り
     }
 
-    // 優先度
+    // 優先度の列挙
     public enum TodoPriority
     {
         Low = 1,

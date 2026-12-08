@@ -25,13 +25,14 @@ namespace MyTodoApp.Wpf
         // ViewModel(タスクの表示)の接続用
         private readonly TodoListViewModel _viewModel;
 
+
         // 編集対象タスクの保存用
         private TodoItem? _editingTodo;
 
         // 削除対象タスクの保存用
         private TodoItem? _deletingTodo;
 
-        // サブタスクの追加先となる親タスクの保存用
+        // 追加先となる親タスクの保存用
         private TodoItem? _subtaskParent;
 
         // 編集対象タグIDの保存用
@@ -39,6 +40,7 @@ namespace MyTodoApp.Wpf
 
         // 編集対象リストIDの保存用
         private int? _editingTodoListId;
+
 
         // 現在表示しているテスト番号（-1は未選択）
         private int _currentBubbleTestIndex = -1;
@@ -54,7 +56,8 @@ namespace MyTodoApp.Wpf
                 "MyTodoApp",
                 "window-settings.json");
 
-        // コンストラクター(初期化設定)
+
+    // コンストラクター(初期化設定)
         public MainWindow()
         {
             // 画面の部品に関する初期化処理
@@ -76,34 +79,6 @@ namespace MyTodoApp.Wpf
 
             // DataContext(参照元)にViewModelを設定
             DataContext = _viewModel;
-        }
-
-        // タスク操作メニューを閉じる
-        private void CloseTaskActionsPopup(Button menuButton)
-        {
-            DependencyObject? current = menuButton;
-
-            // 親要素をたどってPopupを探す
-            while (current != null)
-            {
-                if (current is Popup popup)
-                {
-                    // メニューを閉じる
-                    popup.IsOpen = false;
-
-                    // …ボタンの選択状態も解除
-                    if (popup.PlacementTarget is ToggleButton toggle)
-                    {
-                        toggle.IsChecked = false;
-                    }
-
-                    return;
-                }
-
-                current =
-                    LogicalTreeHelper.GetParent(current)
-                    ?? VisualTreeHelper.GetParent(current);
-            }
         }
 
 
@@ -472,7 +447,7 @@ namespace MyTodoApp.Wpf
                 $"「{todo.Title}」は削除されていません。");
         }
 
-        // 【サブタスク追加ボタン】がクリックされたときの処理
+    // 【サブタスク追加ボタン】がクリックされたときの処理
         private void AddSubtaskButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -506,6 +481,84 @@ namespace MyTodoApp.Wpf
             TaskInputTextBox.Focus();
         }
 
+
+    // 【お気に入りボタン】がクリックされたとき
+        private void FavoriteButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンを取得
+            if (sender is not Button button)
+            {
+                return;
+            }
+
+            // 対象のタスクを取得
+            if (button.DataContext is not TodoItem todo)
+            {
+                return;
+            }
+
+            // お気に入り状態を反転する
+            bool newIsFavorite = !todo.IsFavorite;
+
+            // データベースのお気に入り状態を更新
+            bool updated = _manager.UpdateTodoFavoriteById(
+                todo.Id,
+                newIsFavorite,
+                _repository);
+
+            // 保存に失敗した場合
+            if (!updated)
+            {
+                MessageBox.Show(
+                    "お気に入り状態を保存できませんでした。",
+                    "保存エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            // タスク一覧を更新
+            _viewModel.TodosView.Refresh();
+
+            if (newIsFavorite)
+            {
+                ShowBubbleMessage(
+                    "タスクをお気に入り登録しました",
+                    $"「{todo.Title}」をお気に入り登録しました。");
+            }
+        }
+
+    // タスク操作メニューを閉じる
+        private void CloseTaskActionsPopup(Button menuButton)
+        {
+            DependencyObject? current = menuButton;
+
+            // 親要素をたどってPopupを探す
+            while (current != null)
+            {
+                if (current is Popup popup)
+                {
+                    // メニューを閉じる
+                    popup.IsOpen = false;
+
+                    // …ボタンの選択状態も解除
+                    if (popup.PlacementTarget is ToggleButton toggle)
+                    {
+                        toggle.IsChecked = false;
+                    }
+
+                    return;
+                }
+
+                current =
+                    LogicalTreeHelper.GetParent(current)
+                    ?? VisualTreeHelper.GetParent(current);
+            }
+        }
+
     // 【サブタスク開閉ボタン】がクリックされたときの処理
         private void ToggleSubtasksButton_Click(
             object sender,
@@ -520,6 +573,15 @@ namespace MyTodoApp.Wpf
 
             // ViewModelで表示状態を切り替える
             _viewModel.ToggleSubtasks(parent);
+        }
+
+    // 【タスク追加ボタン】がクリックされたときの処理
+        private void OpenTaskInputPanelButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力フォームを表示する
+            ShowTaskInputPanel();
         }
 
     // 【チェックボックス】がクリックされた時の処理
@@ -573,15 +635,6 @@ namespace MyTodoApp.Wpf
             // タスク一覧の表示を更新
                 // 未完了/完了/期限切れの絞り込みを即座に反映できるように
             _viewModel.TodosView.Refresh();
-        }
-
-    // 【タスク追加ボタン】がクリックされたときの処理
-        private void OpenTaskInputPanelButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 入力フォームを表示する
-            ShowTaskInputPanel();
         }
 
 
@@ -652,7 +705,7 @@ namespace MyTodoApp.Wpf
             InputPanelGuidePanel.Visibility = Visibility.Visible;
         }
 
-        // 画像アイコンがクリックされたとき
+    // 画像アイコンがクリックされたとき
         private void BubbleIconButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -706,8 +759,155 @@ namespace MyTodoApp.Wpf
         }
 
 
+// サイドバー関連
+    // サイドバーの【開閉ボタン】がクリックされたときの処理
+        private void SidebarToggleButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 現在の状態から変更後の状態を決める
+            bool collapse = !_isSidebarCollapsed;
 
-        // サイドバー関連
+            // 変更後の幅
+            double targetWidth = collapse ? 64 : 250;
+
+            // サイドバーを開く場合
+            if (!collapse)
+            {
+                // コンパクトメニューを隠す
+                SidebarCompactPanel.Visibility =
+                    Visibility.Collapsed;
+
+                // 通常の内容を表示
+                SidebarContent.Visibility =
+                    Visibility.Visible;
+
+                SidebarToggleButton.Content = "◀";
+            }
+
+            // アニメーションを作成
+            DoubleAnimation animation = new DoubleAnimation
+            {
+                From = SidebarPanel.ActualWidth,
+
+                To = targetWidth,
+
+                Duration = new Duration(
+                    TimeSpan.FromMilliseconds(60))
+            };
+
+            // アニメーション終了後
+            animation.Completed += (_, _) =>
+            {
+                // アニメーションを解除
+                SidebarPanel.BeginAnimation(
+                    FrameworkElement.WidthProperty,
+                    null);
+
+                // 最終的な幅を設定
+                SidebarPanel.Width = targetWidth;
+
+                // 状態を更新
+                _isSidebarCollapsed = collapse;
+
+                if (collapse)
+                {
+                    // 通常メニューを隠す
+                    SidebarContent.Visibility =
+                        Visibility.Collapsed;
+
+                    // アイコンメニューを表示
+                    SidebarCompactPanel.Visibility =
+                        Visibility.Visible;
+
+                    SidebarToggleButton.Content = "▶";
+                }
+                else
+                {
+                    // 通常メニューを表示
+                    SidebarContent.Visibility =
+                        Visibility.Visible;
+
+                    // アイコンメニューを隠す
+                    SidebarCompactPanel.Visibility =
+                        Visibility.Collapsed;
+
+                    SidebarToggleButton.Content = "◀";
+                }
+            };
+
+            // アニメーション開始
+            SidebarPanel.BeginAnimation(
+                FrameworkElement.WidthProperty,
+                animation);
+        }
+
+    // サイドバーの状態を即時反映する
+        private void ApplySidebarState(bool collapsed)
+        {
+            // アニメーションを解除
+            SidebarPanel.BeginAnimation(
+                FrameworkElement.WidthProperty,
+                null);
+
+            // 状態を保存
+            _isSidebarCollapsed = collapsed;
+
+            // サイドバーの幅を設定
+            SidebarPanel.Width = collapsed ? 64 : 250;
+
+            // 通常メニューとアイコンメニューを切り替える
+            SidebarContent.Visibility = collapsed
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+
+            SidebarCompactPanel.Visibility = collapsed
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            // 開閉ボタンの表示を変更
+            SidebarToggleButton.Content = collapsed
+                ? "▶"
+                : "◀";
+        }
+
+    // 【コンパクトメニュー】がクリックされたときの処理
+        private void SidebarCompactMenuButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンを取得
+            if (sender is not Button button)
+            {
+                return;
+            }
+
+            // サイドバーを開く
+            SidebarToggleButton_Click(sender, e);
+
+            switch (button.Tag as string)
+            {
+                case "Search":
+
+                    // 検索欄にフォーカス
+                    SidebarSearchTextBox.Focus();
+
+                    break;
+
+                case "Tags":
+
+                    // タグ管理を展開する
+                    TagManagementExpander.IsExpanded = true;
+
+                    // タグ管理が見える位置まで移動
+                    TagManagementExpander.BringIntoView();
+
+                    break;
+            }
+        }
+
+
+// タグ関係
         // タグ入力フォームの【追加ボタン】がクリックされたときの処理
         private void SidebarAddTagButton_Click(
             object sender,
@@ -1076,153 +1276,6 @@ namespace MyTodoApp.Wpf
             SidebarTagNameTextBox.BringIntoView();
         }
 
-    // サイドバーの【開閉ボタン】がクリックされたときの処理
-        private void SidebarToggleButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 現在の状態から変更後の状態を決める
-            bool collapse = !_isSidebarCollapsed;
-
-            // 変更後の幅
-            double targetWidth = collapse ? 64 : 250;
-
-            // サイドバーを開く場合
-            if (!collapse)
-            {
-                // コンパクトメニューを隠す
-                SidebarCompactPanel.Visibility =
-                    Visibility.Collapsed;
-
-                // 通常の内容を表示
-                SidebarContent.Visibility =
-                    Visibility.Visible;
-
-                SidebarToggleButton.Content = "◀";
-            }
-
-            // アニメーションを作成
-            DoubleAnimation animation = new DoubleAnimation
-            {
-                From = SidebarPanel.ActualWidth,
-
-                To = targetWidth,
-
-                Duration = new Duration(
-                    TimeSpan.FromMilliseconds(60))
-            };
-
-            // アニメーション終了後
-            animation.Completed += (_, _) =>
-            {
-                // アニメーションを解除
-                SidebarPanel.BeginAnimation(
-                    FrameworkElement.WidthProperty,
-                    null);
-
-                // 最終的な幅を設定
-                SidebarPanel.Width = targetWidth;
-
-                // 状態を更新
-                _isSidebarCollapsed = collapse;
-
-                if (collapse)
-                {
-                    // 通常メニューを隠す
-                    SidebarContent.Visibility =
-                        Visibility.Collapsed;
-
-                    // アイコンメニューを表示
-                    SidebarCompactPanel.Visibility =
-                        Visibility.Visible;
-
-                    SidebarToggleButton.Content = "▶";
-                }
-                else
-                {
-                    // 通常メニューを表示
-                    SidebarContent.Visibility =
-                        Visibility.Visible;
-
-                    // アイコンメニューを隠す
-                    SidebarCompactPanel.Visibility =
-                        Visibility.Collapsed;
-
-                    SidebarToggleButton.Content = "◀";
-                }
-            };
-
-            // アニメーション開始
-            SidebarPanel.BeginAnimation(
-                FrameworkElement.WidthProperty,
-                animation);
-        }
-
-    // サイドバーの状態を即時反映する
-        private void ApplySidebarState(bool collapsed)
-        {
-            // アニメーションを解除
-            SidebarPanel.BeginAnimation(
-                FrameworkElement.WidthProperty,
-                null);
-
-            // 状態を保存
-            _isSidebarCollapsed = collapsed;
-
-            // サイドバーの幅を設定
-            SidebarPanel.Width = collapsed ? 64 : 250;
-
-            // 通常メニューとアイコンメニューを切り替える
-            SidebarContent.Visibility = collapsed
-                ? Visibility.Collapsed
-                : Visibility.Visible;
-
-            SidebarCompactPanel.Visibility = collapsed
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-
-            // 開閉ボタンの表示を変更
-            SidebarToggleButton.Content = collapsed
-                ? "▶"
-                : "◀";
-        }
-
-    // 【コンパクトメニュー】がクリックされたときの処理
-        private void SidebarCompactMenuButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // クリックされたボタンを取得
-            if (sender is not Button button)
-            {
-                return;
-            }
-
-            // サイドバーを開く
-            SidebarToggleButton_Click(sender, e);
-
-            switch (button.Tag as string)
-            {
-                case "Search":
-
-                    // 検索欄にフォーカス
-                    SidebarSearchTextBox.Focus();
-
-                    break;
-
-                case "Tags":
-
-                    // タグ管理を展開する
-                    TagManagementExpander.IsExpanded = true;
-
-                    // タグ管理が見える位置まで移動
-                    TagManagementExpander.BringIntoView();
-
-                    break;
-            }
-        }
-
-
 // バックアップ関連
     // 【バックアップ作成ボタン】がクリックされたときの処理
         private void BackupButton_Click(
@@ -1357,21 +1410,36 @@ namespace MyTodoApp.Wpf
         }
 
 
-
-
-
-        // 通常のタスク一覧に戻る
-        private void ShowDefaultTodoListButton_Click(
+// リスト関連
+    // リストがクリックされたときの処理
+        private void TodoListSelectionListBox_PreviewMouseLeftButtonDown(
             object sender,
-            RoutedEventArgs e)
+            MouseButtonEventArgs e)
         {
-            // 選択中のリストを解除
-            _viewModel.SelectedListId = null;
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
 
-            // 通常のタスク一覧に切り替える
+            // クリックされた場所にあるListBoxItemを取得
+            ListBoxItem? clickedItem =
+                ItemsControl.ContainerFromElement(
+                    listBox,
+                    e.OriginalSource as DependencyObject) as ListBoxItem;
+
+            // すでに選択されている項目なら
+            if (clickedItem?.IsSelected == true)
+            {
+                // 選択を解除
+                listBox.SelectedItem = null;
+
+                // 通常のクリック処理による再選択を防ぐ
+                e.Handled = true;
+            }
         }
 
-        // リスト管理画面の【追加ボタン】
+    // リスト管理画面の【追加ボタン】
         private void AddNewTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1387,7 +1455,7 @@ namespace MyTodoApp.Wpf
             SidebarTodoListNameTextBox.Focus();
         }
 
-        // リスト管理画面の【編集ボタン】
+    // リスト管理画面の【編集ボタン】
         private void EditTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1409,6 +1477,16 @@ namespace MyTodoApp.Wpf
             SidebarTodoListNameTextBox.Text =
                 todoList.Name;
 
+            // 入力欄に絵文字を設定
+            SidebarTodoListEmojiTextBox.Text =
+                todoList.Emoji;
+
+            // ピッカーの表示も現在の絵文字に合わせる
+            SidebarTodoListEmojiPicker.Selection =
+                string.IsNullOrWhiteSpace(todoList.Emoji)
+                    ? "☺"
+                    : todoList.Emoji;
+
             // タイトルを変更
             SidebarTodoListFormTitleTextBlock.Text =
                 "リストを編集";
@@ -1425,7 +1503,16 @@ namespace MyTodoApp.Wpf
             SidebarTodoListNameTextBox.SelectAll();
         }
 
-        // リスト入力フォームの【保存ボタン】
+    // 絵文字ピッカーで絵文字を選択したとき
+        private void SidebarTodoListEmojiPicker_Picked(
+            object sender,
+            Emoji.Wpf.EmojiPickedEventArgs e)
+        {
+            // 選択した絵文字を入力欄に設定
+            SidebarTodoListEmojiTextBox.Text = e.Emoji;
+        }
+
+    // リスト入力フォームの【保存ボタン】
         private void SaveTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1433,6 +1520,10 @@ namespace MyTodoApp.Wpf
             // リスト名を取得
             string listName =
                 SidebarTodoListNameTextBox.Text.Trim();
+
+            // 絵文字を取得
+            string emoji =
+                SidebarTodoListEmojiTextBox.Text.Trim();
 
             // 空欄チェック
             if (string.IsNullOrWhiteSpace(listName))
@@ -1471,7 +1562,8 @@ namespace MyTodoApp.Wpf
                     bool updated = _manager.UpdateTodoListName(
                         _editingTodoListId.Value,
                         listName,
-                        _repository);
+                        _repository,
+                        emoji);
 
                     if (!updated)
                     {
@@ -1489,7 +1581,8 @@ namespace MyTodoApp.Wpf
                     // 新しいリストを追加
                     TodoList todoList = _manager.AddTodoList(
                         listName,
-                        _repository);
+                        _repository,
+                        emoji);
 
                     // 追加したリストを表示対象にする
                     _viewModel.SelectedListId = todoList.Id;
@@ -1519,7 +1612,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // リスト入力フォームの【キャンセルボタン】
+    // リスト入力フォームの【キャンセルボタン】
         private void CancelTodoListEditorButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1536,6 +1629,12 @@ namespace MyTodoApp.Wpf
             // 入力欄を空にする
             SidebarTodoListNameTextBox.Clear();
 
+            // 絵文字欄を空にする
+            SidebarTodoListEmojiTextBox.Clear();
+
+            // ピッカーの表示を初期状態に戻す
+            SidebarTodoListEmojiPicker.Selection = "☺";
+
             // タイトルを戻す
             SidebarTodoListFormTitleTextBlock.Text =
                 "リストを追加";
@@ -1548,7 +1647,7 @@ namespace MyTodoApp.Wpf
                 Visibility.Collapsed;
         }
 
-        // リスト管理画面の【削除ボタン】
+    // リスト管理画面の【削除ボタン】
         private void DeleteTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1609,8 +1708,7 @@ namespace MyTodoApp.Wpf
                 $"「{todoList.Name}」と所属タスクを削除しました。");
         }
 
-
-        // 【リストへ移動ボタン】がクリックされたとき
+    // 【リストへ移動ボタン】がクリックされたとき
         private void MoveTodoToListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1647,14 +1745,22 @@ namespace MyTodoApp.Wpf
             ContextMenu moveMenu = new ContextMenu
             {
                 PlacementTarget = placementTarget ?? this,
-                Placement = PlacementMode.Bottom
+                Placement = PlacementMode.Bottom,
+
+                // 専用デザインを適用
+                Style = (Style)FindResource(
+                    "TodoListMoveContextMenuStyle")
             };
 
             // 通常のタスク一覧へ戻す項目
             MenuItem defaultItem = new MenuItem
             {
                 Header = "通常のタスク一覧",
-                IsEnabled = todo.ListId.HasValue
+                IsEnabled = todo.ListId.HasValue,
+
+                // 専用デザインを適用
+                Style = (Style)FindResource(
+                    "TodoListMoveMenuItemStyle")
             };
 
             defaultItem.Click += (_, _) =>
@@ -1674,7 +1780,11 @@ namespace MyTodoApp.Wpf
                     Header = list.Name,
 
                     // 現在の所属先は選択できない
-                    IsEnabled = todo.ListId != destinationId
+                    IsEnabled = todo.ListId != destinationId,
+
+                    // 専用デザインを適用
+                    Style = (Style)FindResource(
+                        "TodoListMoveMenuItemStyle")
                 };
 
                 listItem.Click += (_, _) =>
@@ -1689,7 +1799,7 @@ namespace MyTodoApp.Wpf
             moveMenu.IsOpen = true;
         }
 
-        // タスクを指定したリストへ移動
+    // タスクを指定したリストへ移動
         private void MoveTodoToList(
             TodoItem todo,
             int? listId)
@@ -1728,6 +1838,9 @@ namespace MyTodoApp.Wpf
                 // タスク一覧を更新
                 _viewModel.TodosView.Refresh();
 
+                // リストの総件数を更新
+                _viewModel.RefreshCurrentListTotalCount();
+
                 // 操作結果をふきだしに表示
                 ShowBubbleMessage(
                     "タスクを移動しました",
@@ -1744,8 +1857,8 @@ namespace MyTodoApp.Wpf
         }
 
 
-        // ウィンドウ情報関連
-        // ウィンドウを閉じるときの処理
+// ウィンドウ情報関連
+     // ウィンドウを閉じるときの処理
         private void Window_Closing(
             object? sender,
             System.ComponentModel.CancelEventArgs e)

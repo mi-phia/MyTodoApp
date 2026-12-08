@@ -12,6 +12,9 @@ namespace MyTodoApp
         // リスト名
         private string _name = "";
 
+        // リストの絵文字
+        private string _emoji = "";
+
         // ID
         public int Id
         {
@@ -34,6 +37,19 @@ namespace MyTodoApp
                 if (_name == value) return;
 
                 _name = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // リストの絵文字
+        public string Emoji
+        {
+            get => _emoji;
+            set
+            {
+                if (_emoji == value) return;
+
+                _emoji = value;
                 OnPropertyChanged();
             }
         }

@@ -6,6 +6,7 @@ namespace MyTodoApp
 {
     public class TodoManager
     {
+        // タスク一覧
         private readonly ObservableCollection<TodoItem> _todos = new();
         public ObservableCollection<TodoItem> Todos => _todos;
 
@@ -13,9 +14,9 @@ namespace MyTodoApp
         private readonly ObservableCollection<TodoList> _todoLists = new();
         public ObservableCollection<TodoList> TodoLists => _todoLists;
 
-        /// タスクの操作(追加、表示、完了、削除、編集)
 
-        // 追加
+/// タスクの操作(追加、表示、完了、削除、編集)
+     // 追加
         public void AddTodo(
             string trimmedTitle,
             TodoRepository repository,
@@ -90,7 +91,7 @@ namespace MyTodoApp
             RefreshParentChildInfo();
         }
 
-        // 表示(絞り込み、並び替え)
+    // 表示(絞り込み、並び替え)
         public List<TodoItem> GetFilteredAndSortedTodos(
             int filter = 0,
             int sortOption = 0)
@@ -136,7 +137,7 @@ namespace MyTodoApp
             return filteredTodos;
         }
 
-        // 完了(タスク番号)
+    // 完了(タスク番号)
         public bool CompleteTodo(
             int number,
             TodoRepository repository)
@@ -173,7 +174,7 @@ namespace MyTodoApp
                 repository);
         }
 
-        // 完了状態を更新(データベースID)(チェックマーク用)
+    // 完了状態を更新(データベースID)(チェックマーク用)
         public bool UpdateTodoStatusById(
             int id,
             bool isCompleted,
@@ -257,7 +258,7 @@ namespace MyTodoApp
             return true;
         }
 
-        // 削除（タスク番号）
+    // 削除（タスク番号）
         public bool DeleteTodo(
             int number,
             TodoRepository repository)
@@ -272,7 +273,7 @@ namespace MyTodoApp
             return DeleteTodoById(todo.Id, repository);
         }
 
-        // 削除(データベースID)(検索用)
+    // 削除(データベースID)(検索用)
         public bool DeleteTodoById(
             int id,
             TodoRepository repository)
@@ -313,7 +314,7 @@ namespace MyTodoApp
             return true;
         }
 
-        // タスクの編集
+    // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
@@ -344,7 +345,8 @@ namespace MyTodoApp
             return true;
         }
 
-        /// 表記方法まとめ(完了、期日、優先度)
+
+/// 表記方法まとめ(完了、期日、優先度)
         // 完了
         public string GetIsCompletedText(TodoItem todo)
         {
@@ -421,85 +423,23 @@ namespace MyTodoApp
             };
         }
 
-/// その他まとめ
-        // SQLとListの同期
-        public void LoadTodosFromDatabase(
-            TodoRepository repository)
-        {
-            List<TodoItem> loadedTodos =
-                repository.GetAllTodos();
 
-            _todos.Clear();
-
-            foreach (TodoItem todo in loadedTodos)
-            {
-                _todos.Add(todo);
-            }
-
-            // 親子関係の情報を更新
-            RefreshParentChildInfo();
-        }
-
-        //入力値チェック
-        public TodoItem? GetTodoByNumber(int number)
-        {
-            if (number < 1 || number > _todos.Count)
-            {
-                return null;
-            }
-
-            return _todos[number - 1];
-        }
-
-        // 空リストチェック( > の結果は必ずtrue/falseになる)
-        public bool CheckTodosExist()
-        {
-            return _todos.Count > 0;
-        }
-
-        // 親タスクが子タスクを持っているか更新
-        private void RefreshParentChildInfo()
-        {
-            foreach (TodoItem parent in _todos.Where(
-                item => item.ParentId == null))
-            {
-                // この親に紐づいている子タスクが存在するか
-                parent.HasChildren = _todos.Any(
-                    child => child.ParentId == parent.Id);
-            }
-        }
-
-        // データベースからリスト一覧を読み込む
-        public void LoadTodoListsFromDatabase(
-            TodoRepository repository)
-        {
-            // データベースからリストを取得
-            List<TodoList> loadedLists =
-                repository.GetAllTodoLists();
-
-            // 現在の一覧をクリア
-            _todoLists.Clear();
-
-            // 新しい一覧を追加
-            foreach (TodoList todoList in loadedLists)
-            {
-                _todoLists.Add(todoList);
-            }
-        }
-
-        // リストを追加
+// リスト関連
+    // リストを追加
         public TodoList AddTodoList(
             string name,
-            TodoRepository repository)
+            TodoRepository repository,
+            string emoji = "")
         {
             // データベースにリストを追加
-            int id = repository.InsertTodoList(name);
+            int id = repository.InsertTodoList(name, emoji);
 
             // リストのオブジェクトを作成
             TodoList todoList = new TodoList
             {
                 Id = id,
-                Name = name.Trim()
+                Name = name.Trim(),
+                Emoji = emoji
             };
 
             // アプリ内の一覧にも追加
@@ -508,11 +448,12 @@ namespace MyTodoApp
             return todoList;
         }
 
-        // リスト名を変更
+    // リスト名を変更
         public bool UpdateTodoListName(
             int id,
             string name,
-            TodoRepository repository)
+            TodoRepository repository,
+            string? emoji = null)
         {
             // 対象のリストを取得
             TodoList? todoList = _todoLists.FirstOrDefault(
@@ -527,7 +468,8 @@ namespace MyTodoApp
             // データベースの名前を変更
             bool updated = repository.UpdateTodoListName(
                 id,
-                name);
+                name,
+                emoji);
 
             if (!updated)
             {
@@ -537,10 +479,16 @@ namespace MyTodoApp
             // アプリ内の名前も変更
             todoList.Name = name.Trim();
 
+            // 絵文字が指定されている場合は更新
+            if (emoji != null)
+            {
+                todoList.Emoji = emoji;
+            }
+
             return true;
         }
 
-        // リストを削除
+    // リストを削除
         public bool DeleteTodoList(
             int id,
             TodoRepository repository)
@@ -604,8 +552,7 @@ namespace MyTodoApp
             return true;
         }
 
-
-        // タスクを別のリストへ移動
+    // タスクを別のリストへ移動
         public bool MoveTodoToList(
             int id,
             int? listId,
@@ -663,5 +610,105 @@ namespace MyTodoApp
             return true;
         }
 
+        // データベースからリスト一覧を読み込む
+        public void LoadTodoListsFromDatabase(
+            TodoRepository repository)
+        {
+            // データベースからリストを取得
+            List<TodoList> loadedLists =
+                repository.GetAllTodoLists();
+
+            // 現在の一覧をクリア
+            _todoLists.Clear();
+
+            // 新しい一覧を追加
+            foreach (TodoList todoList in loadedLists)
+            {
+                _todoLists.Add(todoList);
+            }
+        }
+
+
+// 更新関連
+        // 親タスクが子タスクを持っているか更新
+        private void RefreshParentChildInfo()
+        {
+            foreach (TodoItem parent in _todos.Where(
+                item => item.ParentId == null))
+            {
+                // この親に紐づいている子タスクが存在するか
+                parent.HasChildren = _todos.Any(
+                    child => child.ParentId == parent.Id);
+            }
+        }
+
+        // お気に入り状態を更新
+        public bool UpdateTodoFavoriteById(
+            int id,
+            bool isFavorite,
+            TodoRepository repository)
+        {
+            // 対象のタスクを探す
+            TodoItem? todo = _todos.FirstOrDefault(
+                item => item.Id == id);
+
+            // タスクが見つからない場合
+            if (todo == null)
+            {
+                return false;
+            }
+
+            // データベースのお気に入り状態を更新
+            bool updated = repository.UpdateTodoFavorite(
+                id,
+                isFavorite);
+
+            // データベースの更新に失敗した場合
+            if (!updated)
+            {
+                return false;
+            }
+
+            // メモリ上の状態も更新
+            todo.IsFavorite = isFavorite;
+
+            return true;
+        }
+
+/// その他まとめ
+        // SQLとListの同期
+        public void LoadTodosFromDatabase(
+            TodoRepository repository)
+        {
+            List<TodoItem> loadedTodos =
+                repository.GetAllTodos();
+
+            _todos.Clear();
+
+            foreach (TodoItem todo in loadedTodos)
+            {
+                _todos.Add(todo);
+            }
+
+            // 親子関係の情報を更新
+            RefreshParentChildInfo();
+        }
+
+        //入力値チェック
+        public TodoItem? GetTodoByNumber(int number)
+        {
+            if (number < 1 || number > _todos.Count)
+            {
+                return null;
+            }
+
+            return _todos[number - 1];
+        }
+
+        // 空リストチェック( > の結果は必ずtrue/falseになる)
+        public bool CheckTodosExist()
+        {
+            return _todos.Count > 0;
+        }
     }
 }

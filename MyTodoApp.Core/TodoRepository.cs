@@ -5,14 +5,20 @@ namespace MyTodoApp
 {
     public class TodoRepository
     {
-        /// 以下、基本設定
-        // データベースの保存位置の入れ場所
+/// 以下、基本設定
+    // データベースの保存位置の入れ場所
         private readonly string _databasePath;
 
-        //　builder(設定)の入れ場所
+    //　builder(設定)の入れ場所
         private readonly string _connectionString = "";
 
-        // コンストラクター(保存先の設定、フォルダ作成)
+    // 接続準備
+        private SqliteConnection CreateConnection()
+        {
+            return new SqliteConnection(_connectionString);
+        }
+
+    // コンストラクター(保存先の設定、フォルダ作成)
         public TodoRepository(string? databasePath = null)
         {
             // デフォルトの保存先
@@ -40,14 +46,9 @@ namespace MyTodoApp
             _connectionString = builder.ToString();
         }
 
-        // 接続準備
-        private SqliteConnection CreateConnection()
-        {
-            return new SqliteConnection(_connectionString);
-        }
 
 /// 以下、初期化まとめ
-        // 初期化設定
+    // 初期化設定
         public void InitializeDatabase()
         {
             // 接続準備→開始
@@ -77,6 +78,9 @@ namespace MyTodoApp
                 // リストIDの列を確認・追加
                 EnsureTodoListIdColumn(connection, transaction);
 
+                // お気に入り列を確認・追加
+                EnsureTodoFavoriteColumn(connection, transaction);
+
                 // インデックスの作成
                 CreateTodoIndex(connection, transaction);
 
@@ -90,7 +94,7 @@ namespace MyTodoApp
             }
         }
 
-        // テーブル作成
+    // テーブル作成
         private void CreateTodoTable(SqliteConnection connection,SqliteTransaction transaction)
         {
             using var command = connection.CreateCommand();
@@ -119,7 +123,7 @@ namespace MyTodoApp
             command.ExecuteNonQuery();
         }
 
-        // インデックス作成
+    // インデックス作成
         private void CreateTodoIndex(SqliteConnection connection, SqliteTransaction transaction)
         {
             using var command = connection.CreateCommand();
@@ -139,7 +143,7 @@ namespace MyTodoApp
             command.ExecuteNonQuery();
         }
 
-        // タグ用テーブルの作成
+    // タグ用テーブルの作成
         private void CreateTagTables(
             SqliteConnection connection,
             SqliteTransaction transaction)
@@ -339,6 +343,51 @@ namespace MyTodoApp
             }
         }
 
+        // TodosテーブルにIsFavorite列があるか確認・追加
+        private void EnsureTodoFavoriteColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasFavoriteColumn = false;
+
+            // 現在のテーブル構造を確認
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Todos);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    // 2番目の列からカラム名を取得
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "IsFavorite")
+                    {
+                        hasFavoriteColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // IsFavorite列がなければ追加
+            if (!hasFavoriteColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+            ALTER TABLE Todos
+            ADD COLUMN IsFavorite INTEGER NOT NULL
+            DEFAULT 0;
+        ";
+
+                command.ExecuteNonQuery();
+            }
+        }
 
         /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
         // 追加
@@ -412,7 +461,7 @@ namespace MyTodoApp
             return checked((int)id);
         }
 
-        // リストの獲得(同期の準備)
+    // リストの獲得(同期の準備)
         public List<TodoItem> GetAllTodos()
         {
             List<TodoItem> todos = new();
@@ -423,7 +472,8 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId, ListId
+                SELECT Id, Title, IsCompleted, DueDate, Priority, 
+                        ParentId, ListId, IsFavorite
                 FROM Todos
                 ORDER BY Id ASC;
             ";
@@ -456,7 +506,10 @@ namespace MyTodoApp
                         // 所属リストID
                         ListId = reader.IsDBNull(6)
                             ? null
-                            : reader.GetInt32(6)
+                            : reader.GetInt32(6),
+
+                        // お気に入り状態
+                        IsFavorite = reader.GetBoolean(7)
                     };
 
                     todos.Add(todo);
@@ -477,7 +530,7 @@ namespace MyTodoApp
             return todos;
         }
 
-        // 完了
+    // 完了
         public bool UpdateTodoStatus(int id, bool isCompleted)
         {
             using var connection = CreateConnection();
@@ -568,7 +621,7 @@ namespace MyTodoApp
             }
         }
 
-        // 子タスクと親タスクの完了状態を更新
+    // 子タスクと親タスクの完了状態を更新
         public bool UpdateChildAndParentStatus(
             int childId,
             bool childIsCompleted,
@@ -654,7 +707,7 @@ namespace MyTodoApp
             }
         }
 
-        // 削除
+    // 削除
         public bool DeleteTodo(int id)
         {
             using var connection = CreateConnection();
@@ -672,7 +725,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-        // 編集
+    // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
@@ -711,7 +764,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-        // 検索
+    // 検索
         public List<TodoItem> SearchTodos(string keyword)
         {
             List<TodoItem> todos = new();
@@ -722,7 +775,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                 SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId
+                 SELECT Id, Title, IsCompleted, DueDate, Priority, ParentId, ListId
                  FROM Todos
                  WHERE Title LIKE $keyword ESCAPE '\';
             ";
@@ -758,7 +811,12 @@ namespace MyTodoApp
 
                     ParentId = reader.IsDBNull(5)
                         ? null
-                        : reader.GetInt32(5)
+                        : reader.GetInt32(5),
+
+                    // 所属リストID
+                    ListId = reader.IsDBNull(6)
+                        ? null
+                        : reader.GetInt32(6)
                 };
 
                 todos.Add(todo);
@@ -766,6 +824,7 @@ namespace MyTodoApp
 
             return todos;
         }
+
 
 /// バックアップまとめ(作成、復元)
         // 作成
@@ -881,40 +940,9 @@ namespace MyTodoApp
             sourceConnection.BackupDatabase(destinationConnection);
         }
 
-/// その他まとめ
-        // データベースの保存先表示
-        public string ShowSavePath()
-        {
-            return _databasePath;
-        }
-
-        // 重複チェック
-        public bool ExistsTodoTitle(string title, int excludeId = 0)
-        {
-            using var connection = CreateConnection();
-            connection.Open();
-
-            using var command = connection.CreateCommand();
-
-            command.CommandText = @"
-                SELECT EXISTS (
-                    SELECT 1
-                    FROM Todos
-                    WHERE Title = $title COLLATE NOCASE
-                        AND Id != $excludeId
-                );
-            ";
-
-            command.Parameters.AddWithValue("$title", title);
-            command.Parameters.AddWithValue("$excludeId", excludeId);
-
-            long result = (long)command.ExecuteScalar()!;
-
-            return result == 1;
-        }
 
 /// タグ用操作
-        // タグの追加
+     // タグの追加
         public int InsertTag(
             string name,
             string color = "#2563EB")
@@ -961,7 +989,7 @@ namespace MyTodoApp
             return Convert.ToInt32(command.ExecuteScalar());
         }
 
-        // すべてのタグを取得
+    // すべてのタグを取得
         public List<Tag> GetAllTags()
         {
             List<Tag> tags = new();
@@ -994,7 +1022,7 @@ namespace MyTodoApp
             return tags;
         }
 
-        // 指定したタスクのタグを取得
+    // 指定したタスクのタグを取得
         public List<Tag> GetTagsForTodo(int todoId)
         {
             List<Tag> tags = new();
@@ -1032,7 +1060,7 @@ namespace MyTodoApp
             return tags;
         }
 
-        // タグの削除
+    // タグの削除
         public bool DeleteTag(int id)
         {
             using var connection = CreateConnection();
@@ -1050,7 +1078,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-        // タスクに付けるタグを更新
+    // タスクに付けるタグを更新
         public void SetTodoTags(
             int todoId,
             IEnumerable<int> tagIds)
@@ -1113,7 +1141,7 @@ namespace MyTodoApp
             }
         }
 
-        // タグの色を更新
+    // タグの色を更新
         public bool UpdateTagColor(int id, string color)
         {
             // 色の形式を確認
@@ -1144,7 +1172,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-        // タグ名を更新
+    // タグ名を更新
         public bool UpdateTagName(int id, string name)
         {
             // 空欄チェック
@@ -1200,8 +1228,10 @@ namespace MyTodoApp
 
 
 /// リスト用操作
-        // リストの追加
-        public int InsertTodoList(string name)
+    // リストの追加
+        public int InsertTodoList(
+            string name,
+            string emoji = "")
         {
             // 空欄チェック
             if (string.IsNullOrWhiteSpace(name))
@@ -1241,20 +1271,21 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                INSERT INTO TodoLists(Name)
-                VALUES ($name);
+                INSERT INTO TodoLists(Name, Emoji)
+                VALUES ($name, $emoji);
 
                 SELECT last_insert_rowid();
             ";
 
             command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$emoji", emoji);
 
             long id = (long)command.ExecuteScalar()!;
 
             return checked((int)id);
         }
 
-        // すべてのリストを取得
+    // すべてのリストを取得
         public List<TodoList> GetAllTodoLists()
         {
             List<TodoList> lists = new();
@@ -1265,7 +1296,7 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Name
+                SELECT Id, Name, Emoji
                 FROM TodoLists
                 ORDER BY Id ASC;
             ";
@@ -1277,7 +1308,8 @@ namespace MyTodoApp
                 TodoList todoList = new TodoList
                 {
                     Id = reader.GetInt32(0),
-                    Name = reader.GetString(1)
+                    Name = reader.GetString(1),
+                    Emoji = reader.IsDBNull(2) ? "" : reader.GetString(2)
                 };
 
                 lists.Add(todoList);
@@ -1286,8 +1318,11 @@ namespace MyTodoApp
             return lists;
         }
 
-        // リスト名を更新
-        public bool UpdateTodoListName(int id, string name)
+    // リスト名を更新
+        public bool UpdateTodoListName(
+            int id,
+            string name,
+            string? emoji = null)
         {
             // 空欄チェック
             if (string.IsNullOrWhiteSpace(name))
@@ -1330,17 +1365,25 @@ namespace MyTodoApp
 
             command.CommandText = @"
                 UPDATE TodoLists
-                SET Name = $name
-                WHERE Id = $id;
+                SET Name = $name,
+                Emoji = CASE
+                    WHEN $emoji IS NULL THEN Emoji
+                    ELSE $emoji
+                END
+
+                WHERE Id = $id
             ";
 
             command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue(
+                "$emoji",
+                emoji is null ? DBNull.Value : emoji);
             command.Parameters.AddWithValue("$id", id);
 
             return command.ExecuteNonQuery() == 1;
         }
 
-        // リストの削除
+    // リストの削除
         public bool DeleteTodoList(int id)
         {
             using var connection = CreateConnection();
@@ -1358,8 +1401,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-
-        // タスクとサブタスクの所属リストを変更
+    // タスクとサブタスクの所属リストを変更
         public bool UpdateTodoListIdWithChildren(
             int id,
             int? listId)
@@ -1437,5 +1479,56 @@ namespace MyTodoApp
         }
 
 
+/// その他まとめ
+    // データベースの保存先表示
+        public string ShowSavePath()
+        {
+            return _databasePath;
+        }
+
+    // 重複チェック
+        public bool ExistsTodoTitle(string title, int excludeId = 0)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM Todos
+                    WHERE Title = $title COLLATE NOCASE
+                        AND Id != $excludeId
+                );
+            ";
+
+            command.Parameters.AddWithValue("$title", title);
+            command.Parameters.AddWithValue("$excludeId", excludeId);
+
+            long result = (long)command.ExecuteScalar()!;
+
+            return result == 1;
+        }
+
+    // お気に入り状態を更新
+        public bool UpdateTodoFavorite(int id, bool isFavorite)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                UPDATE Todos
+                SET IsFavorite = $isFavorite
+                WHERE Id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$isFavorite", isFavorite);
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() == 1;
+        }
     }
 }

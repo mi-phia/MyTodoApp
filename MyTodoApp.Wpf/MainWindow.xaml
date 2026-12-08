@@ -7,6 +7,7 @@
     xmlns:local="clr-namespace:MyTodoApp.Wpf"
     xmlns:core="clr-namespace:MyTodoApp;assembly=MyTodoApp.Core"
     mc:Ignorable="d"
+    xmlns:emoji="clr-namespace:Emoji.Wpf;assembly=Emoji.Wpf"
     
     Title="My Todo App"
     FontFamily="BIZ UDゴシック"
@@ -834,6 +835,122 @@
 
         </Style>
 
+        <!-- リスト移動ポップアップ本体 -->
+        <Style
+            x:Key="TodoListMoveContextMenuStyle"
+            TargetType="{x:Type ContextMenu}">
+
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#BDDDF5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="2"/>
+            <Setter Property="HasDropShadow" Value="True"/>
+            <Setter Property="MinWidth" Value="120"/>
+
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ContextMenu}">
+
+                        <Border
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="10"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+
+                            <StackPanel
+                                IsItemsHost="True"
+                                KeyboardNavigation.DirectionalNavigation="Cycle"/>
+
+                        </Border>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+        <!-- リスト移動の選択項目 -->
+        <Style
+            x:Key="TodoListMoveMenuItemStyle"
+            TargetType="{x:Type MenuItem}">
+
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#52627F"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Margin" Value="2,1"/>
+            <Setter Property="MinWidth" Value="118"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type MenuItem}">
+
+                        <Border
+                            x:Name="ItemBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+
+                            <ContentPresenter
+                                ContentSource="Header"
+                                RecognizesAccessKey="True"
+                                VerticalAlignment="Center"/>
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <!-- マウスオーバー -->
+                            <Trigger
+                                Property="IsHighlighted"
+                                Value="True">
+
+                                <Setter
+                                    TargetName="ItemBorder"
+                                    Property="Background"
+                                    Value="#E8F2FC"/>
+
+                                <Setter
+                                    TargetName="ItemBorder"
+                                    Property="BorderBrush"
+                                    Value="#BDDDF5"/>
+
+                                <Setter
+                                    Property="Foreground"
+                                    Value="#2563EB"/>
+
+                            </Trigger>
+
+                            <!-- 選択できない項目 -->
+                            <Trigger
+                                Property="IsEnabled"
+                                Value="False">
+
+                                <Setter
+                                    Property="Foreground"
+                                    Value="#94A3B8"/>
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+                    
+                </Setter.Value>
+                
+            </Setter>
+
+        </Style>
+
     </Window.Resources>
 
     
@@ -909,119 +1026,30 @@
                             Margin="0,0,0,20"/>
 
                         <!-- ==================== -->
-                        <!--       検索機能       -->
-                        <!-- ==================== -->
-                        <Expander
-                            IsExpanded="False"
-                            Margin="0,0,0,15"
-                            Foreground="#52627F">   
-
-                            <Expander.Header>
-
-                                <TextBlock
-                                    Text="検索機能"
-                                    FontSize="15"
-                                    FontWeight="Bold"/>
-
-                            </Expander.Header>
-
-                            <!-- メニューの中身 -->
-                            <StackPanel Margin="8,12,0,0">
-
-                                <!-- 検索 -->
-                                <TextBlock
-                                    Text="検索"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
-
-                                <TextBox
-                                    x:Name="SidebarSearchTextBox"
-                                    Width="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputTextBoxStyle}"
-                                    Text="{Binding SearchText,
-                                        UpdateSourceTrigger=PropertyChanged}"
-                                    Margin="0,0,0,15"/>
-
-                                <!-- 絞り込み -->
-                                <TextBlock
-                                    Text="絞り込み"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
-
-                                <ComboBox
-                                    x:Name="SidebarFilterComboBox"
-                                    Width="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputComboBoxStyle}"
-                                    SelectedIndex="{Binding FilterMode, Mode=TwoWay}"
-                                    Margin="0,0,0,15">  
-
-                                        <ComboBoxItem Content="すべて"/>
-                                        <ComboBoxItem Content="未完了"/>
-                                        <ComboBoxItem Content="完了済み"/>
-                                        <ComboBoxItem Content="期限切れ"/>
-
-                                </ComboBox>
-
-                                <!-- 並び替え -->
-                                <TextBlock
-                                    Text="並び替え"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
-
-                                <ComboBox
-                                    x:Name="SidebarSortComboBox"
-                                    Width="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputComboBoxStyle}"
-                                    SelectedIndex="{Binding SortMode, Mode=TwoWay}">
-
-                                    <ComboBoxItem Content="登録順"/>
-                                    <ComboBoxItem Content="期限が近い順"/>
-                                    <ComboBoxItem Content="優先度が高い順"/>
-
-                                </ComboBox>
-
-                            </StackPanel>
-
-                        </Expander>
-
-
-                        <!-- ==================== -->
                         <!--       リスト         -->
                         <!-- ==================== -->
                         <Expander
                             x:Name="TodoListExpander"
                             IsExpanded="True"
-                            Margin="0,0,0,15"
+                            Margin="0,0,0,10"
                             Foreground="#52627F">
 
                             <Expander.Header>
 
                                 <TextBlock
-                                    Text="リスト"
+                                    Text="リスト一覧"
                                     FontSize="15"
                                     FontWeight="Bold"/>
 
                             </Expander.Header>
 
-                            <StackPanel Margin="8,12,0,0">
-
-                                <!-- 通常のタスク一覧 -->
-                                <Button
-                                    Content="通常のタスク一覧"
-                                    Height="36"
-                                    HorizontalAlignment="Stretch"
-                                    Margin="0,0,0,8"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Click="ShowDefaultTodoListButton_Click"/>
+                            <StackPanel Margin="0,6,0,0">
 
                                 <!-- 登録済みのリスト -->
                                 <ListBox
                                     x:Name="TodoListSelectionListBox"
+                                    PreviewMouseLeftButtonDown="TodoListSelectionListBox_PreviewMouseLeftButtonDown"
                                     ItemsSource="{Binding TodoLists}"
-                                    DisplayMemberPath="Name"
                                     SelectedValuePath="Id"
                                     SelectedValue="{Binding SelectedListId, Mode=TwoWay}"
                                     SelectionMode="Single"
@@ -1031,37 +1059,59 @@
                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
 
-                                    <ListBox.ItemContainerStyle>
+                                    <!-- リスト名の表示方法 -->
+                                    <ListBox.ItemTemplate>
 
+                                        <DataTemplate>
+
+                                            <Grid VerticalAlignment="Center">
+
+                                                <Grid.ColumnDefinitions>
+                                                    <!-- 絵文字用の固定幅 -->
+                                                    <ColumnDefinition Width="28"/>
+
+                                                    <!-- リスト名 -->
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- カラー絵文字 -->
+                                                <emoji:TextBlock
+                                                    Grid.Column="0"
+                                                    Text="{Binding Emoji}"
+                                                    FontSize="17"
+                                                    Width="28"
+                                                    TextAlignment="Left"
+                                                    VerticalAlignment="Center"/>
+
+                                                <!-- リスト名 -->
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    Text="{Binding Name}"
+                                                    FontSize="15"
+                                                    FontWeight="SemiBold"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{Binding Foreground,
+                                                        RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"/>
+
+                                            </Grid>
+
+                                        </DataTemplate>
+
+                                    </ListBox.ItemTemplate>
+
+                                    <ListBox.ItemContainerStyle>
                                         <Style TargetType="{x:Type ListBoxItem}">
 
-                                            <Setter
-                                                Property="Padding"
-                                                Value="10,8"/>
-
-                                            <Setter
-                                                Property="Margin"
-                                                Value="0,2"/>
-
-                                            <Setter
-                                                Property="HorizontalContentAlignment"
-                                                Value="Stretch"/>
-
-                                            <Setter
-                                                Property="Background"
-                                                Value="Transparent"/>
-
-                                            <Setter
-                                                Property="Foreground"
-                                                Value="#52627F"/>
-
-                                            <Setter
-                                                Property="BorderThickness"
-                                                Value="0"/>
-
-                                            <Setter
-                                                Property="Cursor"
-                                                Value="Hand"/>
+                                            <Setter Property="Padding" Value="4,6"/>
+                                            <Setter Property="Margin" Value="0,1"/>
+                                            <Setter Property="MinHeight" Value="34"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="Foreground" Value="#52627F"/>
+                                            <Setter Property="FontSize" Value="16"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
 
                                             <Setter Property="Template">
 
@@ -1125,30 +1175,29 @@
 
                                 </ListBox>
 
+                                <!-- 追加 -->
+                                <Button
+                                    Content="＋　リストを追加　 "
+                                    Height="32"
+                                    Padding="3,2"
+                                    Margin="0,10,0,0"
+                                    FontSize="13"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Click="AddNewTodoListButton_Click"/>
+
+
                                 <!-- リスト操作ボタン -->
                                 <Grid Margin="0,8,0,0">
 
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- 追加 -->
-                                    <Button
-                                        Grid.Column="0"
-                                        Content="追加"
-                                        Height="32"
-                                        MinWidth="0"
-                                        Padding="3,2"
-                                        Margin="0,0,3,0"
-                                        FontSize="12"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Click="AddNewTodoListButton_Click"/>
 
                                     <!-- 編集 -->
                                     <Button
-                                        Grid.Column="1"
+                                        Grid.Column="0"
                                         Content="編集"
                                         Height="32"
                                         MinWidth="0"
@@ -1160,7 +1209,7 @@
 
                                     <!-- 削除 -->
                                     <Button
-                                        Grid.Column="2"
+                                        Grid.Column="1"
                                         Content="削除"
                                         Height="32"
                                         MinWidth="0"
@@ -1192,8 +1241,85 @@
                                             FontSize="14"
                                             FontWeight="Bold"
                                             Margin="0,0,0,10"/>
+                                        
+                                        <StackPanel
+                                            Orientation="Horizontal">
+                                            
+                                            <!-- 絵文字選択 -->
+                                            <StackPanel Margin="0,0,0,8">
 
-                                        <!-- リスト名 -->
+                                                <TextBlock
+                                                    Text="絵文字(選択)"
+                                                    FontWeight="SemiBold"
+                                                    Margin="0,0,0,5"/>
+
+                                                <Border
+                                                    Background="White"
+                                                    BorderBrush="#DCE8F5"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="4"
+                                                    Margin="10,0,0,0"
+                                                    HorizontalAlignment="Left">
+
+                                                    <Border.Resources>
+
+                                                        <!-- 絵文字ピッカーのボタンを透明にする -->
+                                                        <Style TargetType="{x:Type ToggleButton}">
+
+                                                            <Setter
+                                                                Property="Background"
+                                                                Value="Transparent"/>
+
+                                                            <Setter
+                                                                Property="BorderBrush"
+                                                                Value="Transparent"/>
+
+                                                            <Setter
+                                                                Property="BorderThickness"
+                                                                Value="0"/>
+
+                                                            <Setter
+                                                                Property="Padding"
+                                                                Value="0"/>
+
+                                                            <Setter
+                                                                Property="FocusVisualStyle"
+                                                                Value="{x:Null}"/>
+
+                                                        </Style>
+
+                                                    </Border.Resources>
+
+                                                    <emoji:Picker
+                                                        x:Name="SidebarTodoListEmojiPicker"
+                                                        FontSize="20"
+                                                        Picked="SidebarTodoListEmojiPicker_Picked"/>
+
+                                                </Border>
+
+                                            </StackPanel>
+
+                                            <StackPanel Margin="15,0,0,8">
+
+                                                <!-- 絵文字 -->
+                                                <TextBlock
+                                                    Text="絵文字(入力)"
+                                                    FontWeight="SemiBold"
+                                                    Margin="0,0,0,7.5"/>
+
+                                                <TextBox
+                                                    x:Name="SidebarTodoListEmojiTextBox"
+                                                    Width="105"
+                                                    HorizontalAlignment="Left"
+                                                    Style="{StaticResource InputTextBoxStyle}"
+                                                    Margin="0,0,0,4"/>
+
+                                                </StackPanel>
+                                            
+                                        </StackPanel>
+
+                                    <!-- リスト名 -->
                                         <TextBlock
                                             Text="リスト名"
                                             FontWeight="SemiBold"
@@ -1241,6 +1367,172 @@
                                     </StackPanel>
 
                                 </Border>
+
+                            </StackPanel>
+
+                        </Expander>
+
+                        <!-- 区切り線 -->
+                        <Border
+                            Height="1"
+                            Background="#CBD5E1"
+                            Margin="0,0,0,10"/>
+
+                        <!-- お気に入り一覧ボタン -->
+                        <ToggleButton
+                            IsChecked="{Binding ShowFavoritesOnly, Mode=TwoWay}"
+                            Height="40"
+                            HorizontalAlignment="Stretch"
+                            Background="Transparent"
+                            Foreground="#52627F"
+                            BorderThickness="0"
+                            FontSize="15"
+                            FontWeight="Bold"
+                            Margin="0,0,0,5"
+                            Cursor="Hand"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="お気に入りだけを表示">
+
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+
+                                    <Border
+                                        x:Name="ButtonBorder"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="8"
+                                        Padding="2,4">
+
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+
+                                            <TextBlock
+                                                Text="★"
+                                                FontFamily="07にくまるフォント"                                                                           
+                                                FontSize="20"
+                                                Margin="0,1,3,0"
+                                                Foreground="#FFD54F"/>
+
+                                            <ContentPresenter
+                                                VerticalAlignment="Center"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                    <ControlTemplate.Triggers>
+
+                                        <!-- マウスを合わせたとき -->
+                                        <Trigger
+                                            Property="IsMouseOver"
+                                            Value="True">
+
+                                            <Setter
+                                                TargetName="ButtonBorder"
+                                                Property="Background"
+                                                Value="#FFF9E6"/>
+
+                                        </Trigger>
+
+                                        <!-- 選択中 -->
+                                        <Trigger
+                                            Property="IsChecked"
+                                            Value="True">
+
+                                            <Setter
+                                                TargetName="ButtonBorder"
+                                                Property="Background"
+                                                Value="#FEF6D7"/>
+
+                                            <Setter
+                                                Property="Foreground"
+                                                Value="#B45309"/>
+
+                                        </Trigger>
+
+                                    </ControlTemplate.Triggers>
+
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+
+                            <TextBlock Text="お気に入り"/>
+
+                        </ToggleButton>
+
+                        <!-- ==================== -->
+                        <!--       検索機能       -->
+                        <!-- ==================== -->
+                        <Expander
+                             IsExpanded="False"
+                             Margin="0,0,0,15"
+                             Foreground="#52627F">
+
+                            <Expander.Header>
+
+                                <TextBlock
+                                 Text="検索機能"
+                                 FontSize="15"
+                                 FontWeight="Bold"/>
+
+                            </Expander.Header>
+
+                            <!-- メニューの中身 -->
+                            <StackPanel Margin="8,12,0,0">
+
+                                <!-- 検索 -->
+                                <TextBlock
+                                     Text="検索"
+                                     FontWeight="Bold"
+                                     Margin="0,0,0,5"/>
+
+                                <TextBox
+                                     x:Name="SidebarSearchTextBox"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Style="{StaticResource InputTextBoxStyle}"
+                                     Text="{Binding SearchText,
+                                         UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,0,15"/>
+
+                                <!-- 絞り込み -->
+                                <TextBlock
+                                     Text="絞り込み"
+                                     FontWeight="Bold"
+                                     Margin="0,0,0,5"/>
+
+                                <ComboBox
+                                     x:Name="SidebarFilterComboBox"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Style="{StaticResource InputComboBoxStyle}"
+                                     SelectedIndex="{Binding FilterMode, Mode=TwoWay}"
+                                     Margin="0,0,0,15">
+
+                                    <ComboBoxItem Content="すべて"/>
+                                    <ComboBoxItem Content="未完了"/>
+                                    <ComboBoxItem Content="完了済み"/>
+                                    <ComboBoxItem Content="期限切れ"/>
+
+                                </ComboBox>
+
+                                <!-- 並び替え -->
+                                <TextBlock
+                                     Text="並び替え"
+                                     FontWeight="Bold"
+                                     Margin="0,0,0,5"/>
+
+                                <ComboBox
+                                     x:Name="SidebarSortComboBox"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Style="{StaticResource InputComboBoxStyle}"
+                                     SelectedIndex="{Binding SortMode, Mode=TwoWay}">
+
+                                    <ComboBoxItem Content="登録順"/>
+                                    <ComboBoxItem Content="期限が近い順"/>
+                                    <ComboBoxItem Content="優先度が高い順"/>
+
+                                </ComboBox>
 
                             </StackPanel>
 
@@ -2142,34 +2434,79 @@
                     Grid.Row="0"
                     Margin="0,0">
 
-                    <TextBlock
-                        Text="タスク一覧"
-                        FontSize="18"
-                        FontWeight="Bold"
-                        Margin="0,0,0,10"/>
+                    <!-- リストの絵文字とタイトル -->
+                    <StackPanel
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Height="24"
+                        Margin="0,0,0,8">
+
+                        <!-- カラー絵文字 -->
+                        <emoji:TextBlock
+                            Text="{Binding CurrentListEmoji}"
+                            FontSize="17"
+                            Width="25"
+                            VerticalAlignment="Center"
+                            TextAlignment="Left">
+
+                            <emoji:TextBlock.Style>
+                                <Style TargetType="{x:Type emoji:TextBlock}">
+
+                                    <Setter
+                                        Property="Visibility"
+                                        Value="Visible"/>
+
+                                    <Style.Triggers>
+
+                                        <!-- 通常のタスク一覧では絵文字領域をなくす -->
+                                        <DataTrigger
+                                            Binding="{Binding SelectedListId}"
+                                            Value="{x:Null}">
+
+                                            <Setter
+                                                Property="Visibility"
+                                                Value="Collapsed"/>
+
+                                        </DataTrigger>
+
+                                    </Style.Triggers>
+
+                                </Style>
+                                
+                            </emoji:TextBlock.Style>
+
+                        </emoji:TextBlock>
+                        
+                        <!-- リスト名 -->
+                        <TextBlock
+                            Text="{Binding CurrentListName}"
+                            FontSize="18"
+                            FontWeight="Bold"
+                            VerticalAlignment="Center"/>
+
+                    </StackPanel>
 
                     <StackPanel
                         Orientation="Horizontal"
                         
-                        Margin="8,5,0,0">
-                    
-                        <TextBlock
-                                Text="(全"
-                                Foreground="Gray"/>
-                        <TextBlock
-                                Text="{Binding Todos.Count}"
-                                FontWeight="SemiBold"/>
-                        <TextBlock
-                                Text="件中、"
-                                Foreground="Gray"/>
-                        <TextBlock
-                                Text="{Binding FilteredCount}"
-                                FontWeight="SemiBold"/>
-                        <TextBlock
-                                Text="件表示)"
-                                Foreground="Gray"/>
-                    </StackPanel>
+                        Margin="8,8,0,0">
 
+                        <TextBlock
+                            Text="(全"
+                            Foreground="Gray"/>
+                        <TextBlock
+                            Text="{Binding CurrentListTotalCount}"
+                            FontWeight="SemiBold"/>
+                        <TextBlock
+                            Text="件中、"
+                            Foreground="Gray"/>
+                        <TextBlock
+                            Text="{Binding FilteredCount}"
+                            FontWeight="SemiBold"/>
+                        <TextBlock
+                            Text="件表示)"
+                            Foreground="Gray"/>
+                    </StackPanel>
 
                 </StackPanel>
             
@@ -2267,7 +2604,7 @@
                                                                 Value="#BFDBFE"/>
 
                                                         </DataTrigger>
-
+                                                                                                            
                                                         <!-- サブタスクの表示設定 -->
                                                         <DataTrigger
                                                             Binding="{Binding IsSubtask}"
@@ -2312,6 +2649,23 @@
 
                                                         </MultiDataTrigger>
 
+                                                        <!-- お気に入りの場合 -->
+                                                        <DataTrigger
+                                                            Binding="{Binding IsFavorite}"
+                                                            Value="True">
+
+                                                            <!-- 薄い黄色の背景 -->
+                                                            <Setter
+                                                                Property="Background"
+                                                                Value="#FFFBEB"/>
+
+                                                            <!-- 薄い黄色の枠線 -->
+                                                            <Setter
+                                                                Property="BorderBrush"
+                                                                Value="#FDE68A"/>
+
+                                                        </DataTrigger>
+
                                                     </Style.Triggers>
 
                                                 </Style>
@@ -2326,6 +2680,7 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="170"/>
                                                     <ColumnDefinition Width="140"/>
+                                                    <ColumnDefinition Width="44"/>
                                                     <ColumnDefinition Width="44"/>
                                                 </Grid.ColumnDefinitions>
 
@@ -2812,9 +3167,118 @@
 
                                                 </Ellipse>
 
-                                        <!-- タスク操作メニュー -->
-                                                <Grid
+                                            <!-- お気に入りボタン -->
+                                                <Button
                                                     Grid.Column="3"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Width="24"
+                                                    Height="24"
+                                                    Padding="0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Margin="3,0,0,0"
+                                                    FontFamily="07にくまるフォント"
+                                                    Cursor="Hand"
+                                                    FocusVisualStyle="{x:Null}"
+                                                    ToolTip="お気に入りを切り替え"
+                                                    Click="FavoriteButton_Click">
+
+                                                    <Button.Style>
+                                                        <Style TargetType="{x:Type Button}">
+
+                                                            <!-- 通常は非表示 -->
+                                                            <Setter
+                                                                Property="Visibility"
+                                                                Value="Collapsed"/>
+
+                                                            <!-- 通常は白抜きの星 -->
+                                                            <Setter
+                                                                Property="Content"
+                                                                Value="☆"/>
+
+                                                            <Setter
+                                                                Property="FontSize"
+                                                                Value="19"/>
+
+                                                            <Setter
+                                                                Property="Foreground"
+                                                                Value="#94A3B8"/>
+
+                                                            <Style.Triggers>
+
+                                                                <!-- タスクにマウスを合わせたとき -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsMouseOver,
+                                                                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Visible"/>
+
+                                                                </DataTrigger>
+
+                                                                <!-- マウスで押している間 -->
+                                                                <Trigger
+                                                                    Property="IsPressed"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Foreground"
+                                                                        Value="#E6C253"/>
+
+                                                                    <Setter
+                                                                        Property="FontSize"
+                                                                        Value="15"/>
+
+                                                                </Trigger>
+
+                                                                <!-- お気に入り登録済みの場合 -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsFavorite}"
+                                                                    Value="True">
+
+                                                                    <!-- 常に表示 -->
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Visible"/>
+
+                                                                    <!-- 黄色の星 -->
+                                                                    <Setter
+                                                                        Property="Content"
+                                                                        Value="★"/>
+
+                                                                    <Setter
+                                                                        Property="Foreground"
+                                                                        Value="#FFD54F"/>
+
+                                                                </DataTrigger>
+
+                                                                <!-- サブタスクの場合は星を少し下にずらす -->
+                                                                <DataTrigger
+                                                                    Binding="{Binding IsSubtask}"
+                                                                    Value="True">
+
+                                                                    <Setter Property="RenderTransform">
+                                                                        <Setter.Value>
+                                                                            <TranslateTransform Y="3"/>
+                                                                        </Setter.Value>
+                                                                    </Setter>
+
+                                                                </DataTrigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+
+                                                    </Button.Style>
+
+                                                </Button>
+
+                                            <!-- タスク操作メニュー -->
+                                                <Grid
+                                                    Grid.Column="4"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center">
 

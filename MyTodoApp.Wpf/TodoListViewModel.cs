@@ -27,119 +27,8 @@ namespace MyTodoApp.Wpf
         // 選択できるリスト
         public ObservableCollection<TodoList> TodoLists { get; }
 
-        // 検索・絞り込み後のタスク件数
-        public int FilteredCount =>
-            TodosView.Cast<TodoItem>().Count();
 
-        // 検索用の文字列
-        private string _searchText = "";
-
-        public string SearchText 
-        {
-            get => _searchText;
-            set
-            {
-                if (_searchText == value) return;
-
-                _searchText = value;
-
-                // 検索欄の変更を通知
-                OnPropertyChanged();
-
-                // 検索結果の画面を更新
-                TodosView.Refresh();
-                
-                // 検索件数の変更を通知
-                OnPropertyChanged(nameof(FilteredCount));
-            }
-        }
-
-        // 絞り込み条件
-        private int _filterMode = 0;
-
-        public int FilterMode
-        {
-            get => _filterMode;
-            set
-            {
-                if(_filterMode == value) return;
-
-                _filterMode = value;
-
-                OnPropertyChanged();
-
-                TodosView.Refresh();
-
-                OnPropertyChanged(nameof(FilteredCount));
-            }
-        }
-
-        // 並び替え条件
-        private int _sortMode = 0;
-
-        public int SortMode
-        {
-            get => _sortMode;
-            set 
-            {
-                if (_sortMode == value) return;
-
-                _sortMode = value;
-
-                OnPropertyChanged();
-
-                // 並び替えメソッドの呼び出し
-                ApplySort();
-            }
-        }
-
-        // 選択中のタグID
-        private int _selectedTagId = 0;
-
-        public int SelectedTagId
-        {
-            get => _selectedTagId;
-
-            set
-            {
-                if (_selectedTagId == value) return;
-
-                _selectedTagId = value;
-
-                OnPropertyChanged();
-
-                // 絞り込み結果を更新
-                TodosView.Refresh();
-
-                OnPropertyChanged(nameof(FilteredCount));
-            }
-        }
-
-        // 選択中のリストID
-        // nullの場合は通常のタスク一覧
-        private int? _selectedListId = null;
-
-        public int? SelectedListId
-        {
-            get => _selectedListId;
-
-            set
-            {
-                if (_selectedListId == value) return;
-
-                _selectedListId = value;
-
-                OnPropertyChanged();
-
-                // 表示を更新
-                TodosView.Refresh();
-
-                // 表示件数を更新
-                OnPropertyChanged(nameof(FilteredCount));
-            }
-        }
-
-        // コンストラクター
+    // コンストラクター
         public TodoListViewModel(
             TodoManager manager,
             TodoRepository repository)
@@ -166,15 +55,130 @@ namespace MyTodoApp.Wpf
             // タグ一覧を取得
             LoadTags(repository);
 
-            // 検索件数の変更を監視
+            // 監視処理を追加
+            PlusPropertyChanged();
+        }
+
+    // 監視処理の追加一覧
+        private void PlusPropertyChanged()
+        {
+            // リスト名の変更を監視
+            foreach (TodoList todoList in TodoLists)
+            {
+                todoList.PropertyChanged += (sender, e) =>
+                {
+                    if (e.PropertyName == nameof(TodoList.Name) &&
+                        SelectedListId == todoList.Id)
+                    {
+                        OnPropertyChanged(nameof(CurrentListName));
+                    }
+                };
+            }
+
+            // 登録済みリストの名前変更を監視
+            foreach (TodoList todoList in TodoLists)
+            {
+                todoList.PropertyChanged += TodoList_PropertyChanged;
+            }
+
+            // リストの追加・削除を監視
+            TodoLists.CollectionChanged += (sender, e) =>
+            {
+                if (e.NewItems != null)
+                {
+                    foreach (TodoList todoList in e.NewItems)
+                    {
+                        todoList.PropertyChanged += TodoList_PropertyChanged;
+                    }
+                }
+
+                if (e.OldItems != null)
+                {
+                    foreach (TodoList todoList in e.OldItems)
+                    {
+                        todoList.PropertyChanged -= TodoList_PropertyChanged;
+                    }
+                }
+            };
+
+            // タスク件数の変更を監視
             Todos.CollectionChanged += (sender, e) =>
             {
                 OnPropertyChanged(nameof(FilteredCount));
+                OnPropertyChanged(nameof(CurrentListTotalCount));
             };
         }
 
+
+// 検索関連
+        // 検索・絞り込み後のタスク件数
+        public int FilteredCount =>
+            TodosView.Cast<TodoItem>().Count();
+
+    // 検索用の文字列
+        private string _searchText = "";
+
+        public string SearchText 
+        {
+            get => _searchText;
+            set
+            {
+                if (_searchText == value) return;
+
+                _searchText = value;
+
+                // 検索欄の変更を通知
+                OnPropertyChanged();
+
+                // 検索結果の画面を更新
+                TodosView.Refresh();
+                
+                // 検索件数の変更を通知
+                OnPropertyChanged(nameof(FilteredCount));
+            }
+        }
+
+    // 絞り込み条件
+        private int _filterMode = 0;
+
+        public int FilterMode
+        {
+            get => _filterMode;
+            set
+            {
+                if(_filterMode == value) return;
+
+                _filterMode = value;
+
+                OnPropertyChanged();
+
+                TodosView.Refresh();
+
+                OnPropertyChanged(nameof(FilteredCount));
+            }
+        }
+
+    // 並び替え条件
+        private int _sortMode = 0;
+
+        public int SortMode
+        {
+            get => _sortMode;
+            set 
+            {
+                if (_sortMode == value) return;
+
+                _sortMode = value;
+
+                OnPropertyChanged();
+
+                // 並び替えメソッドの呼び出し
+                ApplySort();
+            }
+        }
+
 // 以下、処理メソッド
-        // 検索・絞り込み処理
+    // 検索・絞り込み処理
         private bool FilterTodos(object item)
         {
             if (item is not TodoItem todo)
@@ -217,7 +221,7 @@ namespace MyTodoApp.Wpf
             return false;
         }
 
-        // 検索・絞り込み条件の確認
+    // 検索・絞り込み条件の確認
         private bool MatchesFilters(TodoItem todo)
         {
             // キーワード検索
@@ -254,12 +258,18 @@ namespace MyTodoApp.Wpf
                 return false;
             }
 
+            // お気に入りによる絞り込み
+            if (ShowFavoritesOnly && !todo.IsFavorite)
+            {
+                return false;
+            }
+
             // タグによる絞り込み
             return SelectedTagId == 0 ||
                 todo.Tags.Any(tag => tag.Id == SelectedTagId);
         }
 
-        // 並び替え処理
+    // 並び替え処理
         private void ApplySort()
         {
             // 親子関係を維持する並び替え
@@ -381,26 +391,31 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // サブタスクの表示・非表示を切り替える
-        public void ToggleSubtasks(TodoItem parent)
+
+// タグ関連
+    // 選択中のタグID
+        private int _selectedTagId = 0;
+
+        public int SelectedTagId
         {
-            // 子タスクが存在しない場合は何もしない
-            if (!parent.HasChildren)
+            get => _selectedTagId;
+
+            set
             {
-                return;
+                if (_selectedTagId == value) return;
+
+                _selectedTagId = value;
+
+                OnPropertyChanged();
+
+                // 絞り込み結果を更新
+                TodosView.Refresh();
+
+                OnPropertyChanged(nameof(FilteredCount));
             }
-
-            // 展開状態を反転
-            parent.IsExpanded = !parent.IsExpanded;
-
-            // 表示を更新
-            TodosView.Refresh();
-
-            // 表示件数を更新
-            OnPropertyChanged(nameof(FilteredCount));
         }
 
-        // タグ一覧を読み込む
+    // タグ一覧を読み込む
         public void LoadTags(TodoRepository repository)
         {
             // 既存の一覧をクリア
@@ -424,7 +439,154 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // プロパティ変更通知
+
+// リスト関連
+    // 現在のリストに所属するタスクの総数
+        public int CurrentListTotalCount =>
+            Todos.Count(todo => todo.ListId == SelectedListId);
+
+    // 選択中のリストID
+        private int? _selectedListId = null;
+
+        public int? SelectedListId
+        {
+            get => _selectedListId;
+
+            set
+            {
+                if (_selectedListId == value) return;
+
+                _selectedListId = value;
+
+                OnPropertyChanged();
+
+                // 見出しを更新
+                OnPropertyChanged(nameof(CurrentListName));
+                OnPropertyChanged(nameof(CurrentListEmoji));
+
+                // リスト内の総件数を更新
+                OnPropertyChanged(nameof(CurrentListTotalCount));
+
+                // 表示を更新
+                TodosView.Refresh();
+
+                // 表示件数を更新
+                OnPropertyChanged(nameof(FilteredCount));
+            }
+        }
+
+    // 現在表示しているリストの名前
+        public string CurrentListName
+        {
+            get
+            {
+                if (!SelectedListId.HasValue)
+                {
+                    return "タスク一覧";
+                }
+
+                TodoList? selectedList = TodoLists.FirstOrDefault(
+                    list => list.Id == SelectedListId.Value);
+
+                return selectedList?.Name ?? "タスク一覧";
+            }
+        }
+
+    // リスト名・絵文字の変更を検知
+        private void TodoList_PropertyChanged(
+            object? sender,
+            PropertyChangedEventArgs e)
+        {
+            // 選択中のリストか確認
+            if (sender is not TodoList todoList ||
+                SelectedListId != todoList.Id)
+            {
+                return;
+            }
+
+            // リスト名が変更された場合
+            if (e.PropertyName == nameof(TodoList.Name))
+            {
+                OnPropertyChanged(nameof(CurrentListName));
+            }
+
+            // 絵文字が変更された場合
+            if (e.PropertyName == nameof(TodoList.Emoji))
+            {
+                OnPropertyChanged(nameof(CurrentListEmoji));
+            }
+        }
+
+    // 現在表示しているリストの絵文字
+        public string CurrentListEmoji
+        {
+            get
+            {
+                if (!SelectedListId.HasValue)
+                {
+                    return "";
+                }
+
+                TodoList? selectedList = TodoLists.FirstOrDefault(
+                    list => list.Id == SelectedListId.Value);
+
+                return selectedList?.Emoji ?? "";
+            }
+        }
+
+    // 現在のリストの件数を更新
+        public void RefreshCurrentListTotalCount()
+        {
+            OnPropertyChanged(nameof(CurrentListTotalCount));
+
+            OnPropertyChanged(nameof(FilteredCount));
+        }
+
+
+// その他まとめ
+        // サブタスクの表示を切り替える
+        public void ToggleSubtasks(TodoItem parent)
+        {
+            // 子タスクが存在しない場合は何もしない
+            if (!parent.HasChildren)
+            {
+                return;
+            }
+
+            // 展開状態を反転
+            parent.IsExpanded = !parent.IsExpanded;
+
+            // 表示を更新
+            TodosView.Refresh();
+
+            // 表示件数を更新
+            OnPropertyChanged(nameof(FilteredCount));
+        }
+
+    // お気に入りによる絞り込み
+        private bool _showFavoritesOnly = false;
+
+        public bool ShowFavoritesOnly
+        {
+            get => _showFavoritesOnly;
+            set
+            {
+                if (_showFavoritesOnly == value) return;
+
+                _showFavoritesOnly = value;
+
+                // プロパティ変更を通知
+                OnPropertyChanged();
+
+                // 絞り込み結果を更新
+                TodosView.Refresh();
+
+                // 表示件数を更新
+                OnPropertyChanged(nameof(FilteredCount));
+            }
+        }
+
+    // プロパティ変更通知
         public event PropertyChangedEventHandler? PropertyChanged;
 
         private void OnPropertyChanged(
