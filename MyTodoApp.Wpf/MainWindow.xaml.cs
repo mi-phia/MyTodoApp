@@ -1146,6 +1146,36 @@ namespace MyTodoApp.Wpf
                     TagManagementExpander.BringIntoView();
 
                     break;
+
+                case "Lists":
+
+                    // リスト一覧を展開する
+                    TodoListExpander.IsExpanded = true;
+
+                    // リスト一覧が見える位置まで移動
+                    TodoListExpander.BringIntoView();
+
+                    break;
+
+                case "Favorites":
+
+                    // お気に入りだけを表示する
+                    FavoritesToggleButton.IsChecked = true;
+
+                    // お気に入りボタンが見える位置まで移動
+                    FavoritesToggleButton.BringIntoView();
+
+                    break;
+
+                case "Backup":
+
+                    // バックアップを展開する
+                    BackupExpander.IsExpanded = true;
+
+                    // リスト一覧が見える位置まで移動
+                    BackupExpander.BringIntoView();
+
+                    break;
             }
         }
 
