@@ -23,7 +23,7 @@
 
 <!-- 共通デザイン設定 -->
     <Window.Resources>
-
+      
     <!-- タグの色変換 -->
         <local:TagColorToBrushConverter
             x:Key="TagColorToBrushConverter"/>
@@ -950,7 +950,7 @@
             </Setter>
 
         </Style>
-
+        
     <!-- アイコン共通スタイル -->
         <Style x:Key="IconPathStyle"
            TargetType="{x:Type Path}">
@@ -971,6 +971,166 @@
             <Setter Property="StrokeLineJoin" Value="Round"/>
 
         </Style>
+
+    <!-- 共通スクロールバーのデザイン -->
+        <Style
+            x:Key="CommonScrollBarStyle"
+            TargetType="{x:Type ScrollBar}">
+
+            <!-- 縦スクロールの基本設定 -->
+            <Setter Property="Width" Value="4"/>
+            <Setter Property="Background" Value="Transparent"/>
+
+            <!-- スクロールバーのテンプレート -->
+            <Setter Property="Template">
+                <!-- 既存のControlTemplateはそのまま -->
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+
+                        <Grid Background="Transparent">
+
+                            <Track
+                                x:Name="PART_Track"
+                                Orientation="{TemplateBinding Orientation}"
+                                IsDirectionReversed="True"
+                                Minimum="{TemplateBinding Minimum}"
+                                Maximum="{TemplateBinding Maximum}"
+                                Value="{TemplateBinding Value}"
+                                ViewportSize="{TemplateBinding ViewportSize}">
+
+                                <!-- スクロール領域の前側 -->
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton
+                                        x:Name="DecreaseButton"
+                                        Command="{x:Static ScrollBar.PageUpCommand}"
+                                        Focusable="False"
+                                        IsTabStop="False"
+                                        Opacity="0"/>
+                                </Track.DecreaseRepeatButton>
+
+                                <!-- つまみ -->
+                                <Track.Thumb>
+                                    <Thumb
+                                        x:Name="PART_Thumb"
+                                        MinHeight="12">
+
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="{x:Type Thumb}">
+
+                                                <Border
+                                                    x:Name="ThumbBorder"
+                                                    Background="#CBD5E1"
+                                                    CornerRadius="2"
+                                                    Margin="0.5"/>
+
+                                                <ControlTemplate.Triggers>
+
+                                                    <!-- マウスオーバー時 -->
+                                                    <Trigger
+                                                        Property="IsMouseOver"
+                                                        Value="True">
+
+                                                        <Setter
+                                                            TargetName="ThumbBorder"
+                                                            Property="Background"
+                                                            Value="#93C5FD"/>
+
+                                                    </Trigger>
+
+                                                    <!-- ドラッグ中 -->
+                                                    <Trigger
+                                                        Property="IsDragging"
+                                                        Value="True">
+
+                                                        <Setter
+                                                            TargetName="ThumbBorder"
+                                                            Property="Background"
+                                                            Value="#3B82F6"/>
+
+                                                    </Trigger>
+
+                                                </ControlTemplate.Triggers>
+
+                                            </ControlTemplate>
+                                            
+                                        </Thumb.Template>
+
+                                    </Thumb>
+
+                                </Track.Thumb>
+
+                                <!-- スクロール領域の後ろ側 -->
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton
+                                        x:Name="IncreaseButton"
+                                        Command="{x:Static ScrollBar.PageDownCommand}"
+                                        Focusable="False"
+                                        IsTabStop="False"
+                                        Opacity="0"/>
+                                </Track.IncreaseRepeatButton>
+
+                            </Track>
+
+                        </Grid>
+
+                        <ControlTemplate.Triggers>
+
+                            <!-- 横スクロール時 -->
+                            <Trigger
+                                Property="Orientation"
+                                Value="Horizontal">
+
+                                <Setter
+                                    TargetName="PART_Track"
+                                    Property="IsDirectionReversed"
+                                    Value="False"/>
+
+                                <Setter
+                                    TargetName="DecreaseButton"
+                                    Property="Command"
+                                    Value="{x:Static ScrollBar.PageLeftCommand}"/>
+
+                                <Setter
+                                    TargetName="IncreaseButton"
+                                    Property="Command"
+                                    Value="{x:Static ScrollBar.PageRightCommand}"/>
+
+                                <Setter
+                                    TargetName="PART_Thumb"
+                                    Property="MinHeight"
+                                    Value="0"/>
+
+                                <Setter
+                                    TargetName="PART_Thumb"
+                                    Property="MinWidth"
+                                    Value="12"/>
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+            <!-- 横スクロールの場合 -->
+            <Style.Triggers>
+                <Trigger
+                    Property="Orientation"
+                    Value="Horizontal">
+
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="4"/>
+
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
 
     </Window.Resources>
 
@@ -2523,110 +2683,6 @@
 
                                                         </DataTemplate>
 
-                                                        <!-- 時刻選択スクロールバーのデザイン -->
-                                                        <Style
-                                                            x:Key="TimePickerScrollBarStyle"
-                                                            TargetType="{x:Type ScrollBar}">
-
-                                                            <Setter Property="Width" Value="8"/>
-                                                            <Setter Property="Background" Value="Transparent"/>
-
-                                                            <Setter Property="Template">
-                                                                <Setter.Value>
-
-                                                                    <ControlTemplate TargetType="{x:Type ScrollBar}">
-
-                                                                        <Grid
-                                                                            Width="8"
-                                                                            Background="Transparent">
-
-                                                                            <Track
-                                                                                x:Name="PART_Track"
-                                                                                Orientation="{TemplateBinding Orientation}"
-                                                                                IsDirectionReversed="True"
-                                                                                Minimum="{TemplateBinding Minimum}"
-                                                                                Maximum="{TemplateBinding Maximum}"
-                                                                                Value="{TemplateBinding Value}"
-                                                                                ViewportSize="{TemplateBinding ViewportSize}">
-
-                                                                                <!-- 上側のスクロール領域 -->
-                                                                                <Track.DecreaseRepeatButton>
-                                                                                    <RepeatButton
-                                                                                        Command="ScrollBar.PageUpCommand"
-                                                                                        Focusable="False"
-                                                                                        IsTabStop="False"
-                                                                                        Opacity="0"/>
-                                                                                </Track.DecreaseRepeatButton>
-
-                                                                                <!-- スクロールバーのつまみ -->
-                                                                                <Track.Thumb>
-
-                                                                                    <Thumb MinHeight="12">
-
-                                                                                        <Thumb.Template>
-                                                                                            <ControlTemplate TargetType="{x:Type Thumb}">
-
-                                                                                                <Border
-                                                                                                    x:Name="ThumbBorder"
-                                                                                                    Background="#CBD5E1"
-                                                                                                    CornerRadius="4"
-                                                                                                    Margin="1"/>
-
-                                                                                                <ControlTemplate.Triggers>
-
-                                                                                                    <!-- マウスオーバー時 -->
-                                                                                                    <Trigger
-                                                                                                        Property="IsMouseOver"
-                                                                                                        Value="True">
-
-                                                                                                        <Setter
-                                                                                                            TargetName="ThumbBorder"
-                                                                                                            Property="Background"
-                                                                                                            Value="#93C5FD"/>
-
-                                                                                                    </Trigger>
-
-                                                                                                    <!-- ドラッグ中 -->
-                                                                                                    <Trigger
-                                                                                                        Property="IsDragging"
-                                                                                                        Value="True">
-
-                                                                                                        <Setter
-                                                                                                            TargetName="ThumbBorder"
-                                                                                                            Property="Background"
-                                                                                                            Value="#3B82F6"/>
-
-                                                                                                    </Trigger>
-
-                                                                                                </ControlTemplate.Triggers>
-
-                                                                                            </ControlTemplate>
-                                                                                        </Thumb.Template>
-
-                                                                                    </Thumb>
-
-                                                                                </Track.Thumb>
-
-                                                                                <!-- 下側のスクロール領域 -->
-                                                                                <Track.IncreaseRepeatButton>
-                                                                                    <RepeatButton
-                                                                                        Command="ScrollBar.PageDownCommand"
-                                                                                        Focusable="False"
-                                                                                        IsTabStop="False"
-                                                                                        Opacity="0"/>
-                                                                                </Track.IncreaseRepeatButton>
-
-                                                                            </Track>
-
-                                                                        </Grid>
-
-                                                                    </ControlTemplate>
-
-                                                                </Setter.Value>
-                                                            </Setter>
-
-                                                        </Style>
-
                                                         <!-- 時刻選択ボタンの共通スタイル -->
                                                         <Style
                                                             x:Key="TimePickerActionButtonBaseStyle"
@@ -2762,7 +2818,7 @@
 
                                                                         <Style
                                                                             TargetType="{x:Type ScrollBar}"
-                                                                            BasedOn="{StaticResource TimePickerScrollBarStyle}"/>
+                                                                            BasedOn="{StaticResource CommonScrollBarStyle}"/>
 
                                                                     </ListBox.Resources>
 
@@ -2805,7 +2861,7 @@
 
                                                                         <Style
                                                                             TargetType="{x:Type ScrollBar}"
-                                                                            BasedOn="{StaticResource TimePickerScrollBarStyle}"/>
+                                                                            BasedOn="{StaticResource CommonScrollBarStyle}"/>
 
                                                                     </ListBox.Resources>
 
@@ -2887,6 +2943,13 @@
                                     <ScrollViewer
                                         HorizontalScrollBarVisibility="Auto"
                                         VerticalScrollBarVisibility="Disabled">
+
+                                        <!-- 共通スクロールバーを適用 -->
+                                        <ScrollViewer.Resources>
+                                            <Style
+                                                TargetType="{x:Type ScrollBar}"
+                                                BasedOn="{StaticResource CommonScrollBarStyle}"/>
+                                        </ScrollViewer.Resources>
 
                                         <StackPanel Orientation="Horizontal">
 
