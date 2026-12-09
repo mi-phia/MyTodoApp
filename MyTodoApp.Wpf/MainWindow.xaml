@@ -961,46 +961,46 @@
 
                             <!-- チェックボックス本体 -->
                             <Grid
-                            Grid.Column="0"
-                            Width="16"
-                            Height="16"
-                            VerticalAlignment="Center">
+                                Grid.Column="0"
+                                Width="16"
+                                Height="16"
+                                VerticalAlignment="Center">
 
                                 <!-- 四角形の枠 -->
                                 <Border
-                                x:Name="CheckBoxBorder"
-                                Width="16"
-                                Height="16"
-                                Background="White"
-                                BorderBrush="#CBD5E1"
-                                BorderThickness="1.5"
-                                CornerRadius="4"/>
+                                    x:Name="CheckBoxBorder"
+                                    Width="16"
+                                    Height="16"
+                                    Background="White"
+                                    BorderBrush="#CBD5E1"
+                                    BorderThickness="1.5"
+                                    CornerRadius="4"/>
 
                                 <!-- チェックマーク -->
                                 <Path
-                                x:Name="CheckMark"
-                                Width="12"
-                                Height="10"
-                                Data="M 1.5,5 L 4.5,8 L 10.5,1.5"
-                                Stretch="Uniform"
-                                Stroke="#60A5FA"
-                                StrokeThickness="2.6"
-                                StrokeStartLineCap="Round"
-                                StrokeEndLineCap="Round"
-                                StrokeLineJoin="Round"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Visibility="Collapsed"/>
+                                    x:Name="CheckMark"
+                                    Width="12"
+                                    Height="10"
+                                    Data="M 1.5,5 L 4.5,8 L 10.5,1.5"
+                                    Stretch="Uniform"
+                                    Stroke="#60A5FA"
+                                    StrokeThickness="2.6"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    StrokeLineJoin="Round"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed"/>
 
                             </Grid>
 
                             <!-- タスク名 -->
                             <ContentPresenter
-                            Grid.Column="1"
-                            Margin="7,0,0,0"
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            RecognizesAccessKey="True"/>
+                                Grid.Column="1"
+                                Margin="7,0,0,0"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                RecognizesAccessKey="True"/>
 
                         </Grid>
 
@@ -1014,28 +1014,28 @@
 
                                 <!-- 枠線が青に -->
                                 <Setter
-                                TargetName="CheckBoxBorder"
-                                Property="BorderBrush"
-                                Value="#60A5FA"/>
+                                    TargetName="CheckBoxBorder"
+                                    Property="BorderBrush"
+                                    Value="#60A5FA"/>
 
                             </Trigger>
 
                             <!-- チェックされたとき -->
                             <Trigger
-                            Property="IsChecked"
-                            Value="True">
+                                Property="IsChecked"
+                                Value="True">
 
                                 <!-- 枠線が青に -->
                                 <Setter
-                                TargetName="CheckBoxBorder"
-                                Property="BorderBrush"
-                                Value="#60A5FA"/>
+                                    TargetName="CheckBoxBorder"
+                                    Property="BorderBrush"
+                                    Value="#60A5FA"/>
 
                                 <!-- チェックマークを表示 -->
                                 <Setter
-                                TargetName="CheckMark"
-                                Property="Visibility"
-                                Value="Visible"/>
+                                    TargetName="CheckMark"
+                                    Property="Visibility"
+                                    Value="Visible"/>
 
                             </Trigger>
 
@@ -1396,7 +1396,6 @@
 
         </Style>
 
-
         <!-- タグ一覧：横スクロールバー -->
         <Style
             x:Key="VerticalScrollBarStyle"
@@ -1408,6 +1407,7 @@
 
         </Style>
 
+        
     </Window.Resources>
 
     
@@ -1487,7 +1487,6 @@
                             </Setter>
 
                         </Style>                          
-                        
                     </ScrollViewer.Resources>
 
                     <StackPanel>
@@ -1519,7 +1518,6 @@
 
                             <!-- リスト名の表示方法 -->
                             <ListBox.ItemTemplate>
-
                                 <DataTemplate>
 
                                     <Grid VerticalAlignment="Center">
@@ -2444,6 +2442,99 @@
                             Background="#CBD5E1"
                             Margin="0,0,0,15"/>
 
+                        <!-- アーカイブ -->
+                        <ToggleButton
+                            x:Name="ArchiveToggleButton"
+                            IsChecked="{Binding ShowArchivedOnly, Mode=TwoWay}"
+                            Height="40"
+                            HorizontalAlignment="Stretch"
+                            Background="Transparent"
+                            Foreground="#52627F"
+                            BorderThickness="0"
+                            FontSize="15"
+                            FontWeight="Bold"
+                            Margin="0,0,0,5"
+                            Cursor="Hand"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="アーカイブを表示">
+
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+
+                                    <Border
+                                        x:Name="ArchiveButtonBorder"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="8"
+                                        Padding="2,4">
+
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+
+                                            <!-- アーカイブアイコン -->
+                                            <Path
+                                                Style="{StaticResource IconPathStyle}"
+                                                Margin="1.2,0,0,0"
+                                                Width="18"
+                                                Height="18"
+                                                Data="
+                                                    M9 5H15
+                                                    M10 5V4H14V5
+                                                    M5.5 6.5H18.5
+                                                    M7 7.5L8.2 20H15.8L17 7.5
+                                                    M10.5 10V17
+                                                    M13.5 10V17
+                                                "/>
+
+                                            <ContentPresenter
+                                                    VerticalAlignment="Center"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                    <ControlTemplate.Triggers>
+
+                                        <!-- マウスオーバー -->
+                                        <Trigger
+                                            Property="IsMouseOver"
+                                            Value="True">
+
+                                            <Setter
+                                                TargetName="ArchiveButtonBorder"
+                                                Property="Background"
+                                                Value="#EFF6FF"/>
+
+                                        </Trigger>
+
+                                        <!-- 選択中 -->
+                                        <Trigger
+                                            Property="IsChecked"
+                                            Value="True">
+
+                                            <Setter
+                                                TargetName="ArchiveButtonBorder"
+                                                Property="Background"
+                                                Value="#DBEAFE"/>
+
+                                            <Setter
+                                                Property="Foreground"
+                                                Value="#2563EB"/>
+
+                                        </Trigger>
+
+                                    </ControlTemplate.Triggers>
+
+                                </ControlTemplate>
+
+                            </ToggleButton.Template>
+
+                            <TextBlock 
+                                Text="アーカイブ"
+                                Margin="4,0,0,0"/>
+
+                        </ToggleButton>
+
                         <!-- ==================== -->
                         <!--     データ管理       -->
                         <!-- ==================== -->
@@ -2738,6 +2829,29 @@
                         Height="1"
                         Background="#CBD5E1"
                         Margin="0,5,0,13"/>
+
+                    <!-- アーカイブ -->
+                    <Button
+                        Style="{StaticResource SidebarIconButtonStyle}"
+                        ToolTip="アーカイブ"
+                        Tag="Archive"
+                        Click="SidebarCompactMenuButton_Click">
+
+                        <Path
+                            Style="{StaticResource IconPathStyle}"
+                            StrokeThickness="1.2"
+                            Width="17"
+                            Height="17"
+                            Data="
+                                M9 5H15
+                                M10 5V4H14V5
+                                M5.5 6.5H18.5
+                                M7 7.5L8.2 20H15.8L17 7.5
+                                M10.5 10V17
+                                M13.5 10V17
+                            "/>
+
+                    </Button>
 
                     <Button
                         Style="{StaticResource SidebarIconButtonStyle}"
@@ -3714,7 +3828,6 @@
                         Panel.ZIndex="1"/>
 
                 <!-- 右側の画像アイコン -->
-                    <!-- 右側の画像アイコン -->
                     <Button
                         Grid.Column="2"
                         Width="118"
@@ -3885,12 +3998,108 @@
                         <Grid>
 
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <ListBox
+                            <!-- リスト全体の完了チェック -->
+                            <Border
                                 Grid.Row="0"
+                                Margin="8,5,0,0"
+                                Padding="6,5"
+                                Background="#FFFFFF"
+                                BorderBrush="#CBD5E1"
+                                BorderThickness="0,0,0,1"
+                                CornerRadius="0">
+
+                                <Border.Style>
+                                    <Style TargetType="{x:Type Border}">
+
+                                        <Setter
+                                            Property="Visibility"
+                                            Value="Visible"/>
+
+                                        <Style.Triggers>
+
+                                            <!-- 通常のタスク一覧では非表示 -->
+                                            <DataTrigger
+                                                Binding="{Binding SelectedListId}"
+                                                Value="{x:Null}">
+
+                                                <Setter
+                                                    Property="Visibility"
+                                                    Value="Collapsed"/>
+
+                                            </DataTrigger>
+
+                                            <!-- タスクがない場合も非表示 -->
+                                            <DataTrigger
+                                                Binding="{Binding CurrentListTotalCount}"
+                                                Value="0">
+
+                                                <Setter
+                                                    Property="Visibility"
+                                                    Value="Collapsed"/>
+
+                                            </DataTrigger>
+
+                                            <!-- アーカイブ中は非表示 -->
+                                            <DataTrigger
+                                                Binding="{Binding ShowArchivedOnly}"
+                                                Value="True">
+
+                                                <Setter
+                                                    Property="Visibility"
+                                                    Value="Collapsed"/>
+
+                                            </DataTrigger>
+
+                                        </Style.Triggers>
+
+                                    </Style>
+                                </Border.Style>
+
+                                <CheckBox
+                                    IsThreeState="False"
+                                    IsChecked="{Binding CurrentListCompletionState, Mode=OneWay}"
+                                    Click="AllTasksCheckBox_Click">
+
+                                    <CheckBox.Style>
+                                        <Style
+                                            TargetType="{x:Type CheckBox}"
+                                            BasedOn="{StaticResource TaskCheckBoxStyle}">
+
+                                            <!-- 未完了時の文字 -->
+                                            <Setter
+                                                Property="Content"
+                                                Value="すべて完了にする"/>
+
+                                            <Style.Triggers>
+
+                                                <!-- 完了時の文字 -->
+                                                <DataTrigger
+                                                    Binding="{Binding CurrentListCompletionState}"
+                                                    Value="True">
+
+                                                    <Setter
+                                                        Property="Content"
+                                                        Value="すべて未完了にする"/>
+
+                                                </DataTrigger>
+
+                                            </Style.Triggers>
+
+                                        </Style>
+                                        
+                                    </CheckBox.Style>
+
+                                </CheckBox>
+
+                            </Border>
+                            
+                            <ListBox
+                                Grid.Row="1"
                                 x:Name="TaskListBox"
                                 ItemsSource="{Binding TodosView}"
                                 MinHeight="220"
@@ -3918,7 +4127,6 @@
 
                                 </ListBox.Resources>
 
-
                                 <!-- スクロール領域の設定(4つめの数字を増やすとスクロールが余計に可能になる) -->
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -3940,11 +4148,11 @@
                                                     <!-- 通常の内部の余白と高さ -->
                                                     <Setter
                                                         Property="Padding"
-                                                        Value="8,6"/>
+                                                        Value="8,4"/>
 
                                                     <Setter
-                                                        Property="MinHeight"
-                                                        Value="44"/>
+                                                        Property="Height"
+                                                        Value="54"/>
 
                                                     <Setter
                                                         Property="Background"
@@ -3998,8 +4206,8 @@
                                                                 Value="8,2,8,4"/>
 
                                                             <Setter
-                                                                Property="MinHeight"
-                                                                Value="36"/>
+                                                                Property="Height"
+                                                                Value="42"/>
 
                                                         </DataTrigger>
 
@@ -4059,8 +4267,8 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="170"/>
                                                     <ColumnDefinition Width="140"/>
-                                                    <ColumnDefinition Width="44"/>
-                                                    <ColumnDefinition Width="44"/>
+                                                    <ColumnDefinition Width="36"/>
+                                                    <ColumnDefinition Width="36"/>
                                                 </Grid.ColumnDefinitions>
 
                                                 <!-- タスク名とタグ -->
@@ -4097,8 +4305,9 @@
                                                     <!-- 開閉ボタンとタスク名を横並びにする -->
                                                     <StackPanel
                                                         Orientation="Horizontal"
-                                                        VerticalAlignment="Center">
-
+                                                        VerticalAlignment="Center"
+                                                        Height="24">
+                                                        
                                                 <!-- タスク名 -->
                                                         <CheckBox
                                                             IsChecked="{Binding IsCompleted, Mode=TwoWay}"
@@ -4768,7 +4977,7 @@
                                                         Width="32"
                                                         Height="30"
                                                         Background="Transparent"
-                                                        Foreground="#64748B"
+                                                        Foreground="#94A3B8"
                                                         BorderThickness="0"
                                                         FontSize="22"
                                                         FontWeight="Bold"
@@ -4920,6 +5129,17 @@
 
                                                                                 </DataTrigger>
 
+                                                                                <!-- アーカイブ中は表示しない -->
+                                                                                <DataTrigger
+                                                                                    Binding="{Binding IsArchived}"
+                                                                                    Value="True">
+
+                                                                                    <Setter
+                                                                                        Property="Visibility"
+                                                                                        Value="Collapsed"/>
+
+                                                                                </DataTrigger>
+
                                                                             </Style.Triggers>
 
                                                                         </Style>
@@ -4927,7 +5147,6 @@
                                                                     </Button.Style>
 
                                                                 </Button>
-
 
                                                                 <!-- リストへ移動 -->
                                                                 <Button
@@ -5017,6 +5236,17 @@
 
                                                                                 </DataTrigger>
 
+                                                                                <!-- アーカイブ中は表示しない -->
+                                                                                <DataTrigger
+                                                                                    Binding="{Binding IsArchived}"
+                                                                                    Value="True">
+
+                                                                                    <Setter
+                                                                                        Property="Visibility"
+                                                                                        Value="Collapsed"/>
+
+                                                                                </DataTrigger>
+
                                                                             </Style.Triggers>
 
                                                                         </Style>
@@ -5033,8 +5263,31 @@
                                                                     HorizontalContentAlignment="Left"
                                                                     Padding="10,0"
                                                                     Margin="0,0,0,4"
-                                                                    Style="{StaticResource SecondaryButtonStyle}"
                                                                     Click="EditButton_Click">
+
+                                                                    <Button.Style>
+                                                                        <Style
+                                                                            TargetType="{x:Type Button}"
+                                                                            BasedOn="{StaticResource SecondaryButtonStyle}">
+
+                                                                            <Style.Triggers>
+
+                                                                                <!-- アーカイブ中は表示しない -->
+                                                                                <DataTrigger
+                                                                                    Binding="{Binding IsArchived}"
+                                                                                    Value="True">
+
+                                                                                    <Setter
+                                                                                        Property="Visibility"
+                                                                                        Value="Collapsed"/>
+
+                                                                                </DataTrigger>
+
+                                                                            </Style.Triggers>
+
+                                                                        </Style>
+                                                                        
+                                                                    </Button.Style>
 
                                                                     <StackPanel Orientation="Horizontal"
                                                                         VerticalAlignment="Center">
@@ -5063,7 +5316,7 @@
                                                                             Foreground="#64748B"/>
 
                                                                     </StackPanel>
-
+                                                                                                                                      
                                                                 </Button>
                                                               
                                                                 <!-- 削除 -->
@@ -5071,6 +5324,7 @@
                                                                     Width="118"
                                                                     MinWidth="0"
                                                                     Height="32"
+                                                                    Margin="0,0,0,4"
                                                                     HorizontalContentAlignment="Left"
                                                                     Padding="10,0"
                                                                     Style="{StaticResource DangerButtonStyle}"
@@ -5095,13 +5349,106 @@
 
                                                                         <!-- ボタンの文字 -->
                                                                         <TextBlock
-                                                                            Text="削除"
+                                                                            VerticalAlignment="Center"
+                                                                            Margin="7,0,0,0"
+                                                                            FontSize="13"
+                                                                            Foreground="#64748B">
+
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="{x:Type TextBlock}">
+
+                                                                                    <Setter
+                                                                                        Property="Text"
+                                                                                        Value="削除"/>
+
+                                                                                    <Style.Triggers>
+
+                                                                                        <!-- アーカイブ中は完全に削除と表示 -->
+                                                                                        <DataTrigger
+                                                                                            Binding="{Binding IsArchived}"
+                                                                                            Value="True">
+
+                                                                                            <Setter
+                                                                                                Property="Text"
+                                                                                                Value="完全に削除"/>
+
+                                                                                        </DataTrigger>
+
+                                                                                    </Style.Triggers>
+
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+
+                                                                        </TextBlock>
+
+                                                                    </StackPanel>
+
+                                                                </Button>
+
+                                                                <!-- アーカイブから元に戻す -->
+                                                                <Button
+                                                                    Width="118"
+                                                                    MinWidth="0"
+                                                                    Height="32"
+                                                                    HorizontalContentAlignment="Left"
+                                                                    Padding="10,0"                                                                    
+                                                                    Click="RestoreArchivedTodoButton_Click">
+
+                                                                    <StackPanel
+                                                                        Orientation="Horizontal"
+                                                                        VerticalAlignment="Center">
+
+                                                                        <!-- 戻すアイコン -->
+                                                                        <Path
+                                                                            Style="{StaticResource IconPathStyle}"
+                                                                            Width="18"
+                                                                            Height="18"
+                                                                            Data="
+                                                                                M18 19
+                                                                                V13
+                                                                                Q18 9 14 9
+                                                                                H5
+                                                                                M9 13
+                                                                                L5 9
+                                                                                L9 5
+                                                                            ">
+                                                                            
+
+                                                                        </Path>
+
+                                                                        <!-- ボタンの文字 -->
+                                                                        <TextBlock
+                                                                            Text="元に戻す"
                                                                             VerticalAlignment="Center"
                                                                             Margin="7,0,0,0"
                                                                             FontSize="13"
                                                                             Foreground="#64748B"/>
 
                                                                     </StackPanel>
+
+                                                                    <Button.Style>
+                                                                        <Style
+                                                                            TargetType="{x:Type Button}"
+                                                                            BasedOn="{StaticResource SecondaryButtonStyle}">
+
+                                                                            <Style.Triggers>
+
+                                                                                <!-- 通常のタスクでは非表示 -->
+                                                                                <DataTrigger
+                                                                                    Binding="{Binding IsArchived}"
+                                                                                    Value="False">
+
+                                                                                    <Setter
+                                                                                        Property="Visibility"
+                                                                                        Value="Collapsed"/>
+
+                                                                                </DataTrigger>
+
+                                                                            </Style.Triggers>
+
+                                                                        </Style>
+                                                                        
+                                                                    </Button.Style>
 
                                                                 </Button>
 
@@ -5125,13 +5472,38 @@
 
                     <!-- タスク追加ボタン -->
                             <Button
-                                Grid.Row="1"
+                                Grid.Row="2"
                                 Content="＋ タスクを追加"
                                 Height="42"
                                 Margin="8"
                                 HorizontalAlignment="Stretch"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Click="OpenTaskInputPanelButton_Click"/>
+                                Click="OpenTaskInputPanelButton_Click">
+
+                                <Button.Style>
+                                    
+                                    <Style
+                                        TargetType="{x:Type Button}"
+                                        BasedOn="{StaticResource PrimaryButtonStyle}">
+
+                                        <Style.Triggers>
+
+                                            <DataTrigger
+                                                Binding="{Binding ShowArchivedOnly}"
+                                                Value="True">
+
+                                                <Setter
+                                                    Property="Visibility"
+                                                    Value="Collapsed"/>
+
+                                            </DataTrigger>
+
+                                        </Style.Triggers>
+
+                                    </Style>
+                                    
+                                </Button.Style>
+
+                            </Button>
 
                         </Grid>
 

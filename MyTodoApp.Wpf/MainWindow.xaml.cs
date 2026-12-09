@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Controls.Primitives;
 using System.Globalization;
+using System.ComponentModel;
 
 
 namespace MyTodoApp.Wpf
@@ -32,6 +33,9 @@ namespace MyTodoApp.Wpf
 
         // 削除対象タスクの保存用
         private TodoItem? _deletingTodo;
+
+        // 完全削除モードかどうか
+        private bool _isPermanentDelete;
 
         // 追加先となる親タスクの保存用
         private TodoItem? _subtaskParent;
@@ -81,13 +85,16 @@ namespace MyTodoApp.Wpf
                 _manager,
                 _repository);
 
+            // ViewModelの表示状態の変更を監視
+            _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+
             // DataContext(参照元)にViewModelを設定
             DataContext = _viewModel;
         }
 
 
 // 以下、イベント
-        // 【追加ボタン】がクリックされたときの処理
+    // 【追加ボタン】がクリックされたときの処理
         private void AddButtun_Click(
             object sender,
             RoutedEventArgs e)
@@ -409,21 +416,47 @@ namespace MyTodoApp.Wpf
             TaskInputPanel.Visibility = Visibility.Collapsed;
             InputPanelGuidePanel.Visibility = Visibility.Collapsed;
 
-            // 見出しを変更
-            InputPanelHeaderTextBlock.Text =
-                "タスクの削除を確認します";
+            // アーカイブ内なら完全削除モード
+            _isPermanentDelete = _viewModel.ShowArchivedOnly;
 
-            // 削除確認の本文
-            BubbleDeleteConfirmationTextBlock.Text =
-                $"「{todo.Title}」を削除してもよろしいですか？\n" +
-                "この操作は取り消せません。";
+            // 見出しと本文を切り替え
+            if (_isPermanentDelete)
+            {
+                // 完全削除の場合
+                InputPanelHeaderTextBlock.Text =
+                    "完全削除を確認します";
+
+                BubbleDeleteConfirmationTextBlock.Text =
+                    $"「{todo.Title}」を完全に削除しますか？\n" +
+                    "この操作は取り消せません。";
+
+                ConfirmTaskDeleteButton.Content = "完全削除";
+
+                ConfirmTaskDeleteButton.Style =
+                    (Style)FindResource("DangerButtonStyle");
+            }
+            else
+            {
+                // アーカイブの場合
+                InputPanelHeaderTextBlock.Text =
+                    "アーカイブに移動しますか？";
+
+                BubbleDeleteConfirmationTextBlock.Text =
+                    $"「{todo.Title}」をアーカイブに移動しますか？\n" +
+                    "アーカイブからいつでも元に戻せます。";
+
+                ConfirmTaskDeleteButton.Content = "アーカイブ";
+
+                ConfirmTaskDeleteButton.Style =
+                    (Style)FindResource("PrimaryButtonStyle");
+            }
 
             // 削除確認欄を表示
             BubbleDeleteConfirmationPanel.Visibility =
                 Visibility.Visible;
         }
 
-    // ふきだしの【削除するボタン】がクリックされたとき
+        // ふきだしの【確認ボタン】がクリックされたとき
         private void ConfirmTaskDeleteButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -435,35 +468,67 @@ namespace MyTodoApp.Wpf
 
             TodoItem todo = _deletingTodo;
 
-            // DBから削除
-            bool deleted = _manager.DeleteTodoById(
-                todo.Id,
-                _repository);
+            // 操作モードを取得
+            bool isPermanentDelete = _isPermanentDelete;
 
-            // 削除確認欄を閉じる
+            bool succeeded;
+
+            if (isPermanentDelete)
+            {
+                // アーカイブ内なら完全削除
+                succeeded = _manager.DeleteTodoById(
+                    todo.Id,
+                    _repository);
+            }
+            else
+            {
+                // 通常一覧ならアーカイブに移動
+                succeeded = _manager.UpdateTodoArchiveStatusById(
+                    todo.Id,
+                    true,
+                    _repository);
+            }
+
+            // 確認画面を閉じる
             BubbleDeleteConfirmationPanel.Visibility =
                 Visibility.Collapsed;
 
-            // 削除対象を解除
+            // 対象を解除
             _deletingTodo = null;
+            _isPermanentDelete = false;
 
-            // 削除失敗
-            if (!deleted)
+            // 失敗した場合
+            if (!succeeded)
             {
                 ShowBubbleMessage(
-                    "タスクを削除できませんでした",
-                    $"「{todo.Title}」の削除に失敗しました。");
+                    isPermanentDelete
+                        ? "完全削除に失敗しました"
+                        : "アーカイブに失敗しました",
+
+                    $"「{todo.Title}」の処理を完了できませんでした。");
 
                 return;
             }
 
-            // 削除成功
-            ShowBubbleMessage(
-                "タスクを削除しました",
-                $"「{todo.Title}」の削除に成功しました。");
+            // タスク一覧を更新
+            _viewModel.TodosView.Refresh();
+
+            // 操作結果を表示
+            if (isPermanentDelete)
+            {
+                ShowBubbleMessage(
+                    "タスクを完全に削除しました",
+                    $"「{todo.Title}」を完全に削除しました。");
+            }
+            else
+            {
+                ShowBubbleMessage(
+                    "タスクをアーカイブしました",
+                    $"「{todo.Title}」をアーカイブに移動しました。");
+            }
         }
 
-    // ふきだしの【キャンセルボタン】がクリックされたとき
+        // ふきだしの【キャンセルボタン】がクリックされたとき
         private void CancelTaskDeleteButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -482,13 +547,77 @@ namespace MyTodoApp.Wpf
             // 削除対象を解除
             _deletingTodo = null;
 
+            // 操作モードをリセット
+            _isPermanentDelete = false;
+
             // キャンセル結果を表示
             ShowBubbleMessage(
                 "削除をキャンセルしました",
                 $"「{todo.Title}」は削除されていません。");
         }
 
-    // 【サブタスク追加ボタン】がクリックされたときの処理
+        // アーカイブから元に戻すボタン
+        private void RestoreArchivedTodoButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンからタスクを取得
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem todo)
+            {
+                return;
+            }
+
+            // タスク操作メニューを閉じる
+            CloseTaskActionsPopup(button);
+
+            // 復元対象を決定
+            TodoItem restoreTarget = todo;
+
+            // サブタスクの場合
+            if (todo.ParentId.HasValue)
+            {
+                TodoItem? parent = _viewModel.Todos
+                    .FirstOrDefault(
+                        item => item.Id == todo.ParentId.Value);
+
+                // 親もアーカイブされている場合は
+                // 親とサブタスクをまとめて戻す
+                if (parent?.IsArchived == true)
+                {
+                    restoreTarget = parent;
+                }
+            }
+
+            // アーカイブを解除
+            bool restored =
+                _manager.UpdateTodoArchiveStatusById(
+                    restoreTarget.Id,
+                    false,
+                    _repository);
+
+            // 失敗した場合
+            if (!restored)
+            {
+                MessageBox.Show(
+                    "タスクを元に戻せませんでした。",
+                    "復元エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            // タスク一覧を更新
+            _viewModel.TodosView.Refresh();
+
+            // 操作結果をふきだしに表示
+            ShowBubbleMessage(
+                "タスクを元に戻しました",
+                $"「{restoreTarget.Title}」を元の一覧に戻しました。");
+        }
+
+        // 【サブタスク追加ボタン】がクリックされたときの処理
         private void AddSubtaskButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -676,6 +805,87 @@ namespace MyTodoApp.Wpf
             // タスク一覧の表示を更新
                 // 未完了/完了/期限切れの絞り込みを即座に反映できるように
             _viewModel.TodosView.Refresh();
+        }
+
+        // リスト全体のチェックボックスがクリックされたとき
+        private void AllTasksCheckBox_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // チェックボックスを取得
+            if (sender is not CheckBox checkBox)
+            {
+                return;
+            }
+
+            // リストモードでなければ何もしない
+            if (!_viewModel.SelectedListId.HasValue)
+            {
+                return;
+            }
+
+            // 現在のリストID
+            int listId = _viewModel.SelectedListId.Value;
+
+            // すべて完了している場合は未完了にする
+            // それ以外の場合はすべて完了にする
+            bool isCompleted =
+                _viewModel.CurrentListCompletionState != true;
+
+            // 現在のリストに所属する親タスクを取得
+            var rootTodos = _viewModel.Todos
+                .Where(todo =>
+                    todo.ListId == listId &&
+                    !todo.ParentId.HasValue)
+                .ToList();
+
+            // 対象タスクがない場合
+            if (rootTodos.Count == 0)
+            {
+                checkBox.GetBindingExpression(
+                    ToggleButton.IsCheckedProperty)?.UpdateTarget();
+
+                return;
+            }
+
+            // 各親タスクの完了状態を更新
+            foreach (TodoItem todo in rootTodos)
+            {
+                bool updated = _manager.UpdateTodoStatusById(
+                    todo.Id,
+                    isCompleted,
+                    _repository);
+
+                // 保存に失敗した場合
+                if (!updated)
+                {
+                    // チェックボックスの表示を戻す
+                    checkBox.GetBindingExpression(
+                        ToggleButton.IsCheckedProperty)?.UpdateTarget();
+
+                    _viewModel.TodosView.Refresh();
+
+                    MessageBox.Show(
+                        "一部のタスクの保存に失敗しました。状態を確認してください。",
+                        "保存エラー",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+
+                    return;
+                }
+            }
+
+            // タスク一覧を更新
+            _viewModel.TodosView.Refresh();
+
+            // 操作結果をふきだしに表示
+            ShowBubbleMessage(
+                isCompleted
+                    ? "すべてのタスクを完了しました"
+                    : "すべてのタスクを未完了にしました",
+
+                $"「{_viewModel.CurrentListName}」のタスクを" +
+                $"すべて{(isCompleted ? "完了" : "未完了")}にしました。");
         }
 
 
@@ -1001,9 +1211,71 @@ namespace MyTodoApp.Wpf
             }
         }
 
+        // ViewModelの表示状態が変更されたとき
+        private void ViewModel_PropertyChanged(
+            object? sender,
+            PropertyChangedEventArgs e)
+        {
+            // アーカイブ表示・選択リストの変更以外は無視
+            if (e.PropertyName != nameof(TodoListViewModel.ShowArchivedOnly) &&
+                e.PropertyName != nameof(TodoListViewModel.SelectedListId))
+            {
+                return;
+            }
 
-// サイドバー関連
-    // サイドバーの【開閉ボタン】がクリックされたときの処理
+            // 削除確認画面が表示されている場合は優先する
+            if (BubbleDeleteConfirmationPanel.Visibility
+                == Visibility.Visible)
+            {
+                return;
+            }
+
+            // アーカイブを表示している場合
+            if (_viewModel.ShowArchivedOnly)
+            {
+                // アーカイブを開いたときだけ説明を表示
+                if (e.PropertyName == nameof(TodoListViewModel.ShowArchivedOnly))
+                {
+                    // 入力フォームを初期状態に戻す
+                    ResetInputForm();
+
+                    ShowInputPanelGuide(
+                        "アーカイブについて",
+                        "削除したタスクは、ここに保管されています。\n" +
+                        "「元に戻す」で元の一覧へ戻せます。\n" +
+                        "「完全に削除」すると、タスクは復元できません。");
+                }
+
+                return;
+            }
+
+            // 吹き出しの説明が表示されている場合だけ更新する
+            // （入力フォームを勝手に閉じないため）
+            if (InputPanelGuidePanel.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+
+            // カスタムリストを表示している場合
+            if (_viewModel.SelectedListId.HasValue)
+            {
+                string listName = _viewModel.CurrentListName;
+
+                ShowInputPanelGuide(
+                    listName,
+                    $"「{listName}」リストのタスクを表示しています。");
+            }
+            // 通常のタスク一覧を表示している場合
+            else
+            {
+                ShowInputPanelGuide(
+                    "タスク一覧",
+                    "タスクを追加したり、編集したりできます。");
+            }
+        }
+
+        // サイドバー関連
+        // サイドバーの【開閉ボタン】がクリックされたときの処理
         private void SidebarToggleButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1174,6 +1446,13 @@ namespace MyTodoApp.Wpf
 
                     // リスト一覧が見える位置まで移動
                     BackupExpander.BringIntoView();
+
+                    break;
+
+                case "Archive":
+
+                    // アーカイブを表示
+                    _viewModel.ShowArchivedOnly = true;
 
                     break;
             }

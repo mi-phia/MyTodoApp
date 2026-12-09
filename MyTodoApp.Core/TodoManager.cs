@@ -317,7 +317,50 @@ namespace MyTodoApp
             return true;
         }
 
-    // 編集
+        // アーカイブ状態を更新（データベースID）
+        public bool UpdateTodoArchiveStatusById(
+            int id,
+            bool isArchived,
+            TodoRepository repository)
+        {
+            // 対象タスクを取得
+            TodoItem? todo = _todos.FirstOrDefault(
+                item => item.Id == id);
+
+            if (todo == null)
+            {
+                return false;
+            }
+
+            // 子タスクを取得
+            var children = _todos
+                .Where(item => item.ParentId == todo.Id)
+                .ToList();
+
+            // データベースの状態を更新
+            bool updated =
+                repository.UpdateTodoArchiveStatusWithChildren(
+                    todo.Id,
+                    isArchived);
+
+            if (!updated)
+            {
+                return false;
+            }
+
+            // メモリ上の親タスクを更新
+            todo.IsArchived = isArchived;
+
+            // メモリ上の子タスクも更新
+            foreach (TodoItem child in children)
+            {
+                child.IsArchived = isArchived;
+            }
+
+            return true;
+        }
+
+        // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,

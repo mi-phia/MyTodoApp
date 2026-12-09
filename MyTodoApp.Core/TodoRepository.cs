@@ -84,6 +84,9 @@ namespace MyTodoApp
                 // 時刻列を確認・追加
                 EnsureTodoDueTimeColumn(connection, transaction);
 
+                // アーカイブ列を確認・追加
+                EnsureTodoArchivedColumn(connection, transaction);
+
                 // インデックスの作成
                 CreateTodoIndex(connection, transaction);
 
@@ -110,6 +113,7 @@ namespace MyTodoApp
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Title TEXT NOT NULL,
                     IsCompleted INTEGER NOT NULL DEFAULT 0,
+                    IsArchived INTEGER NOT NULL DEFAULT 0,
                     DueDate TEXT NULL,
                     DueTime TEXT NULL,
                     Priority INTEGER NOT NULL DEFAULT 2,
@@ -438,6 +442,52 @@ namespace MyTodoApp
             }
         }
 
+        // TodosテーブルにIsArchived列があるか確認・追加
+        private void EnsureTodoArchivedColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasArchivedColumn = false;
+
+            // 現在のテーブル構造を確認
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Todos);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "IsArchived")
+                    {
+                        hasArchivedColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // IsArchived列がなければ追加
+            if (!hasArchivedColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    ALTER TABLE Todos
+                    ADD COLUMN IsArchived INTEGER NOT NULL
+                    DEFAULT 0;
+                ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
+
 /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
         // 追加
         public int InsertTodo(
@@ -539,7 +589,7 @@ namespace MyTodoApp
 
             command.CommandText = @"
                 SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority, 
-                       ParentId, ListId, IsFavorite
+                       ParentId, ListId, IsFavorite, IsArchived
                 FROM Todos
                 ORDER BY Id ASC;
             ";
@@ -583,7 +633,10 @@ namespace MyTodoApp
                             : reader.GetInt32(7),
 
                         // お気に入り状態
-                        IsFavorite = reader.GetBoolean(8)
+                        IsFavorite = reader.GetBoolean(8),
+
+                        // アーカイブ状態
+                        IsArchived = reader.GetBoolean(9)
                     };
 
                     todos.Add(todo);
@@ -799,7 +852,33 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // 編集
+    // アーカイブ状態を更新（親タスクとサブタスク）
+        public bool UpdateTodoArchiveStatusWithChildren(
+            int id,
+            bool isArchived)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                UPDATE Todos
+                SET IsArchived = $isArchived
+                WHERE Id = $id
+                    OR ParentId = $id;
+            ";
+
+            command.Parameters.AddWithValue(
+                "$isArchived",
+                isArchived);
+
+            command.Parameters.AddWithValue("$id", id);
+
+            return command.ExecuteNonQuery() > 0;
+        }
+
+        // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
@@ -867,7 +946,8 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                 SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority, ParentId, ListId
+                 SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority, 
+                    ParentId, ListId, IsArchived
                  FROM Todos
                  WHERE Title LIKE $keyword ESCAPE '\';
             ";
@@ -916,7 +996,10 @@ namespace MyTodoApp
                     // 所属リストID
                     ListId = reader.IsDBNull(7)
                         ? null
-                        : reader.GetInt32(7)
+                        : reader.GetInt32(7),
+
+                    // アーカイブ状態
+                    IsArchived = reader.GetBoolean(8)
                 };
 
                 todos.Add(todo);

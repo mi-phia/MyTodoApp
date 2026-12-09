@@ -44,6 +44,9 @@ namespace MyTodoApp
         // お気に入り状態
         private bool _isFavorite;
 
+        // アーカイブ状態
+        private bool _isArchived;
+
 
 // 以下、変数のプロパティ
         // ID
@@ -197,8 +200,21 @@ namespace MyTodoApp
             }
         }
 
+        // アーカイブ状態
+        public bool IsArchived
+        {
+            get => _isArchived;
+            set
+            {
+                if (_isArchived == value) return;
 
-    // プロパティ変更通知イベント
+                _isArchived = value;
+                OnPropertyChanged();
+            }
+        }
+
+
+        // プロパティ変更通知イベント
         public event PropertyChangedEventHandler? PropertyChanged;
 
         // プロパティ変更通知
