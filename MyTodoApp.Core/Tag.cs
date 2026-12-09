@@ -15,5 +15,8 @@ namespace MyTodoApp
 
         // タグの色（初期値は青）
         public string Color { get; set; } = "#87CEFA";
+
+        // タグの表示順
+        public int SortOrder { get; set; }
     }
 }

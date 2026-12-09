@@ -1498,14 +1498,18 @@
                             FontWeight="Bold"
                             Margin="0,0,0,10"/>
 
-                        <!-- ==================== -->
-                        <!--       リスト         -->
-                        <!-- ==================== -->
-
                         <!-- 登録済みのリスト -->
                         <ListBox
                             x:Name="TodoListSelectionListBox"
+
                             PreviewMouseLeftButtonDown="TodoListSelectionListBox_PreviewMouseLeftButtonDown"
+                            PreviewMouseMove="TodoListSelectionListBox_PreviewMouseMove"
+                            PreviewMouseLeftButtonUp="TodoListSelectionListBox_PreviewMouseLeftButtonUp"
+
+                            AllowDrop="True"
+                            DragOver="TodoListSelectionListBox_DragOver"
+                            Drop="TodoListSelectionListBox_Drop"
+
                             ItemsSource="{Binding TodoLists}"
                             SelectedValuePath="Id"
                             SelectedValue="{Binding SelectedListId, Mode=TwoWay}"
@@ -1632,6 +1636,9 @@
 
                         </ListBox>
 
+                        <!-- ==================== -->
+                        <!--       リスト         -->
+                        <!-- ==================== -->
                         <Expander
                             x:Name="TodoListExpander"
                             IsExpanded="False"
@@ -2066,6 +2073,7 @@
                                     <ComboBoxItem Content="登録順"/>
                                     <ComboBoxItem Content="期限が近い順"/>
                                     <ComboBoxItem Content="優先度が高い順"/>
+                                    <ComboBoxItem Content="手動順"/>
 
                                 </ComboBox>
 
@@ -2104,7 +2112,15 @@
                                     x:Name="TagManagementListBox"
                                     ItemsSource="{Binding AvailableTags}"
                                     SelectedValuePath="Id"
+
                                     PreviewMouseLeftButtonDown="TagManagementListBox_PreviewMouseLeftButtonDown"
+                                    PreviewMouseMove="TagManagementListBox_PreviewMouseMove"
+                                    PreviewMouseLeftButtonUp="TagManagementListBox_PreviewMouseLeftButtonUp"
+
+                                    AllowDrop="True"
+                                    DragOver="TagManagementListBox_DragOver"
+                                    Drop="TagManagementListBox_Drop"
+
                                     SelectedValue="{Binding SelectedTagId, Mode=TwoWay}"
                                     SelectionMode="Single"
                                     BorderThickness="0"
@@ -2436,104 +2452,164 @@
 
                         </Expander>
 
-                    <!-- 区切り線 -->
+                        <!-- 区切り線 -->
                         <Border
                             Height="1"
                             Background="#CBD5E1"
                             Margin="0,0,0,15"/>
 
-                        <!-- アーカイブ -->
-                        <ToggleButton
-                            x:Name="ArchiveToggleButton"
-                            IsChecked="{Binding ShowArchivedOnly, Mode=TwoWay}"
-                            Height="40"
-                            HorizontalAlignment="Stretch"
-                            Background="Transparent"
-                            Foreground="#52627F"
-                            BorderThickness="0"
-                            FontSize="15"
-                            FontWeight="Bold"
-                            Margin="0,0,0,5"
-                            Cursor="Hand"
-                            FocusVisualStyle="{x:Null}"
-                            ToolTip="アーカイブを表示">
+                        <!-- アーカイブ管理 -->
+                        <Expander
+                            x:Name="ArchiveManagementExpander"
+                            IsExpanded="False"
+                            Margin="0,0,0,10"
+                            Foreground="#52627F">
 
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                            <Expander.Header>
 
-                                    <Border
-                                        x:Name="ArchiveButtonBorder"
-                                        Background="{TemplateBinding Background}"
-                                        CornerRadius="8"
-                                        Padding="2,4">
+                                <TextBlock
+                                    Text="アーカイブ管理"
+                                    FontSize="15"
+                                    FontWeight="Bold"/>
 
-                                        <StackPanel
+                            </Expander.Header>
+
+                            <StackPanel Margin="8,12,0,0">
+
+                                <!-- アーカイブ一覧 -->
+                                <ToggleButton
+                                    x:Name="ArchiveToggleButton"
+                                    IsChecked="{Binding ShowArchivedOnly, Mode=TwoWay}"
+                                    Height="40"
+                                    HorizontalAlignment="Stretch"
+                                    Background="Transparent"
+                                    Foreground="#52627F"
+                                    BorderThickness="0"
+                                    FontSize="15"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,5"
+                                    Cursor="Hand"
+                                    FocusVisualStyle="{x:Null}"
+                                    ToolTip="アーカイブを表示">
+
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="{x:Type ToggleButton}">
+
+                                            <Border
+                                                x:Name="ArchiveButtonBorder"
+                                                Background="{TemplateBinding Background}"
+                                                CornerRadius="8"
+                                                Padding="2,4">
+
+                                                <StackPanel
                                             Orientation="Horizontal"
                                             VerticalAlignment="Center">
 
-                                            <!-- アーカイブアイコン -->
-                                            <Path
-                                                Style="{StaticResource IconPathStyle}"
-                                                Margin="1.2,0,0,0"
-                                                Width="18"
-                                                Height="18"
-                                                Data="
-                                                    M9 5H15
-                                                    M10 5V4H14V5
-                                                    M5.5 6.5H18.5
-                                                    M7 7.5L8.2 20H15.8L17 7.5
-                                                    M10.5 10V17
-                                                    M13.5 10V17
-                                                "/>
+                                                    <!-- アーカイブアイコン -->
+                                                    <Path
+                                                        Style="{StaticResource IconPathStyle}"
+                                                        Margin="1.2,0,0,0"
+                                                        Width="18"
+                                                        Height="18"
+                                                        Data="
+                                                            M9 5H15
+                                                            M10 5V4H14V5
+                                                            M5.5 6.5H18.5
+                                                            M7 7.5L8.2 20H15.8L17 7.5
+                                                            M10.5 10V17
+                                                            M13.5 10V17
+                                                        "/>
 
-                                            <ContentPresenter
-                                                    VerticalAlignment="Center"/>
+                                                    <ContentPresenter
+                                                        VerticalAlignment="Center"/>
 
-                                        </StackPanel>
+                                                </StackPanel>
 
-                                    </Border>
+                                            </Border>
 
-                                    <ControlTemplate.Triggers>
+                                            <ControlTemplate.Triggers>
 
-                                        <!-- マウスオーバー -->
-                                        <Trigger
-                                            Property="IsMouseOver"
-                                            Value="True">
+                                                <!-- マウスオーバー -->
+                                                <Trigger
+                                                    Property="IsMouseOver"
+                                                    Value="True">
 
-                                            <Setter
-                                                TargetName="ArchiveButtonBorder"
-                                                Property="Background"
-                                                Value="#EFF6FF"/>
+                                                    <Setter
+                                                        TargetName="ArchiveButtonBorder"
+                                                        Property="Background"
+                                                        Value="#EFF6FF"/>
 
-                                        </Trigger>
+                                                </Trigger>
 
-                                        <!-- 選択中 -->
-                                        <Trigger
-                                            Property="IsChecked"
-                                            Value="True">
+                                                <!-- 選択中 -->
+                                                <Trigger
+                                                    Property="IsChecked"
+                                                    Value="True">
 
-                                            <Setter
-                                                TargetName="ArchiveButtonBorder"
-                                                Property="Background"
-                                                Value="#DBEAFE"/>
+                                                    <Setter
+                                                        TargetName="ArchiveButtonBorder"
+                                                        Property="Background"
+                                                        Value="#DBEAFE"/>
 
-                                            <Setter
-                                                Property="Foreground"
-                                                Value="#2563EB"/>
+                                                    <Setter
+                                                        Property="Foreground"
+                                                        Value="#2563EB"/>
 
-                                        </Trigger>
+                                                </Trigger>
 
-                                    </ControlTemplate.Triggers>
+                                            </ControlTemplate.Triggers>
 
-                                </ControlTemplate>
+                                        </ControlTemplate>
 
-                            </ToggleButton.Template>
+                                    </ToggleButton.Template>
 
-                            <TextBlock 
-                                Text="アーカイブ"
-                                Margin="4,0,0,0"/>
+                                    <TextBlock 
+                                        Text="アーカイブ一覧"
+                                        Margin="4,0,0,0"/>
 
-                        </ToggleButton>
+                                </ToggleButton>
+
+                                <!-- すべて削除 -->
+                                <Button
+                                    x:Name="DeleteAllArchivedTodosButton"
+                                    Width="200"
+                                    Height="36"
+                                    Margin="0,8,0,0"
+                                    HorizontalAlignment="Left"
+                                    Click="DeleteAllArchivedTodosButton_Click"
+                                    Style="{StaticResource DangerButtonStyle}">
+
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+
+                                        <Path
+                                            Style="{StaticResource IconPathStyle}"
+                                            Width="20"
+                                            Height="20"
+                                            Data="
+                                                M9 5H15
+                                                M10 5V4H14V5
+                                                M5.5 6.5H18.5
+                                                M7 7.5L8.2 20H15.8L17 7.5
+                                                M10.5 10V17
+                                                M13.5 10V17
+                                            "/>
+
+                                        <TextBlock
+                                            Text="すべて削除"
+                                            VerticalAlignment="Center"
+                                            Margin="7,0,0,0"
+                                            FontSize="13"
+                                            Foreground="#64748B"/>
+
+                                    </StackPanel>
+
+                                </Button>
+
+                            </StackPanel>
+
+                        </Expander>
 
                         <!-- ==================== -->
                         <!--     データ管理       -->
@@ -2853,6 +2929,7 @@
 
                     </Button>
 
+                    <!-- バックアップ -->
                     <Button
                         Style="{StaticResource SidebarIconButtonStyle}"
                         ToolTip="バックアップ"
@@ -2869,6 +2946,7 @@
                             VerticalAlignment="Center"/>
                         
                     </Button>
+                    
                 </StackPanel>
 
             </Grid>
@@ -2908,10 +2986,8 @@
                     <Grid.ColumnDefinitions>
                         <!-- ふきだし -->
                         <ColumnDefinition Width="*"/>
-
                         <!-- 吹き出しの三角形 -->
                         <ColumnDefinition Width="18"/>
-
                         <!-- アイコン -->
                         <ColumnDefinition Width="124"/>
                     </Grid.ColumnDefinitions>
@@ -2957,11 +3033,12 @@
 
                             </StackPanel>
 
-                    <!-- 入力フォーム部分 -->
+                            <!-- 入力フォーム部分 -->
                             <StackPanel
                                 x:Name="TaskInputPanel"
                                 Visibility="Collapsed">
 
+                                <!-- 名前入力 -->
                                 <StackPanel Margin="5,0,0,10">
                                 
                                     <TextBlock
@@ -2969,7 +3046,6 @@
                                         FontWeight="Bold"
                                         Margin="0,0,0,5"/>
 
-                                
                                     <TextBox
                                         x:Name="TaskInputTextBox"
                                         Width="310"
@@ -2978,9 +3054,8 @@
                                         MaxLength="30"/>
                                 
                                 </StackPanel>
-                                
-                                <Grid>
 
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -3809,11 +3884,10 @@
                             </StackPanel>
 
                         </StackPanel>
-                            
-
+                          
                     </Border>
                     
-                <!-- 吹き出しの三角形 -->
+                    <!-- 吹き出しの三角形 -->
                     <Path
                         Grid.Column="1"
                         Width="18"
@@ -3827,7 +3901,7 @@
                         Data="M 0,0 L 18,12 L 0,24"
                         Panel.ZIndex="1"/>
 
-                <!-- 右側の画像アイコン -->
+                    <!-- 右側の画像アイコン -->
                     <Button
                         Grid.Column="2"
                         Width="118"
@@ -3903,6 +3977,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
+                <!-- タイトル -->
                 <StackPanel
                     Orientation="Horizontal"
                     Grid.Row="0"
@@ -3960,6 +4035,7 @@
 
                     </StackPanel>
 
+                    <!-- 表示件数 -->
                     <StackPanel
                         Orientation="Horizontal"
                         
@@ -4003,7 +4079,7 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <!-- リスト全体の完了チェック -->
+                            <!-- 全体の完了チェック -->
                             <Border
                                 Grid.Row="0"
                                 Margin="8,5,0,0"
@@ -4097,7 +4173,8 @@
                                 </CheckBox>
 
                             </Border>
-                            
+
+                            <!-- リスト全体 -->
                             <ListBox
                                 Grid.Row="1"
                                 x:Name="TaskListBox"
@@ -4108,7 +4185,15 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                ScrollViewer.CanContentScroll="False">
+                                ScrollViewer.CanContentScroll="False"
+                                
+                                AllowDrop="True"
+                                DragOver="TaskListBox_DragOver"
+                                Drop="TaskListBox_Drop"
+                                
+                                PreviewMouseLeftButtonDown="TaskListBox_PreviewMouseLeftButtonDown"
+                                PreviewMouseMove="TaskListBox_PreviewMouseMove"
+                                PreviewMouseLeftButtonUp="TaskListBox_PreviewMouseLeftButtonUp" >
 
                                 <!-- 共通スクロールバーを適用 -->
                                 <ListBox.Resources>
@@ -4139,6 +4224,8 @@
 
                                         <!-- タスク間のボーダー -->
                                         <Border
+                                                x:Name="TaskItemBorder"
+
                                             CornerRadius="6">
                                    
                                             <!-- マウスオーバー時のデザイン -->
@@ -4259,7 +4346,7 @@
 
                                             </Border.Style>
 
-                                    <!-- 以下グリッドをボーダーの中心に置く -->
+                                            <!-- 以下グリッドをボーダーの中心に置く -->
                                             <Grid VerticalAlignment="Stretch">
 
                                                 <!-- 4列に分割 -->
@@ -4269,6 +4356,7 @@
                                                     <ColumnDefinition Width="140"/>
                                                     <ColumnDefinition Width="36"/>
                                                     <ColumnDefinition Width="36"/>
+                                                    <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
 
                                                 <!-- タスク名とタグ -->
@@ -4307,8 +4395,9 @@
                                                         Orientation="Horizontal"
                                                         VerticalAlignment="Center"
                                                         Height="24">
-                                                        
-                                                <!-- タスク名 -->
+
+                                      
+                                                        <!-- タスク名 -->
                                                         <CheckBox
                                                             IsChecked="{Binding IsCompleted, Mode=TwoWay}"
                                                             Click="TaskCheckBox_Click"
@@ -4509,7 +4598,6 @@
 
                                                 </StackPanel>
 
-                                        <!-- 期限 -->
                                                 <!-- 期限（日付・時刻） -->
                                                 <StackPanel
                                                     Grid.Column="1"
@@ -4855,7 +4943,7 @@
 
                                                 </Ellipse>
 
-                                            <!-- お気に入りボタン -->
+                                                <!-- お気に入りボタン -->
                                                 <Button
                                                     Grid.Column="3"
                                                     HorizontalAlignment="Center"
@@ -4964,7 +5052,7 @@
 
                                                 </Button>
 
-                                            <!-- タスク操作メニュー -->
+                                                <!-- タスク操作メニュー -->
                                                 <Grid
                                                     Grid.Column="4"
                                                     HorizontalAlignment="Center"
@@ -5460,6 +5548,118 @@
 
                                                 </Grid>
 
+                                                <!-- ドラッグ用ハンドル -->
+                                                <Border
+                                                    x:Name="TaskDragHandle"
+                                                    Grid.Column="5"
+                                                    Width="22"
+                                                    Height="24"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Background="Transparent"
+                                                    CornerRadius="4"
+                                                    Cursor="SizeAll"
+                                                    ToolTip="ドラッグして並び替え">
+
+                                                    <Border.Style>
+                                                        <Style TargetType="{x:Type Border}">
+
+                                                            <!-- 通常は非表示 -->
+                                                            <Setter
+                                                                Property="Visibility"
+                                                                Value="Collapsed"/>
+
+                                                            <Style.Triggers>
+
+                                                                <!-- ドラッグ可能な条件がすべて揃った場合だけ表示 -->
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+
+                                                                        <!-- 手動順 -->
+                                                                        <Condition
+                                                                            Binding="{Binding DataContext.SortMode,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                            Value="3"/>
+
+                                                                        <!-- 検索欄が空 -->
+                                                                        <Condition
+                                                                            Binding="{Binding DataContext.SearchText,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                            Value=""/>
+
+                                                                        <!-- 絞り込みなし -->
+                                                                        <Condition
+                                                                            Binding="{Binding DataContext.FilterMode,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                            Value="0"/>
+
+                                                                        <!-- タグ未選択 -->
+                                                                        <Condition
+                                                                            Binding="{Binding DataContext.SelectedTagId,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                            Value="0"/>
+
+                                                                        <!-- お気に入りのみではない -->
+                                                                        <Condition
+                                                                            Binding="{Binding DataContext.ShowFavoritesOnly,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                            Value="False"/>
+
+                                                                        <!-- アーカイブ表示ではない -->
+                                                                        <Condition
+                                                                            Binding="{Binding DataContext.ShowArchivedOnly,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                            Value="False"/>
+
+                                                                    </MultiDataTrigger.Conditions>
+
+                                                                    <Setter
+                                                                        Property="Visibility"
+                                                                        Value="Visible"/>
+
+                                                                </MultiDataTrigger>
+                                                                
+                                                                <!-- マウスを乗せたとき -->
+                                                                <Trigger
+                                                                    Property="IsMouseOver"
+                                                                    Value="True">
+
+                                                                    <Setter
+                                                                        Property="Background"
+                                                                        Value="#E8F2FC"/>
+
+                                                                </Trigger>
+
+                                                            </Style.Triggers>
+
+                                                        </Style>
+                                                    </Border.Style>
+
+                                                    <!-- 6つの点のアイコン -->
+                                                    <Path
+                                                        Width="14"
+                                                        Height="20"
+                                                        Fill="#94A3B8"
+                                                        Stretch="Fill">
+
+                                                        <Path.Data>
+                                                            <GeometryGroup>
+
+                                                                <EllipseGeometry Center="3,3" RadiusX="1.5" RadiusY="1.5"/>
+                                                                <EllipseGeometry Center="10,3" RadiusX="1.5" RadiusY="1.5"/>
+
+                                                                <EllipseGeometry Center="3,10" RadiusX="1.5" RadiusY="1.5"/>
+                                                                <EllipseGeometry Center="10,10" RadiusX="1.5" RadiusY="1.5"/>
+
+                                                                <EllipseGeometry Center="3,17" RadiusX="1.5" RadiusY="1.5"/>
+                                                                <EllipseGeometry Center="10,17" RadiusX="1.5" RadiusY="1.5"/>
+
+                                                            </GeometryGroup>
+                                                        </Path.Data>
+
+                                                    </Path>
+                                                </Border>
+
                                             </Grid>
                             
                                         </Border>
@@ -5470,7 +5670,7 @@
 
                             </ListBox>
 
-                    <!-- タスク追加ボタン -->
+                            <!-- タスク追加ボタン -->
                             <Button
                                 Grid.Row="2"
                                 Content="＋ タスクを追加"
@@ -5509,7 +5709,7 @@
 
                     </Border>
 
-                <!-- タスクが0件の場合のメッセージ -->
+                    <!-- タスクが0件の場合のメッセージ -->
                     <TextBlock
                         Text="表示できるタスクがありません&#x0a;検索条件を変更するか、新しいタスクを追加してください。"
                         HorizontalAlignment="Center"

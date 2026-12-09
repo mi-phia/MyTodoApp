@@ -87,6 +87,15 @@ namespace MyTodoApp
                 // アーカイブ列を確認・追加
                 EnsureTodoArchivedColumn(connection, transaction);
 
+                // タグの並び順列を確認・追加
+                EnsureTagSortOrderColumn(connection, transaction);
+
+                // リストの並び順列を確認・追加
+                EnsureTodoListSortOrderColumn(connection, transaction);
+
+                // タスクの並び順列を確認・追加
+                EnsureTodoSortOrderColumn(connection, transaction);
+
                 // インデックスの作成
                 CreateTodoIndex(connection, transaction);
 
@@ -117,6 +126,7 @@ namespace MyTodoApp
                     DueDate TEXT NULL,
                     DueTime TEXT NULL,
                     Priority INTEGER NOT NULL DEFAULT 2,
+                    SortOrder INTEGER NOT NULL DEFAULT 0,
 
                     -- 親タスクのID
                     ParentId INTEGER NULL,
@@ -151,6 +161,7 @@ namespace MyTodoApp
             command.ExecuteNonQuery();
         }
 
+
     // タグ用テーブルの作成
         private void CreateTagTables(
             SqliteConnection connection,
@@ -165,7 +176,8 @@ namespace MyTodoApp
                 (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     Name TEXT NOT NULL COLLATE NOCASE UNIQUE,
-                    Color TEXT NOT NULL DEFAULT '#87CEFA'
+                    Color TEXT NOT NULL DEFAULT '#87CEFA',
+                    SortOrder INTEGER NOT NULL DEFAULT 0
                 );
 
                 CREATE TABLE IF NOT EXISTS TodoTags
@@ -237,6 +249,51 @@ namespace MyTodoApp
             }
         }
 
+        // TagsテーブルにSortOrder列があるか確認
+        private void EnsureTagSortOrderColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasSortOrderColumn = false;
+
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Tags);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    // 2番目の列がカラム名
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "SortOrder")
+                    {
+                        hasSortOrderColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // SortOrder列がなければ追加
+            if (!hasSortOrderColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    ALTER TABLE Tags
+                    ADD COLUMN SortOrder INTEGER NOT NULL
+                    DEFAULT 0;
+                ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
         // TodosテーブルにParentId列があるか確認・追加
         private void EnsureTodoParentIdColumn(
             SqliteConnection connection,
@@ -297,7 +354,9 @@ namespace MyTodoApp
                 CREATE TABLE IF NOT EXISTS TodoLists
                 (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE
+                    Name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    Emoji TEXT NOT NULL DEFAULT '',
+                    SortOrder INTEGER NOT NULL DEFAULT 0
                 );
             ";
 
@@ -487,9 +546,100 @@ namespace MyTodoApp
             }
         }
 
+        // TodoListsテーブルにSortOrder列があるか確認
+        private void EnsureTodoListSortOrderColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasSortOrderColumn = false;
+
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(TodoLists);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "SortOrder")
+                    {
+                        hasSortOrderColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // SortOrder列がなければ追加
+            if (!hasSortOrderColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    ALTER TABLE TodoLists
+                    ADD COLUMN SortOrder INTEGER NOT NULL
+                    DEFAULT 0;
+                ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
+        // TodosテーブルにSortOrder列があるか確認
+        private void EnsureTodoSortOrderColumn(
+            SqliteConnection connection,
+            SqliteTransaction transaction)
+        {
+            bool hasSortOrderColumn = false;
+
+            using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+
+                command.CommandText = "PRAGMA table_info(Todos);";
+
+                using var reader = command.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    string columnName = reader.GetString(1);
+
+                    if (columnName == "SortOrder")
+                    {
+                        hasSortOrderColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            // SortOrder列がなければ追加
+            if (!hasSortOrderColumn)
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+            ALTER TABLE Todos
+            ADD COLUMN SortOrder INTEGER NOT NULL
+            DEFAULT 0;
+
+            UPDATE Todos
+            SET SortOrder = Id;
+        ";
+
+                command.ExecuteNonQuery();
+            }
+        }
+
 
 /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
-        // 追加
+    // 追加
         public int InsertTodo(
             string title,
             DateTime? dueDate = null,
@@ -505,9 +655,35 @@ namespace MyTodoApp
 
             command.CommandText = @"
                 INSERT INTO Todos
-                    (Title, IsCompleted, DueDate, DueTime, Priority, ParentId, ListId)
+                    (
+                        Title,
+                        IsCompleted,
+                        DueDate,
+                        DueTime,
+                        Priority,
+                        ParentId,
+                        ListId,
+                        SortOrder
+                    )
                 VALUES
-                    ($title, $isCompleted, $dueDate, $dueTime, $priority, $parentId, $listId);
+                    (
+                        $title,
+                        $isCompleted,
+                        $dueDate,
+                        $dueTime,
+                        $priority,
+                        $parentId,
+                        $listId,
+                        COALESCE(
+                            (
+                                SELECT MAX(SortOrder) + 1
+                                FROM Todos
+                                WHERE ListId IS $listId
+                                AND ParentId IS $parentId
+                            ),
+                            0
+                        )
+                    );
 
                 SELECT last_insert_rowid();
             ";
@@ -588,8 +764,8 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority, 
-                       ParentId, ListId, IsFavorite, IsArchived
+                SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority,
+                       ParentId, ListId, IsFavorite, IsArchived, SortOrder
                 FROM Todos
                 ORDER BY Id ASC;
             ";
@@ -636,7 +812,10 @@ namespace MyTodoApp
                         IsFavorite = reader.GetBoolean(8),
 
                         // アーカイブ状態
-                        IsArchived = reader.GetBoolean(9)
+                        IsArchived = reader.GetBoolean(9),
+
+                        // 並び順
+                        SortOrder = reader.GetInt32(10)
                     };
 
                     todos.Add(todo);
@@ -677,7 +856,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-        // 親タスクとサブタスクの完了状態を一括更新
+    // 親タスクとサブタスクの完了状態を一括更新
         public bool UpdateTodoStatusWithChildren(
             int id,
             bool isCompleted)
@@ -855,7 +1034,8 @@ namespace MyTodoApp
     // アーカイブ状態を更新（親タスクとサブタスク）
         public bool UpdateTodoArchiveStatusWithChildren(
             int id,
-            bool isArchived)
+            bool isArchived,
+            int? sortOrder = null)
         {
             using var connection = CreateConnection();
             connection.Open();
@@ -864,7 +1044,13 @@ namespace MyTodoApp
 
             command.CommandText = @"
                 UPDATE Todos
-                SET IsArchived = $isArchived
+                SET
+                    IsArchived = $isArchived,
+                    SortOrder = CASE
+                        WHEN Id = $id AND $sortOrder IS NOT NULL
+                        THEN $sortOrder
+                        ELSE SortOrder
+                    END
                 WHERE Id = $id
                     OR ParentId = $id;
             ";
@@ -875,10 +1061,52 @@ namespace MyTodoApp
 
             command.Parameters.AddWithValue("$id", id);
 
+            command.Parameters.AddWithValue(
+                "$sortOrder",
+                sortOrder.HasValue
+                    ? sortOrder.Value
+                    : DBNull.Value);
+
             return command.ExecuteNonQuery() > 0;
         }
 
-        // 編集
+    // アーカイブ済みタスクをすべて削除
+        public int DeleteAllArchivedTodos()
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 一括削除の準備
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.Transaction = transaction;
+
+                command.CommandText = @"
+                    DELETE FROM Todos
+                    WHERE IsArchived = 1;
+                ";
+
+                // 削除した件数を取得
+                int deletedCount = command.ExecuteNonQuery();
+
+                // 削除を確定
+                transaction.Commit();
+
+                return deletedCount;
+            }
+            catch
+            {
+                // 失敗した場合は元に戻す
+                transaction.Rollback();
+                throw;
+            }
+        }
+
+    // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
@@ -1008,9 +1236,66 @@ namespace MyTodoApp
             return todos;
         }
 
+    // タスクの並び順をまとめて更新
+        public void UpdateTodoSortOrders(List<TodoItem> todos)
+        {
+            // DBに接続
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // トランザクションを開始
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // タスクを順番に更新
+                for (int i = 0; i < todos.Count; i++)
+                {
+                    using var command = connection.CreateCommand();
+
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET SortOrder = $sortOrder
+                        WHERE Id = $id;
+                    ";
+
+                    // 新しい順番
+                    command.Parameters.AddWithValue(
+                        "$sortOrder",
+                        i);
+
+                    // タスクID
+                    command.Parameters.AddWithValue(
+                        "$id",
+                        todos[i].Id);
+
+                    // 更新
+                    int updated = command.ExecuteNonQuery();
+
+                    if (updated != 1)
+                    {
+                        throw new InvalidOperationException(
+                            $"タスクID {todos[i].Id} の並び順を更新できませんでした。");
+                    }
+                }
+
+                // すべて成功したら保存
+                transaction.Commit();
+            }
+            catch
+            {
+                // 失敗した場合はすべて取り消す
+                transaction.Rollback();
+
+                throw;
+            }
+        }
+
 
 /// バックアップまとめ(作成、復元)
-        // 作成
+    // 作成
         public string BackupDatabase()
         {
             string backupDirectory = Path.Combine(
@@ -1047,7 +1332,7 @@ namespace MyTodoApp
             return backupPath;
         }
 
-        // 復元
+    // 復元
         public void RestoreDatabase(string backupPath)
         {
             // 参照元の入力エラー
@@ -1157,8 +1442,15 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                INSERT INTO Tags(Name, Color)
-                VALUES ($name, $color)
+                INSERT INTO Tags(Name, Color, SortOrder)
+                VALUES (
+                    $name,
+                    $color,
+                    COALESCE(
+                        (SELECT MAX(SortOrder) + 1 FROM Tags),
+                        0
+                    )
+                )
                 ON CONFLICT(Name) DO NOTHING;
 
                 SELECT Id
@@ -1183,9 +1475,9 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Name, Color
+                SELECT Id, Name, Color, SortOrder
                 FROM Tags
-                ORDER BY Id ASC;
+                ORDER BY SortOrder ASC, Id ASC;
             ";
 
             using var reader = command.ExecuteReader();
@@ -1196,7 +1488,8 @@ namespace MyTodoApp
                 {
                     Id = reader.GetInt32(0),
                     Name = reader.GetString(1),
-                    Color = reader.GetString(2)
+                    Color = reader.GetString(2),
+                    SortOrder = reader.GetInt32(3)
                 };
 
                 tags.Add(tag);
@@ -1216,12 +1509,12 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Tags.Id, Tags.Name, Tags.Color
+                SELECT Tags.Id, Tags.Name, Tags.Color, Tags.SortOrder
                 FROM Tags
                 INNER JOIN TodoTags
                 ON Tags.Id = TodoTags.TagId
                 WHERE TodoTags.TodoId = $todoId
-                ORDER BY Tags.Id;
+                ORDER BY Tags.SortOrder ASC, Tags.Id ASC;
             ";
 
             command.Parameters.AddWithValue("$todoId", todoId);
@@ -1234,7 +1527,8 @@ namespace MyTodoApp
                 {
                     Id = reader.GetInt32(0),
                     Name = reader.GetString(1),
-                    Color = reader.GetString(2)
+                    Color = reader.GetString(2),
+                    SortOrder = reader.GetInt32(3)
                 };
 
                 tags.Add(tag);
@@ -1409,9 +1703,66 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
+    // タグの並び順をまとめて更新
+        public void UpdateTagSortOrders(List<Tag> tags)
+        {
+            // DBに接続
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // トランザクションを開始
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // タグを順番に更新
+                for (int i = 0; i < tags.Count; i++)
+                {
+                    using var command = connection.CreateCommand();
+
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE Tags
+                        SET SortOrder = $sortOrder
+                        WHERE Id = $id;
+                    ";
+
+                    // 新しい順番
+                    command.Parameters.AddWithValue(
+                        "$sortOrder",
+                        i);
+
+                    // タグID
+                    command.Parameters.AddWithValue(
+                        "$id",
+                        tags[i].Id);
+
+                    // 更新
+                    int updated = command.ExecuteNonQuery();
+
+                    if (updated != 1)
+                    {
+                        throw new InvalidOperationException(
+                            $"タグID {tags[i].Id} の並び順を更新できませんでした。");
+                    }
+                }
+
+                // すべて成功したら保存
+                transaction.Commit();
+            }
+            catch
+            {
+                // 失敗した場合はすべて取り消す
+                transaction.Rollback();
+
+                throw;
+            }
+        }
+
 
 /// リスト用操作
-    // リストの追加
+        // リストの追加
         public int InsertTodoList(
             string name,
             string emoji = "")
@@ -1454,8 +1805,15 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                INSERT INTO TodoLists(Name, Emoji)
-                VALUES ($name, $emoji);
+                INSERT INTO TodoLists(Name, Emoji, SortOrder)
+                VALUES (
+                    $name,
+                    $emoji,
+                    COALESCE(
+                        (SELECT MAX(SortOrder) + 1 FROM TodoLists),
+                        0
+                    )
+                );
 
                 SELECT last_insert_rowid();
             ";
@@ -1479,9 +1837,9 @@ namespace MyTodoApp
             using var command = connection.CreateCommand();
 
             command.CommandText = @"
-                SELECT Id, Name, Emoji
+                SELECT Id, Name, Emoji, SortOrder
                 FROM TodoLists
-                ORDER BY Id ASC;
+                ORDER BY SortOrder ASC, Id ASC;
             ";
 
             using var reader = command.ExecuteReader();
@@ -1492,7 +1850,8 @@ namespace MyTodoApp
                 {
                     Id = reader.GetInt32(0),
                     Name = reader.GetString(1),
-                    Emoji = reader.IsDBNull(2) ? "" : reader.GetString(2)
+                    Emoji = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                    SortOrder = reader.GetInt32(3)
                 };
 
                 lists.Add(todoList);
@@ -1584,10 +1943,11 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // タスクとサブタスクの所属リストを変更
+        // タスクとサブタスクの所属リストを変更
         public bool UpdateTodoListIdWithChildren(
             int id,
-            int? listId)
+            int? listId,
+            int sortOrder)
         {
             using var connection = CreateConnection();
             connection.Open();
@@ -1604,7 +1964,9 @@ namespace MyTodoApp
 
                     command.CommandText = @"
                         UPDATE Todos
-                        SET ListId = $listId
+                        SET
+                            ListId = $listId,
+                            SortOrder = $sortOrder
                         WHERE Id = $id
                             AND ParentId IS NULL;
                     ";
@@ -1617,6 +1979,10 @@ namespace MyTodoApp
                             : DBNull.Value);
 
                     command.Parameters.AddWithValue("$id", id);
+
+                    command.Parameters.AddWithValue(
+                        "$sortOrder",
+                        sortOrder);
 
                     // 対象の親タスクが存在しない場合
                     if (command.ExecuteNonQuery() != 1)
@@ -1657,6 +2023,63 @@ namespace MyTodoApp
             {
                 // エラーが発生したら元に戻す
                 transaction.Rollback();
+                throw;
+            }
+        }
+
+        // リストの並び順をまとめて更新
+        public void UpdateTodoListSortOrders(List<TodoList> lists)
+        {
+            // DBに接続
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // トランザクションを開始
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                // リストを順番に更新
+                for (int i = 0; i < lists.Count; i++)
+                {
+                    using var command = connection.CreateCommand();
+
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                        UPDATE TodoLists
+                        SET SortOrder = $sortOrder
+                        WHERE Id = $id;
+                    ";
+
+                    // 新しい順番
+                    command.Parameters.AddWithValue(
+                        "$sortOrder",
+                        i);
+
+                    // リストID
+                    command.Parameters.AddWithValue(
+                        "$id",
+                        lists[i].Id);
+
+                    // 更新
+                    int updated = command.ExecuteNonQuery();
+
+                    if (updated != 1)
+                    {
+                        throw new InvalidOperationException(
+                            $"リストID {lists[i].Id} の並び順を更新できませんでした。");
+                    }
+                }
+
+                // すべて成功したら保存
+                transaction.Commit();
+            }
+            catch
+            {
+                // 失敗した場合はすべて取り消す
+                transaction.Rollback();
+
                 throw;
             }
         }

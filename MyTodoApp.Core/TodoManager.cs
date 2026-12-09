@@ -30,6 +30,7 @@ namespace MyTodoApp
             // 登録するリストID
             int? assignedListId = listId;
 
+
             // サブタスクの場合は親タスクのリストを引き継ぐ
             TodoItem? parentTodo = null;
 
@@ -72,7 +73,16 @@ namespace MyTodoApp
                 DueTime = dueTime,
                 Priority = priority,
                 ParentId = parentId,
-                ListId = assignedListId
+                ListId = assignedListId,
+
+                // 同じ親・同じリストに所属するタスクの最後に追加
+                SortOrder = _todos
+                    .Where(item =>
+                        item.ListId == assignedListId &&
+                        item.ParentId == parentId)
+                    .Select(item => item.SortOrder)
+                    .DefaultIfEmpty(-1)
+                    .Max() + 1                  
             };
 
             // タグ情報を取得
@@ -158,7 +168,7 @@ namespace MyTodoApp
                 repository);
         }
 
-        // 完了(データベースID)(検索用)
+    // 完了(データベースID)(検索用)
         public bool CompleteTodoById(
             int id,
             TodoRepository repository)
@@ -317,7 +327,7 @@ namespace MyTodoApp
             return true;
         }
 
-        // アーカイブ状態を更新（データベースID）
+    // アーカイブ状態を更新（データベースID）
         public bool UpdateTodoArchiveStatusById(
             int id,
             bool isArchived,
@@ -337,12 +347,28 @@ namespace MyTodoApp
                 .Where(item => item.ParentId == todo.Id)
                 .ToList();
 
+            // 復元先の並び順を取得
+            int? nextSortOrder = null;
+
+            if (!isArchived)
+            {
+                nextSortOrder = _todos
+                    .Where(item =>
+                        item.Id != todo.Id &&
+                        item.ListId == todo.ListId &&
+                        item.ParentId == todo.ParentId &&
+                        !item.IsArchived)
+                    .Select(item => item.SortOrder)
+                    .DefaultIfEmpty(-1)
+                    .Max() + 1;
+            }
+
             // データベースの状態を更新
             bool updated =
                 repository.UpdateTodoArchiveStatusWithChildren(
                     todo.Id,
-                    isArchived);
-
+                    isArchived,
+                    nextSortOrder);
             if (!updated)
             {
                 return false;
@@ -350,6 +376,12 @@ namespace MyTodoApp
 
             // メモリ上の親タスクを更新
             todo.IsArchived = isArchived;
+
+            // 復元時は並び順も更新
+            if (nextSortOrder.HasValue)
+            {
+                todo.SortOrder = nextSortOrder.Value;
+            }
 
             // メモリ上の子タスクも更新
             foreach (TodoItem child in children)
@@ -360,7 +392,63 @@ namespace MyTodoApp
             return true;
         }
 
-        // 編集
+    // アーカイブ済みタスクをすべて削除
+        public int DeleteAllArchivedTodos(
+            TodoRepository repository)
+        {
+            // 削除対象のIDを集める
+            var deleteIds = new HashSet<int>(
+                _todos
+                    .Where(todo => todo.IsArchived)
+                    .Select(todo => todo.Id));
+
+            // 削除対象がなければ終了
+            if (deleteIds.Count == 0)
+            {
+                return 0;
+            }
+
+            // 削除対象の親に紐づく子タスクも集める
+            bool added;
+
+            do
+            {
+                added = false;
+
+                foreach (TodoItem todo in _todos)
+                {
+                    if (todo.ParentId.HasValue &&
+                        deleteIds.Contains(todo.ParentId.Value) &&
+                        deleteIds.Add(todo.Id))
+                    {
+                        added = true;
+                    }
+                }
+
+            } while (added);
+
+            // 削除対象の総数を保存
+            // 親タスクとサブタスクの両方を含む
+            int deletedCount = deleteIds.Count;
+
+            // データベースから一括削除
+            repository.DeleteAllArchivedTodos();
+
+            // メモリ上の一覧からも削除
+            foreach (TodoItem todo in _todos
+                .Where(todo => deleteIds.Contains(todo.Id))
+                .ToList())
+            {
+                _todos.Remove(todo);
+            }
+
+            // 親タスクの子タスク情報を更新
+            RefreshParentChildInfo();
+
+            return deletedCount;
+        }
+
+    // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
@@ -635,10 +723,21 @@ namespace MyTodoApp
                 return true;
             }
 
-            // データベースの所属先を変更
+            // 移動先の末尾となる並び順を取得
+            int nextSortOrder = _todos
+                .Where(item =>
+                    item.Id != id &&
+                    item.ListId == listId &&
+                    !item.ParentId.HasValue)
+                .Select(item => item.SortOrder)
+                .DefaultIfEmpty(-1)
+                .Max() + 1;
+
+            // データベースの所属先と並び順を変更
             bool updated = repository.UpdateTodoListIdWithChildren(
                 id,
-                listId);
+                listId,
+                nextSortOrder);
 
             if (!updated)
             {
@@ -647,6 +746,8 @@ namespace MyTodoApp
 
             // メモリ上の親タスクも更新
             todo.ListId = listId;
+
+            todo.SortOrder = nextSortOrder;
 
             // メモリ上のサブタスクも更新
             foreach (TodoItem child in _todos.Where(
@@ -658,7 +759,7 @@ namespace MyTodoApp
             return true;
         }
 
-        // データベースからリスト一覧を読み込む
+    // データベースからリスト一覧を読み込む
         public void LoadTodoListsFromDatabase(
             TodoRepository repository)
         {
@@ -722,6 +823,7 @@ namespace MyTodoApp
 
             return true;
         }
+
 
 /// その他まとめ
         // SQLとListの同期

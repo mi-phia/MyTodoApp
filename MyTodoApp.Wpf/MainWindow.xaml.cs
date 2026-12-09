@@ -37,6 +37,9 @@ namespace MyTodoApp.Wpf
         // 完全削除モードかどうか
         private bool _isPermanentDelete;
 
+        // アーカイブの一括削除モードかどうか
+        private bool _isDeletingAllArchivedTodos;
+
         // 追加先となる親タスクの保存用
         private TodoItem? _subtaskParent;
 
@@ -62,7 +65,7 @@ namespace MyTodoApp.Wpf
                 "window-settings.json");
 
 
-    // コンストラクター(初期化設定)
+        // コンストラクター(初期化設定)
         public MainWindow()
         {
             // 画面の部品に関する初期化処理
@@ -274,6 +277,7 @@ namespace MyTodoApp.Wpf
 
             // 入力フォームをリセット
             ResetInputForm();
+            ResetInputMode();
 
             // 操作結果をふきだしに表示
             ShowInputPanelGuide(reportHeader, reportBody);
@@ -295,6 +299,7 @@ namespace MyTodoApp.Wpf
         {
             // 入力内容をリセット
             ResetInputForm();
+            ResetInputMode();
 
             // ふきだしを元に戻す
             ShowInputPanelGuide();
@@ -303,12 +308,6 @@ namespace MyTodoApp.Wpf
     // 入力フォームをリセットする処理
         private void ResetInputForm()
         {
-            // 編集モードを解除
-            _editingTodo = null;
-
-            // サブタスク追加モードを解除
-            _subtaskParent = null;
-
             // タスク名を空欄にする
             TaskInputTextBox.Clear();
 
@@ -321,12 +320,23 @@ namespace MyTodoApp.Wpf
             // 優先度を「中」に戻す
             PriorityComboBox.SelectedIndex = 1;
 
-            // ボタンの表示を「追加」に戻す
-            AddButton.Content = "追加";
-
             // タグの選択を解除
             TagSelectionListBox.SelectedItems.Clear();
         }
+
+    //入力モードをリセットする処理
+        private void ResetInputMode()
+        {
+            // 編集モードを解除
+            _editingTodo = null;
+
+            // サブタスク追加モードを解除
+            _subtaskParent = null;
+
+            // ボタンの表示を「追加」に戻す
+            AddButton.Content = "追加";
+        }
+
 
     // 【編集ボタン】がクリックされた時の処理
         private void EditButton_Click(
@@ -345,6 +355,7 @@ namespace MyTodoApp.Wpf
 
             // 以前の入力状態をリセット
             ResetInputForm();
+            ResetInputMode();
 
             // 編集対象を保持
             _editingTodo = todo;
@@ -409,6 +420,7 @@ namespace MyTodoApp.Wpf
             // 入力フォームが開いていた場合は終了
             if (TaskInputPanel.Visibility == Visibility.Visible)
             {
+                ResetInputMode();
                 ResetInputForm();
             }
 
@@ -456,11 +468,47 @@ namespace MyTodoApp.Wpf
                 Visibility.Visible;
         }
 
-        // ふきだしの【確認ボタン】がクリックされたとき
+    // ふきだしの【確認ボタン】がクリックされたときの処理
         private void ConfirmTaskDeleteButton_Click(
             object sender,
             RoutedEventArgs e)
         {
+            // アーカイブの一括削除の場合
+            if (_isDeletingAllArchivedTodos)
+            {
+                // 確認画面を閉じる
+                BubbleDeleteConfirmationPanel.Visibility =
+                    Visibility.Collapsed;
+
+                // 一括削除モードを解除
+                _isDeletingAllArchivedTodos = false;
+
+                try
+                {
+                    // アーカイブをすべて削除
+                    int deletedCount =
+                        _manager.DeleteAllArchivedTodos(_repository);
+
+                    // タスク一覧を更新
+                    _viewModel.TodosView.Refresh();
+
+                    // 削除結果を吹き出しに表示
+                    ShowBubbleMessage(
+                        "アーカイブをすべて削除しました",
+                        $"アーカイブ内のタスクを {deletedCount} 件削除しました。");
+                }
+                catch (Exception ex)
+                {
+                    // 削除に失敗した場合
+                    ShowBubbleMessage(
+                        "一括削除に失敗しました",
+                        $"アーカイブの削除中にエラーが発生しました。\n{ex.Message}");
+                }
+
+                return;
+            }
+
+            // 以下、通常の1件削除の場合
             if (_deletingTodo == null)
             {
                 return;
@@ -528,16 +576,34 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // ふきだしの【キャンセルボタン】がクリックされたとき
+    // ふきだしの【キャンセルボタン】がクリックされたときの処理
         private void CancelTaskDeleteButton_Click(
             object sender,
             RoutedEventArgs e)
         {
+            // アーカイブの一括削除をキャンセルする場合
+            if (_isDeletingAllArchivedTodos)
+            {
+                // 一括削除モードを解除
+                _isDeletingAllArchivedTodos = false;
+
+                // 確認画面を閉じる
+                BubbleDeleteConfirmationPanel.Visibility =
+                    Visibility.Collapsed;
+
+                // キャンセル結果を表示
+                ShowBubbleMessage(
+                    "一括削除をキャンセルしました",
+                    "アーカイブ内のタスクは削除されていません。");
+
+                return;
+            }
+
+            // 通常の1件削除の場合
             if (_deletingTodo == null)
             {
                 return;
             }
-
             TodoItem todo = _deletingTodo;
 
             // 削除確認欄を閉じる
@@ -556,7 +622,71 @@ namespace MyTodoApp.Wpf
                 $"「{todo.Title}」は削除されていません。");
         }
 
-        // アーカイブから元に戻すボタン
+    // 【アーカイブのすべて削除ボタン】がクリックされたときの処理
+        private void DeleteAllArchivedTodosButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // すでに削除確認中なら何もしない
+            if (BubbleDeleteConfirmationPanel.Visibility
+                == Visibility.Visible)
+            {
+                return;
+            }
+
+            // 削除対象の件数を取得
+            int count = _viewModel.ArchivedTodoCount;
+
+            // アーカイブが空の場合
+            if (count == 0)
+            {
+                ShowInputPanelGuide(
+                    "アーカイブは空です",
+                    "削除するタスクはありません。");
+
+                return;
+            }
+
+            // 入力フォームが開いていた場合は終了
+            if (TaskInputPanel.Visibility == Visibility.Visible)
+            {
+                ResetInputForm();
+                ResetInputMode();
+            }
+
+            // 入力フォームと通常案内を非表示
+            TaskInputPanel.Visibility = Visibility.Collapsed;
+            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+
+            // 削除対象を解除
+            _deletingTodo = null;
+
+            // 一括削除モードにする
+            _isPermanentDelete = false;
+            _isDeletingAllArchivedTodos = true;
+
+            // 確認画面の見出し
+            InputPanelHeaderTextBlock.Text =
+                "アーカイブをすべて削除しますか？";
+
+            // 件数と確認メッセージ
+            BubbleDeleteConfirmationTextBlock.Text =
+                $"アーカイブ内のタスクは {count} 件あります。\n" +
+                "これらをすべて完全に削除しますか？\n" +
+                "この操作は取り消せません。";
+
+            // 確認ボタン
+            ConfirmTaskDeleteButton.Content = "すべて削除";
+
+            ConfirmTaskDeleteButton.Style =
+                (Style)FindResource("DangerButtonStyle");
+
+            // 削除確認欄を表示
+            BubbleDeleteConfirmationPanel.Visibility =
+                Visibility.Visible;
+        }
+
+    // 【アーカイブから元に戻すボタン】がクリックされたときの処理
         private void RestoreArchivedTodoButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -617,7 +747,7 @@ namespace MyTodoApp.Wpf
                 $"「{restoreTarget.Title}」を元の一覧に戻しました。");
         }
 
-        // 【サブタスク追加ボタン】がクリックされたときの処理
+    // 【サブタスク追加ボタン】がクリックされたときの処理
         private void AddSubtaskButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -640,6 +770,7 @@ namespace MyTodoApp.Wpf
 
             // 以前の入力状態をリセット
             ResetInputForm();
+            ResetInputMode();
 
             // 追加先の親タスクを保存
             _subtaskParent = parent;
@@ -650,7 +781,6 @@ namespace MyTodoApp.Wpf
             // 入力欄にフォーカス
             TaskInputTextBox.Focus();
         }
-
 
     // 【お気に入りボタン】がクリックされたとき
         private void FavoriteButton_Click(
@@ -807,7 +937,7 @@ namespace MyTodoApp.Wpf
             _viewModel.TodosView.Refresh();
         }
 
-        // リスト全体のチェックボックスがクリックされたとき
+    // リスト全体のチェックボックスがクリックされたとき
         private void AllTasksCheckBox_Click(
             object sender,
             RoutedEventArgs e)
@@ -890,7 +1020,7 @@ namespace MyTodoApp.Wpf
 
 
 //時計関連
-        // 時刻選択機能の初期化
+    // 時刻選択機能の初期化
         private void InitializeDueTimePicker()
         {
             // 0～23時を登録
@@ -921,7 +1051,7 @@ namespace MyTodoApp.Wpf
             DueTimePickerPopup.Opened += DueTimePickerPopup_Opened;
         }
 
-        // 時計ボタンを押したとき
+    // 時計ボタンを押したとき
         private void OpenDueTimePickerButton_Click(object sender, RoutedEventArgs e)
         {
             // 最初に選択状態を解除する
@@ -947,7 +1077,7 @@ namespace MyTodoApp.Wpf
             DueTimePickerPopup.IsOpen = true;
         }
 
-        // ポップアップが開いたとき
+    // ポップアップが開いたとき
         private void DueTimePickerPopup_Opened(object? sender, EventArgs e)
         {
             // 時と分をそれぞれ中央付近に表示する
@@ -955,7 +1085,7 @@ namespace MyTodoApp.Wpf
             ScrollSelectedItemToCenter(DueMinuteListBox);
         }
 
-        // 選択されている項目を中央にスクロールする
+    // 選択されている項目を中央にスクロールする
         private void ScrollSelectedItemToCenter(ListBox listBox)
         {
             // 選択されていない場合
@@ -1015,7 +1145,7 @@ namespace MyTodoApp.Wpf
             scrollViewer.ScrollToVerticalOffset(targetOffset);
         }
 
-        // VisualTreeの中から指定した部品を探す
+    // VisualTreeの中から指定した部品を探す
         private T? FindVisualChild<T>(DependencyObject parent)
             where T : DependencyObject
         {
@@ -1047,7 +1177,7 @@ namespace MyTodoApp.Wpf
             return null;
         }
 
-        // 時刻を決定する
+    // 時刻を決定する
         private void ApplyDueTimeButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1074,7 +1204,7 @@ namespace MyTodoApp.Wpf
             DueTimePickerPopup.IsOpen = false;
         }
 
-        // 時刻をクリアする
+    // 時刻をクリアする
         private void ClearDueTimeButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1137,7 +1267,6 @@ namespace MyTodoApp.Wpf
             InputPanelHeaderTextBlock.Text = header;
             InputPanelBodyTextBlock.Text = body;
         }
-
 
     // 操作結果をふきだしに表示する
         private void ShowBubbleMessage(
@@ -1211,7 +1340,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // ViewModelの表示状態が変更されたとき
+    // ViewModelの表示状態が変更されたとき
         private void ViewModel_PropertyChanged(
             object? sender,
             PropertyChangedEventArgs e)
@@ -1238,6 +1367,7 @@ namespace MyTodoApp.Wpf
                 {
                     // 入力フォームを初期状態に戻す
                     ResetInputForm();
+                    ResetInputMode();
 
                     ShowInputPanelGuide(
                         "アーカイブについて",
@@ -1274,8 +1404,9 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // サイドバー関連
-        // サイドバーの【開閉ボタン】がクリックされたときの処理
+
+// サイドバー関連
+    // サイドバーの【開閉ボタン】がクリックされたときの処理
         private void SidebarToggleButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1454,13 +1585,19 @@ namespace MyTodoApp.Wpf
                     // アーカイブを表示
                     _viewModel.ShowArchivedOnly = true;
 
+                    // アーカイブ管理を展開する
+                    ArchiveManagementExpander.IsExpanded = true;
+
+                    // アーカイブ管理が見える位置まで移動
+                    ArchiveManagementExpander.BringIntoView();
+
                     break;
             }
         }
 
 
 // タグ関係
-        // タグ入力フォームの【追加ボタン】がクリックされたときの処理
+    // タグ入力フォームの【追加ボタン】がクリックされたときの処理
         private void SidebarAddTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1681,7 +1818,7 @@ namespace MyTodoApp.Wpf
             SidebarTagNameTextBox.SelectAll();
         }
 
-     // タグ管理画面の【削除ボタン】がクリックされたときの処理
+    // タグ管理画面の【削除ボタン】がクリックされたときの処理
         private void DeleteTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1758,55 +1895,6 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // タグ管理画面の【タグボタン】がクリックされたときの処理
-        private void TagManagementListBox_PreviewMouseLeftButtonDown(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            // タグ一覧を取得
-            if (sender is not ListBox listBox)
-            {
-                return;
-            }
-
-            // クリックされた場所から親要素をたどる
-            DependencyObject? current =
-                e.OriginalSource as DependencyObject;
-
-            while (current != null && current != listBox)
-            {
-                // 編集・削除ボタンが押された場合は
-                // 絞り込み解除を行わない
-                if (current is Button)
-                {
-                    return;
-                }
-
-                // クリックされたタグの一覧項目を取得
-                if (current is ListBoxItem item)
-                {
-                    // すでに選択されているタグの場合
-                    if (item.IsSelected)
-                    {
-                        // 通常のクリック処理を止める
-                        e.Handled = true;
-
-                        // 選択を解除
-                        item.IsSelected = false;
-                        listBox.SelectedItem = null;
-
-                        // タグの絞り込みを解除
-                        _viewModel.SelectedTagId = 0;
-                    }
-
-                    return;
-                }
-
-                // さらに親の要素へ移動
-                current = VisualTreeHelper.GetParent(current);
-            }
-        }
-
     // タスク追加画面の【タグ追加ボタン】がクリックされたときの処理
         private void OpenTagEditorFromTaskButton_Click(
             object sender,
@@ -1828,6 +1916,62 @@ namespace MyTodoApp.Wpf
             SidebarTagNameTextBox.BringIntoView();
         }
 
+    // タグ管理画面のタグが押されたとき
+        private void TagManagementListBox_PreviewMouseLeftButtonDown(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグ情報を初期化
+            _tagDragCandidate = null;
+            _tagDragCandidateItem = null;
+            _tagDragStarted = false;
+            _tagWasSelectedOnMouseDown = false;
+
+            // クリックされた場所から親要素をたどる
+            DependencyObject? current =
+                e.OriginalSource as DependencyObject;
+
+            while (current != null && current != listBox)
+            {
+                // ボタンが押された場合は対象外
+                if (current is Button)
+                {
+                    return;
+                }
+
+                // タグの一覧項目を取得
+                if (current is ListBoxItem item)
+                {
+                    if (item.DataContext is Tag tag)
+                    {
+                        // ドラッグ対象を保存
+                        _tagDragCandidate = tag;
+
+                        _tagDragCandidateItem = item;
+
+                        // マウスを押した位置を保存
+                        _tagDragStartPoint = e.GetPosition(listBox);
+
+                        // 押した時点で選択されていたか保存
+                        _tagWasSelectedOnMouseDown =
+                            item.IsSelected;
+                    }
+
+                    return;
+                }
+
+                // 親要素へ移動
+                current = VisualTreeHelper.GetParent(current);
+            }
+        }
+
+      
 // バックアップ関連
     // 【バックアップ作成ボタン】がクリックされたときの処理
         private void BackupButton_Click(
@@ -1930,6 +2074,7 @@ namespace MyTodoApp.Wpf
 
                 // 入力フォームをリセット
                 ResetInputForm();
+                ResetInputMode();
 
                 // ふきだしを元に戻す(?)
                 ShowInputPanelGuide();
@@ -1963,7 +2108,7 @@ namespace MyTodoApp.Wpf
 
 
 // リスト関連
-    // リストがクリックされたときの処理
+    // リストが押されたとき
         private void TodoListSelectionListBox_PreviewMouseLeftButtonDown(
             object sender,
             MouseButtonEventArgs e)
@@ -1974,20 +2119,32 @@ namespace MyTodoApp.Wpf
                 return;
             }
 
-            // クリックされた場所にあるListBoxItemを取得
+            // ドラッグ情報を初期化
+            _listDragCandidate = null;
+            _listDragCandidateItem = null;
+            _listDragStarted = false;
+            _listWasSelectedOnMouseDown = false;
+
+            // クリックされた項目を取得
             ListBoxItem? clickedItem =
-                ItemsControl.ContainerFromElement(
-                    listBox,
-                    e.OriginalSource as DependencyObject) as ListBoxItem;
+                GetTodoListBoxItem(
+                    e.OriginalSource as DependencyObject,
+                    listBox);
 
-            // すでに選択されている項目なら
-            if (clickedItem?.IsSelected == true)
+            // リストを取得
+            if (clickedItem?.DataContext is TodoList todoList)
             {
-                // 選択を解除
-                listBox.SelectedItem = null;
+                // ドラッグ対象を保存
+                _listDragCandidate = todoList;
 
-                // 通常のクリック処理による再選択を防ぐ
-                e.Handled = true;
+                _listDragCandidateItem = clickedItem;
+
+                // マウスを押した位置を保存
+                _listDragStartPoint = e.GetPosition(listBox);
+
+                // 押した時点で選択されていたか保存
+                _listWasSelectedOnMouseDown =
+                    clickedItem.IsSelected;
             }
         }
 
@@ -2410,7 +2567,7 @@ namespace MyTodoApp.Wpf
 
 
 // ウィンドウ情報関連
-     // ウィンドウを閉じるときの処理
+    // ウィンドウを閉じるときの処理
         private void Window_Closing(
             object? sender,
             System.ComponentModel.CancelEventArgs e)
@@ -2588,5 +2745,1118 @@ namespace MyTodoApp.Wpf
             // サイドバーの折りたたみ状態
             public bool IsSidebarCollapsed { get; set; }
         }
+
+
+// ドラッグ変数関連
+        // タグのドラッグ開始位置
+        private Point _tagDragStartPoint;
+
+        // ドラッグ対象のタグ
+        private Tag? _tagDragCandidate;
+
+        // ドラッグ対象のListBoxItem
+        private ListBoxItem? _tagDragCandidateItem;
+
+        // ドラッグが開始されたか
+        private bool _tagDragStarted;
+
+        // マウスを押したとき、タグが選択済みだったか
+        private bool _tagWasSelectedOnMouseDown;
+
+
+        // リストのドラッグ開始位置
+        private Point _listDragStartPoint;
+
+        // ドラッグ対象のリスト
+        private TodoList? _listDragCandidate;
+
+        // ドラッグ対象のListBoxItem
+        private ListBoxItem? _listDragCandidateItem;
+
+        // ドラッグが開始されたか
+        private bool _listDragStarted;
+
+        // マウスを押したとき、リストが選択済みだったか
+        private bool _listWasSelectedOnMouseDown;
+
+        // タスクのドラッグ開始位置
+        private Point _taskDragStartPoint;
+
+        // ドラッグ対象のタスク
+        private TodoItem? _taskDragCandidate;
+
+        // ドラッグが開始されたかどうか
+        private bool _taskDragStarted;
+
+        // ドロップ先として強調表示しているタスク
+        private ListBoxItem? _taskDropTargetItem;
+
+        // 強調表示するタスクの枠
+        private Border? _taskDropTargetBorder;
+
+// ドラッグ処理関係
+        // タスクのドラッグが始まったとき
+        private void TaskListBox_PreviewMouseLeftButtonDown(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            // 前回のドラッグ情報をリセット
+            ResetTaskDragState();
+
+            // 手動順で、絞り込みがない場合だけ許可
+            if (_viewModel.SortMode != 3 ||
+                !string.IsNullOrWhiteSpace(_viewModel.SearchText) ||
+                _viewModel.FilterMode != 0 ||
+                _viewModel.SelectedTagId != 0 ||
+                _viewModel.ShowFavoritesOnly ||
+                _viewModel.ShowArchivedOnly)
+            {
+                return;
+            }
+
+            // 6つの点の上で押されたか確認
+            DependencyObject? source =
+                e.OriginalSource as DependencyObject;
+
+            if (!IsTaskDragHandle(source))
+            {
+                return;
+            }
+
+            // 押されたタスクを取得
+            ListBoxItem? item =
+                ItemsControl.ContainerFromElement(
+                    TaskListBox,
+                    source) as ListBoxItem;
+
+            if (item?.DataContext is not TodoItem todo)
+            {
+                return;
+            }
+
+            // ドラッグ対象と開始位置を記録
+            _taskDragCandidate = todo;
+            _taskDragStartPoint = e.GetPosition(TaskListBox);
+        }
+
+        // マウスが動いたとき
+        private void TaskListBox_PreviewMouseMove(
+            object sender,
+            MouseEventArgs e)
+        {
+            // 対象がない、またはドラッグ中なら何もしない
+            if (_taskDragCandidate == null ||
+                _taskDragStarted ||
+                e.LeftButton != MouseButtonState.Pressed)
+            {
+                return;
+            }
+
+            // 現在のマウス位置
+            Point currentPosition = e.GetPosition(TaskListBox);
+
+            // 一定以上動いたか確認
+            if (Math.Abs(currentPosition.X - _taskDragStartPoint.X)
+                    < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(currentPosition.Y - _taskDragStartPoint.Y)
+                    < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+
+            // ドラッグ開始
+            _taskDragStarted = true;
+
+            // ドラッグ対象の表示部品を取得
+            ListBoxItem? draggedItem =
+                TaskListBox.ItemContainerGenerator.ContainerFromItem(
+                    _taskDragCandidate) as ListBoxItem;
+
+            // ドラッグ中は少し透明にする
+            if (draggedItem != null)
+            {
+                draggedItem.Opacity = 0.45;
+            }
+
+            try
+            {
+                DragDrop.DoDragDrop(
+                    TaskListBox,
+                    _taskDragCandidate,
+                    DragDropEffects.Move);
+            }
+            finally
+            {
+                // ドラッグ終了後は元の表示に戻す
+                if (draggedItem != null)
+                {
+                    draggedItem.ClearValue(UIElement.OpacityProperty);
+                }
+
+                ResetTaskDragState();
+            }
+        }
+
+        // マウスボタンを離したとき
+        private void TaskListBox_PreviewMouseLeftButtonUp(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            ResetTaskDragState();
+        }
+
+        // ドラッグ用アイコンの上で押されたか確認
+        private bool IsTaskDragHandle(DependencyObject? element)
+        {
+            while (element != null && element != TaskListBox)
+            {
+                if (element is FrameworkElement frameworkElement &&
+                    frameworkElement.Name == "TaskDragHandle")
+                {
+                    return true;
+                }
+
+                element = VisualTreeHelper.GetParent(element);
+            }
+
+            return false;
+        }
+
+        // ドラッグ情報をリセット
+        private void ResetTaskDragState()
+        {
+            // ドロップ先の強調表示を解除
+            ClearTaskDropTargetHighlight();
+
+            _taskDragCandidate = null;
+            _taskDragStarted = false;
+            _taskDragStartPoint = new Point();
+        }
+
+        // 手動並び替えが可能な状態か確認
+        private bool CanManuallyReorderTasks()
+        {
+            return
+                _viewModel.SortMode == 3 &&
+                string.IsNullOrWhiteSpace(_viewModel.SearchText) &&
+                _viewModel.FilterMode == 0 &&
+                _viewModel.SelectedTagId == 0 &&
+                !_viewModel.ShowFavoritesOnly &&
+                !_viewModel.ShowArchivedOnly;
+        }
+
+        // ドロップ先のタスクを取得
+        private TodoItem? GetTaskDropTarget(DragEventArgs e)
+        {
+            DependencyObject? source =
+                e.OriginalSource as DependencyObject;
+
+            ListBoxItem? item =
+                ItemsControl.ContainerFromElement(
+                    TaskListBox,
+                    source) as ListBoxItem;
+
+            return item?.DataContext as TodoItem;
+        }
+
+        // ドラッグ中の処理
+        private void TaskListBox_DragOver(
+            object sender,
+            DragEventArgs e)
+        {
+            if (!CanManuallyReorderTasks() ||
+                !e.Data.GetDataPresent(typeof(TodoItem)))
+            {
+                ClearTaskDropTargetHighlight();
+
+                e.Effects = DragDropEffects.None;
+                e.Handled = true;
+                return;
+            }
+
+            TodoItem? draggedTodo =
+                e.Data.GetData(typeof(TodoItem)) as TodoItem;
+
+            TodoItem? targetTodo =
+                GetTaskDropTarget(e);
+
+            // ドラッグ対象を確認
+            if (draggedTodo == null || draggedTodo.IsArchived)
+            {
+                ClearTaskDropTargetHighlight();
+                e.Effects = DragDropEffects.None;
+            }
+            // 空白部分なら末尾への移動を許可
+            else if (targetTodo == null)
+            {
+                ClearTaskDropTargetHighlight();
+                e.Effects = DragDropEffects.Move;
+            }
+            // 移動できないタスクの場合
+            else if (
+                draggedTodo.Id == targetTodo.Id ||
+                targetTodo.IsArchived ||
+                draggedTodo.ListId != targetTodo.ListId ||
+                draggedTodo.ParentId != targetTodo.ParentId)
+            {
+                ClearTaskDropTargetHighlight();
+                e.Effects = DragDropEffects.None;
+            }
+            else
+            {
+                // ドロップ先の行を取得
+                ListBoxItem? targetItem =
+                    ItemsControl.ContainerFromElement(
+                        TaskListBox,
+                        e.OriginalSource as DependencyObject)
+                    as ListBoxItem;
+
+                // ドロップ先を強調表示
+                SetTaskDropTargetHighlight(targetItem);
+
+                e.Effects = DragDropEffects.Move;
+            }
+
+            e.Handled = true;
+        }
+
+        // ドロップしたときの処理
+        private void TaskListBox_Drop(
+            object sender,
+            DragEventArgs e)
+        {
+            if (!CanManuallyReorderTasks())
+            {
+                return;
+            }
+
+            // 移動するタスク
+            TodoItem? draggedTodo =
+                e.Data.GetData(typeof(TodoItem)) as TodoItem;
+
+            // ドロップ先のタスク
+            TodoItem? targetTodo =
+                GetTaskDropTarget(e);
+
+            if (draggedTodo == null || draggedTodo.IsArchived)
+            {
+                return;
+            }
+
+            // タスク上にドロップした場合は同じグループか確認
+            if (targetTodo != null &&
+                (targetTodo.IsArchived ||
+                 draggedTodo.Id == targetTodo.Id ||
+                 draggedTodo.ListId != targetTodo.ListId ||
+                 draggedTodo.ParentId != targetTodo.ParentId))
+            {
+                return;
+            }
+
+            // 同じ親・同じリストのタスクだけ取得
+            List<TodoItem> siblings = _viewModel.Todos
+                .Where(todo =>
+                    todo.ListId == draggedTodo.ListId &&
+                    todo.ParentId == draggedTodo.ParentId &&
+                    !todo.IsArchived)
+                .OrderBy(todo => todo.SortOrder)
+                .ThenBy(todo => todo.Id)
+                .ToList();
+
+            // 移動前の位置
+            int oldIndex = siblings.FindIndex(
+                todo => todo.Id == draggedTodo.Id);
+
+            if (oldIndex < 0)
+            {
+                return;
+            }
+
+            int newIndex;
+
+            // 空白部分にドロップした場合は末尾
+            if (targetTodo == null)
+            {
+                newIndex = siblings.Count - 1;
+            }
+            else
+            {
+                // ドロップ先の位置
+                int targetIndex = siblings.FindIndex(
+                    todo => todo.Id == targetTodo.Id);
+
+                if (targetIndex < 0)
+                {
+                    return;
+                }
+
+                ListBoxItem? targetItem =
+                    ItemsControl.ContainerFromElement(
+                        TaskListBox,
+                        e.OriginalSource as DependencyObject)
+                    as ListBoxItem;
+
+                if (targetItem == null)
+                {
+                    return;
+                }
+
+                // ドロップ位置を取得
+                Point position = e.GetPosition(targetItem);
+
+                // 上半分なら前、下半分なら後ろ
+                newIndex = targetIndex;
+
+                if (position.Y >= targetItem.ActualHeight / 2)
+                {
+                    newIndex++;
+                }
+
+                // 元の位置を取り除く影響を補正
+                if (oldIndex < newIndex)
+                {
+                    newIndex--;
+                }
+            }
+
+            // 移動がない場合は終了
+            if (oldIndex == newIndex)
+            {
+                return;
+            }
+
+            // 並び替え
+            siblings.RemoveAt(oldIndex);
+
+            newIndex = Math.Clamp(
+                newIndex,
+                0,
+                siblings.Count);
+
+            siblings.Insert(
+                newIndex,
+                draggedTodo);
+
+            // データベースに保存
+            try
+            {
+                _repository.UpdateTodoSortOrders(siblings);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"並び替えの保存に失敗しました。\n{ex.Message}",
+                    "保存エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                return;
+            }
+
+            // 画面上の並び順を更新
+            for (int i = 0; i < siblings.Count; i++)
+            {
+                siblings[i].SortOrder = i;
+            }
+
+            // 一覧を再表示
+            _viewModel.TodosView.Refresh();
+
+            e.Handled = true;
+        }
+
+        // ドロップ先のタスクを強調表示
+        private void SetTaskDropTargetHighlight(ListBoxItem? item)
+        {
+            // 同じタスクなら何もしない
+            if (_taskDropTargetItem == item)
+            {
+                return;
+            }
+
+            // 前の強調表示を解除
+            ClearTaskDropTargetHighlight();
+
+            if (item == null)
+            {
+                return;
+            }
+
+            // タスクの外側のBorderを取得
+            Border? border = FindTaskItemBorder(item);
+
+            if (border == null)
+            {
+                return;
+            }
+
+            _taskDropTargetItem = item;
+            _taskDropTargetBorder = border;
+
+            // 背景を青色にする
+            border.Background =
+                new SolidColorBrush(Color.FromRgb(219, 234, 254));
+
+            // 枠線を青色にする
+            border.BorderBrush =
+                new SolidColorBrush(Color.FromRgb(37, 99, 235));
+
+            // 枠線を太くする
+            border.BorderThickness = new Thickness(2);
+        }
+
+        // タスクの外側のBorderを探す
+        private Border? FindTaskItemBorder(DependencyObject parent)
+        {
+            if (parent is Border border &&
+                border.Name == "TaskItemBorder")
+            {
+                return border;
+            }
+
+            for (int i = 0;
+                 i < VisualTreeHelper.GetChildrenCount(parent);
+                 i++)
+            {
+                DependencyObject child =
+                    VisualTreeHelper.GetChild(parent, i);
+
+                Border? result = FindTaskItemBorder(child);
+
+                if (result != null)
+                {
+                    return result;
+                }
+            }
+
+            return null;
+        }
+
+        // ドロップ先の強調表示を解除
+        private void ClearTaskDropTargetHighlight()
+        {
+            if (_taskDropTargetBorder != null)
+            {
+                _taskDropTargetBorder.ClearValue(
+                    Border.BackgroundProperty);
+
+                _taskDropTargetBorder.ClearValue(
+                    Border.BorderBrushProperty);
+
+                _taskDropTargetBorder.ClearValue(
+                    Border.BorderThicknessProperty);
+
+                _taskDropTargetBorder = null;
+            }
+
+            _taskDropTargetItem = null;
+        }
+
+
+        // タグ管理画面でマウスを移動したとき
+        private void TagManagementListBox_PreviewMouseMove(
+            object sender,
+            MouseEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグ対象がない場合は何もしない
+            if (_tagDragCandidate == null)
+            {
+                return;
+            }
+
+            // 左ボタンが押されていない場合は何もしない
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                return;
+            }
+
+            // すでにドラッグが始まっている場合は何もしない
+            if (_tagDragStarted)
+            {
+                return;
+            }
+
+            // 現在のマウス位置
+            Point currentPosition = e.GetPosition(listBox);
+
+            // マウスの移動距離を確認
+            double horizontalMove = Math.Abs(
+                currentPosition.X - _tagDragStartPoint.X);
+
+            double verticalMove = Math.Abs(
+                currentPosition.Y - _tagDragStartPoint.Y);
+
+            // 一定距離を移動するまではドラッグしない
+            if (horizontalMove < SystemParameters.MinimumHorizontalDragDistance &&
+                verticalMove < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+
+            // ドラッグ開始
+            _tagDragStarted = true;
+
+            // タグをドラッグデータとして渡す
+            DragDrop.DoDragDrop(
+                listBox,
+                _tagDragCandidate,
+                DragDropEffects.Move);
+        }
+
+        // タグ管理画面でマウスを離したとき
+        private void TagManagementListBox_PreviewMouseLeftButtonUp(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグ後なら絞り込み解除を行わない
+            if (_tagDragStarted)
+            {
+                ResetTagDragState();
+                return;
+            }
+
+            // 選択済みタグをクリックした場合
+            if (_tagWasSelectedOnMouseDown &&
+                _tagDragCandidateItem != null)
+            {
+                // マウスを離した場所の項目を取得
+                ListBoxItem? releasedItem =
+                    GetTagListBoxItem(
+                        e.OriginalSource as DependencyObject,
+                        listBox);
+
+                // 同じタグ上でマウスを離した場合だけ解除
+                if (releasedItem == _tagDragCandidateItem)
+                {
+                    e.Handled = true;
+
+                    releasedItem.IsSelected = false;
+
+                    listBox.SelectedItem = null;
+
+                    // タグの絞り込みを解除
+                    _viewModel.SelectedTagId = 0;
+                }
+            }
+
+            // ドラッグ情報を初期化
+            ResetTagDragState();
+        }
+
+        // マウス位置からListBoxItemを取得
+        private static ListBoxItem? GetTagListBoxItem(
+            DependencyObject? current,
+            ListBox listBox)
+        {
+            while (current != null && current != listBox)
+            {
+                if (current is ListBoxItem item)
+                {
+                    return item;
+                }
+
+                current = VisualTreeHelper.GetParent(current);
+            }
+
+            return null;
+        }
+
+        // ドラッグ情報を初期状態に戻す
+        private void ResetTagDragState()
+        {
+            _tagDragCandidate = null;
+
+            _tagDragCandidateItem = null;
+
+            _tagDragStarted = false;
+
+            _tagWasSelectedOnMouseDown = false;
+        }
+
+        // タグをドラッグしているとき
+        private void TagManagementListBox_DragOver(
+            object sender,
+            DragEventArgs e)
+        {
+            // タグ以外のデータは受け付けない
+            if (e.Data.GetDataPresent(typeof(Tag)))
+            {
+                e.Effects = DragDropEffects.Move;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+            }
+
+            e.Handled = true;
+        }
+
+        // タグをドロップしたとき
+        private void TagManagementListBox_Drop(
+            object sender,
+            DragEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグされたタグを取得
+            if (e.Data.GetData(typeof(Tag)) is not Tag draggedTag)
+            {
+                return;
+            }
+
+            // 現在のタグ一覧を取得
+            List<Tag> currentTags =
+                _viewModel.AvailableTags.ToList();
+
+            // 移動元の位置を取得
+            int oldIndex = currentTags.FindIndex(
+                tag => tag.Id == draggedTag.Id);
+
+            if (oldIndex < 0)
+            {
+                return;
+            }
+
+            // ドロップ先の項目を取得
+            ListBoxItem? targetItem =
+                GetTagListBoxItem(
+                    e.OriginalSource as DependencyObject,
+                    listBox);
+
+            int newIndex;
+
+            // タグの上にドロップした場合
+            if (targetItem?.DataContext is Tag targetTag)
+            {
+                int targetIndex = currentTags.FindIndex(
+                    tag => tag.Id == targetTag.Id);
+
+                // ドロップ先が見つからない場合
+                if (targetIndex < 0)
+                {
+                    return;
+                }
+
+                // タグの中央より右側なら後ろに配置
+                Point dropPosition = e.GetPosition(targetItem);
+
+                bool insertAfter =
+                    dropPosition.X >= targetItem.ActualWidth / 2;
+
+                newIndex = targetIndex + (insertAfter ? 1 : 0);
+            }
+            else
+            {
+                // タグのない場所なら最後に配置
+                newIndex = currentTags.Count;
+            }
+
+            // 移動元を取り除いた後の位置に調整
+            if (oldIndex < newIndex)
+            {
+                newIndex--;
+            }
+
+            // 配列の範囲内に調整
+            newIndex = Math.Clamp(
+                newIndex,
+                0,
+                currentTags.Count - 1);
+
+            // 同じ位置なら何もしない
+            if (oldIndex == newIndex)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            // 新しい並び順を作成
+            List<Tag> reorderedTags = currentTags.ToList();
+
+            Tag movedTag = reorderedTags[oldIndex];
+
+            reorderedTags.RemoveAt(oldIndex);
+
+            reorderedTags.Insert(newIndex, movedTag);
+
+            try
+            {
+                // データベースに保存
+                _repository.UpdateTagSortOrders(reorderedTags);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"タグの並び替えに失敗しました。\n{ex.Message}",
+                    "並び替えエラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                e.Handled = true;
+                return;
+            }
+
+            // タグ管理画面の順番を変更
+            _viewModel.AvailableTags.Move(
+                oldIndex,
+                newIndex);
+
+            // 新しい順番をタグに反映
+            for (int i = 0; i < _viewModel.AvailableTags.Count; i++)
+            {
+                _viewModel.AvailableTags[i].SortOrder = i;
+            }
+
+            // 絞り込み用タグ一覧も並び替える
+            int oldFilterIndex =
+                _viewModel.TagFilters.ToList().FindIndex(
+                    tag => tag.Id == draggedTag.Id);
+
+            if (oldFilterIndex >= 0)
+            {
+                _viewModel.TagFilters.Move(
+                    oldFilterIndex,
+                    newIndex + 1);
+            }
+
+            // タスクに登録済みのタグにも新しい順番を反映
+            Dictionary<int, int> sortOrderByTagId =
+                reorderedTags
+                    .Select((tag, index) => new
+                    {
+                        tag.Id,
+                        SortOrder = index
+                    })
+                    .ToDictionary(
+                        item => item.Id,
+                        item => item.SortOrder);
+
+            foreach (TodoItem todo in _viewModel.Todos)
+            {
+                // タスク側のタグに新しい順番を設定
+                foreach (Tag tag in todo.Tags)
+                {
+                    if (sortOrderByTagId.TryGetValue(
+                        tag.Id,
+                        out int sortOrder))
+                    {
+                        tag.SortOrder = sortOrder;
+                    }
+                }
+
+                // タスク側のタグを並び替える
+                List<Tag> orderedTags = todo.Tags
+                    .OrderBy(tag => tag.SortOrder)
+                    .ThenBy(tag => tag.Id)
+                    .ToList();
+
+                for (int i = 0; i < orderedTags.Count; i++)
+                {
+                    int currentIndex =
+                        todo.Tags.IndexOf(orderedTags[i]);
+
+                    if (currentIndex != i)
+                    {
+                        todo.Tags.Move(currentIndex, i);
+                    }
+                }
+            }
+
+            e.Handled = true;
+        }
+
+
+        // リスト上でマウスを移動したとき
+        private void TodoListSelectionListBox_PreviewMouseMove(
+            object sender,
+            MouseEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグ対象がない場合
+            if (_listDragCandidate == null)
+            {
+                return;
+            }
+
+            // 左ボタンが押されていない場合
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                return;
+            }
+
+            // すでにドラッグ中の場合
+            if (_listDragStarted)
+            {
+                return;
+            }
+
+            // 現在のマウス位置
+            Point currentPosition = e.GetPosition(listBox);
+
+            // 移動距離
+            double horizontalMove = Math.Abs(
+                currentPosition.X - _listDragStartPoint.X);
+
+            double verticalMove = Math.Abs(
+                currentPosition.Y - _listDragStartPoint.Y);
+
+            // 一定距離まではドラッグしない
+            if (horizontalMove < SystemParameters.MinimumHorizontalDragDistance &&
+                verticalMove < SystemParameters.MinimumVerticalDragDistance)
+            {
+                return;
+            }
+
+            // ドラッグ開始
+            _listDragStarted = true;
+
+            // リストをドラッグデータとして渡す
+            DragDrop.DoDragDrop(
+                listBox,
+                _listDragCandidate,
+                DragDropEffects.Move);
+
+            // ドラッグ情報を初期化
+            ResetTodoListDragState();
+        }
+
+        // リスト上でマウスを離したとき
+        private void TodoListSelectionListBox_PreviewMouseLeftButtonUp(
+            object sender,
+            MouseButtonEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグ後なら選択解除を行わない
+            if (_listDragStarted)
+            {
+                ResetTodoListDragState();
+                return;
+            }
+
+            // 選択済みのリストをクリックした場合
+            if (_listWasSelectedOnMouseDown &&
+                _listDragCandidateItem != null)
+            {
+                // マウスを離した場所の項目を取得
+                ListBoxItem? releasedItem =
+                    GetTodoListBoxItem(
+                        e.OriginalSource as DependencyObject,
+                        listBox);
+
+                // 同じリスト上で離した場合だけ選択解除
+                if (releasedItem == _listDragCandidateItem)
+                {
+                    e.Handled = true;
+
+                    releasedItem.IsSelected = false;
+
+                    listBox.SelectedItem = null;
+                }
+            }
+
+            // ドラッグ情報を初期化
+            ResetTodoListDragState();
+        }
+
+        // マウス位置からListBoxItemを取得
+        private static ListBoxItem? GetTodoListBoxItem(
+            DependencyObject? current,
+            ListBox listBox)
+        {
+            while (current != null && current != listBox)
+            {
+                if (current is ListBoxItem item)
+                {
+                    return item;
+                }
+
+                current = VisualTreeHelper.GetParent(current);
+            }
+
+            return null;
+        }
+
+        // リストのドラッグ情報を初期状態に戻す
+        private void ResetTodoListDragState()
+        {
+            _listDragCandidate = null;
+
+            _listDragCandidateItem = null;
+
+            _listDragStarted = false;
+
+            _listWasSelectedOnMouseDown = false;
+        }
+
+        // リストをドラッグしているとき
+        private void TodoListSelectionListBox_DragOver(
+            object sender,
+            DragEventArgs e)
+        {
+            // リスト以外のデータは受け付けない
+            if (e.Data.GetDataPresent(typeof(TodoList)))
+            {
+                e.Effects = DragDropEffects.Move;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+            }
+
+            e.Handled = true;
+        }
+
+        // リストをドロップしたとき
+        private void TodoListSelectionListBox_Drop(
+            object sender,
+            DragEventArgs e)
+        {
+            // ListBoxを取得
+            if (sender is not ListBox listBox)
+            {
+                return;
+            }
+
+            // ドラッグされたリストを取得
+            if (e.Data.GetData(typeof(TodoList))
+                is not TodoList draggedList)
+            {
+                return;
+            }
+
+            // 現在のリスト一覧を取得
+            List<TodoList> currentLists =
+                _viewModel.TodoLists.ToList();
+
+            // 移動元の位置
+            int oldIndex = currentLists.FindIndex(
+                list => list.Id == draggedList.Id);
+
+            if (oldIndex < 0)
+            {
+                return;
+            }
+
+            // ドロップ先の項目を取得
+            ListBoxItem? targetItem =
+                GetTodoListBoxItem(
+                    e.OriginalSource as DependencyObject,
+                    listBox);
+
+            int newIndex;
+
+            // リストの上にドロップした場合
+            if (targetItem?.DataContext is TodoList targetList)
+            {
+                int targetIndex = currentLists.FindIndex(
+                    list => list.Id == targetList.Id);
+
+                if (targetIndex < 0)
+                {
+                    return;
+                }
+
+                // リストの中央より下側なら後ろに配置
+                Point dropPosition = e.GetPosition(targetItem);
+
+                bool insertAfter =
+                    dropPosition.Y >= targetItem.ActualHeight / 2;
+
+                newIndex = targetIndex + (insertAfter ? 1 : 0);
+            }
+            else
+            {
+                // リストのない場所なら最後に配置
+                newIndex = currentLists.Count;
+            }
+
+            // 移動元を除いた位置に調整
+            if (oldIndex < newIndex)
+            {
+                newIndex--;
+            }
+
+            // 範囲内に調整
+            newIndex = Math.Clamp(
+                newIndex,
+                0,
+                currentLists.Count - 1);
+
+            // 同じ位置なら終了
+            if (oldIndex == newIndex)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            // 新しい並び順を作成
+            List<TodoList> reorderedLists =
+                currentLists.ToList();
+
+            TodoList movedList = reorderedLists[oldIndex];
+
+            reorderedLists.RemoveAt(oldIndex);
+
+            reorderedLists.Insert(newIndex, movedList);
+
+            try
+            {
+                // データベースに保存
+                _repository.UpdateTodoListSortOrders(
+                    reorderedLists);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"リストの並び替えに失敗しました。\n{ex.Message}",
+                    "並び替えエラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
+                e.Handled = true;
+                return;
+            }
+
+            // リスト一覧の表示順を変更
+            _viewModel.TodoLists.Move(
+                oldIndex,
+                newIndex);
+
+            // 新しい順番を反映
+            for (int i = 0; i < _viewModel.TodoLists.Count; i++)
+            {
+                _viewModel.TodoLists[i].SortOrder = i;
+            }
+
+            e.Handled = true;
+        }
+
+
     }
 }

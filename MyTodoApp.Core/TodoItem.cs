@@ -15,6 +15,9 @@ namespace MyTodoApp
         private TimeOnly? _dueTime;
         private TodoPriority _priority = TodoPriority.Medium;
 
+        // タスクの表示順
+        private int _sortOrder;
+
         // 期限切れかどうか
         public bool IsOverdue =>
             !IsCompleted &&
@@ -130,7 +133,21 @@ namespace MyTodoApp
             }
         }
 
-    // サブタスク関連
+        // タスクの表示順
+        public int SortOrder
+        {
+            get => _sortOrder;
+            set
+            {
+                if (_sortOrder == value) return;
+
+                _sortOrder = value;
+                OnPropertyChanged();
+            }
+        }
+
+
+        // サブタスク関連
         // 親タスクのID
         public int? ParentId
         {

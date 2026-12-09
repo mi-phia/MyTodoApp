@@ -130,6 +130,7 @@ namespace MyTodoApp.Wpf
 
                 OnPropertyChanged(nameof(FilteredCount));
                 OnPropertyChanged(nameof(CurrentListTotalCount));
+                OnPropertyChanged(nameof(ArchivedTodoCount));
                 OnPropertyChanged(nameof(CurrentListCompletionState));
             };
         }
@@ -201,6 +202,7 @@ namespace MyTodoApp.Wpf
                 ApplySort();
             }
         }
+
 
 // 以下、処理メソッド
     // 検索・絞り込み処理
@@ -329,19 +331,7 @@ namespace MyTodoApp.Wpf
             TodosView.Refresh();
         }
 
-        // 親タスクを取得
-        private TodoItem GetRootTodo(TodoItem todo)
-        {
-            if (!todo.ParentId.HasValue)
-            {
-                return todo;
-            }
-
-            return Todos.FirstOrDefault(
-                item => item.Id == todo.ParentId.Value) ?? todo;
-        }
-
-        // タスクの比較
+    // タスクの比較
         private int CompareTodos(TodoItem a, TodoItem b)
         {
             TodoItem parentA = GetRootTodo(a);
@@ -359,7 +349,20 @@ namespace MyTodoApp.Wpf
                     return aIsParent ? -1 : 1;
                 }
 
-                // 子タスク同士は追加順
+                // 子タスク同士の並び替え
+                if (SortMode == 3)
+                {
+                    // 子タスク同士は手動順で比較
+                    int sortResult =
+                        a.SortOrder.CompareTo(b.SortOrder);
+
+                    // 同じ順番ならID順にする
+                    return sortResult != 0
+                        ? sortResult
+                        : a.Id.CompareTo(b.Id);
+                }
+
+                // それ以外は追加順
                 return a.Id.CompareTo(b.Id);
             }
 
@@ -387,6 +390,12 @@ namespace MyTodoApp.Wpf
                     result = parentB.Priority.CompareTo(
                         parentA.Priority);
                     break;
+
+                // 手動順
+                case 3:
+                    result = parentA.SortOrder.CompareTo(
+                        parentB.SortOrder);
+                    break;
             }
 
             // 同じ条件なら親タスクのID順
@@ -395,7 +404,7 @@ namespace MyTodoApp.Wpf
                 : parentA.Id.CompareTo(parentB.Id);
         }
 
-        // 期限（日付・時刻）の比較
+    // 期限（日付・時刻）の比較
         private static int CompareDueDateAndTime(
             DateTime? dateA,
             TimeOnly? timeA,
@@ -434,7 +443,7 @@ namespace MyTodoApp.Wpf
             return CompareDueTimes(timeA, timeB);
         }
 
-        // 時刻の比較
+    // 時刻の比較
         private static int CompareDueTimes(
             TimeOnly? a,
             TimeOnly? b)
@@ -460,7 +469,7 @@ namespace MyTodoApp.Wpf
             return a.Value.CompareTo(b.Value);
         }
 
-        // 親子関係を維持する比較クラス
+    // 親子関係を維持する比較クラス
         private sealed class TodoComparer : IComparer
         {
             private readonly TodoListViewModel _viewModel;
@@ -480,6 +489,18 @@ namespace MyTodoApp.Wpf
 
                 return _viewModel.CompareTodos(a, b);
             }
+        }
+
+    // 親タスクを取得
+        private TodoItem GetRootTodo(TodoItem todo)
+        {
+            if (!todo.ParentId.HasValue)
+            {
+                return todo;
+            }
+
+            return Todos.FirstOrDefault(
+                item => item.Id == todo.ParentId.Value) ?? todo;
         }
 
 
@@ -532,7 +553,7 @@ namespace MyTodoApp.Wpf
 
 
 // リスト関連
-        // 現在表示している一覧の総件数
+    // 現在表示している一覧の総件数
         public int CurrentListTotalCount =>
             ShowArchivedOnly
                 ? Todos.Count(todo => todo.IsArchived)
@@ -540,7 +561,11 @@ namespace MyTodoApp.Wpf
                     todo.ListId == SelectedListId &&
                     !todo.IsArchived);
 
-        // 選択中のリストID
+    // アーカイブに保管されているタスクの総件数
+        public int ArchivedTodoCount =>
+            Todos.Count(todo => todo.IsArchived);
+
+    // 選択中のリストID
         private int? _selectedListId = null;
 
         public int? SelectedListId
@@ -656,8 +681,7 @@ namespace MyTodoApp.Wpf
             OnPropertyChanged(nameof(FilteredCount));
         }
 
-
-        // タスクのプロパティ変更を検知
+    // タスクのプロパティ変更を検知
         private void TodoItem_PropertyChanged(
             object? sender,
             PropertyChangedEventArgs e)
@@ -690,13 +714,14 @@ namespace MyTodoApp.Wpf
                 // 表示件数を更新
                 OnPropertyChanged(nameof(FilteredCount));
                 OnPropertyChanged(nameof(CurrentListTotalCount));
+                OnPropertyChanged(nameof(ArchivedTodoCount));
 
                 // 全体チェックボックスを更新
                 OnPropertyChanged(nameof(CurrentListCompletionState));
             }
         }
 
-        // 現在のリスト全体の完了状態
+    // 現在のリスト全体の完了状態
         public bool CurrentListCompletionState
         {
             get
@@ -725,8 +750,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-
-        // アーカイブを表示しているか
+    // アーカイブを表示しているか
         private bool _showArchivedOnly = false;
 
         public bool ShowArchivedOnly
@@ -755,8 +779,9 @@ namespace MyTodoApp.Wpf
             }
         }
 
-        // その他まとめ
-        // サブタスクの表示を切り替える
+
+// その他まとめ
+    // サブタスクの表示を切り替える
         public void ToggleSubtasks(TodoItem parent)
         {
             // 子タスクが存在しない場合は何もしない

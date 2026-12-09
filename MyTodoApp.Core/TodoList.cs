@@ -15,6 +15,9 @@ namespace MyTodoApp
         // リストの絵文字
         private string _emoji = "";
 
+        // リストの表示順
+        public int SortOrder { get; set; }
+
         // ID
         public int Id
         {
@@ -53,6 +56,7 @@ namespace MyTodoApp
                 OnPropertyChanged();
             }
         }
+
 
         // プロパティ変更通知イベント
         public event PropertyChangedEventHandler? PropertyChanged;
