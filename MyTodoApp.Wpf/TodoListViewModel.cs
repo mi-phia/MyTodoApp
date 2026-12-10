@@ -299,9 +299,7 @@ namespace MyTodoApp.Wpf
 
                 2 => todo.IsCompleted,
 
-                3 => !todo.IsCompleted
-                    && todo.DueDate.HasValue
-                    && todo.DueDate.Value.Date < DateTime.Today,
+                3 => todo.IsOverdue,
 
                 _ => true
             };
@@ -690,6 +688,16 @@ namespace MyTodoApp.Wpf
             if (sender is not TodoItem todo)
             {
                 return;
+            }
+
+            // 期限切れ状態が変更された場合
+            if (e.PropertyName == nameof(TodoItem.IsOverdue))
+            {
+                // タスク一覧を更新
+                TodosView.Refresh();
+
+                // 表示件数を更新
+                OnPropertyChanged(nameof(FilteredCount));
             }
 
             // 完了状態が変更された場合

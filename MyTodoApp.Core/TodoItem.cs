@@ -18,11 +18,6 @@ namespace MyTodoApp
         // タスクの表示順
         private int _sortOrder;
 
-        // 期限切れかどうか
-        public bool IsOverdue =>
-            !IsCompleted &&
-            DueDate.HasValue &&
-            DueDate.Value.Date < DateTime.Today;
 
     // サブタスク関連
         // 親タスクのID（通常ならnull）
@@ -118,6 +113,9 @@ namespace MyTodoApp
 
                 _dueTime = value;
                 OnPropertyChanged();
+
+                // 期限切れ状態も更新する
+                OnPropertyChanged(nameof(IsOverdue));
             }
         }
 
@@ -228,6 +226,29 @@ namespace MyTodoApp
                 _isArchived = value;
                 OnPropertyChanged();
             }
+        }
+
+// 期限切れ関係
+        // 期限切れかどうか
+        public bool IsOverdue =>
+            !IsCompleted &&
+            DueDate.HasValue &&
+            (
+                // 時刻が設定されている場合
+                DueTime.HasValue
+
+                    // 日付と時刻を合わせて現在時刻と比較
+                    ? DueDate.Value.Date.Add(
+                        DueTime.Value.ToTimeSpan()) < DateTime.Now
+
+                    // 時刻が未設定の場合は従来どおり日付だけで比較
+                    : DueDate.Value.Date < DateTime.Today
+            );
+
+        // 期限切れ状態を再通知する
+        public void NotifyOverdueStatusChanged()
+        {
+            OnPropertyChanged(nameof(IsOverdue));
         }
 
 

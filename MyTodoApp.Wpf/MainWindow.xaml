@@ -1946,12 +1946,37 @@
                                             Orientation="Horizontal"
                                             VerticalAlignment="Center">
 
-                                            <TextBlock
-                                                Text="★"
-                                                FontFamily="07にくまるフォント"                                                                           
-                                                FontSize="20"
-                                                Margin="0,1,3,0"
-                                                Foreground="#FFD54F"/>
+                                            <Path
+                                                Width="19"
+                                                Height="19"
+                                                Stretch="Uniform"
+                                                Fill="#FFD54F"
+                                                Stroke="#FFD54F"
+                                                StrokeThickness="1.2"
+                                                StrokeLineJoin="Round"
+                                                StrokeStartLineCap="Round"
+                                                StrokeEndLineCap="Round"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Data="
+                                                    M12,2.6
+                                                    C12.35,2.6 12.65,2.82 12.8,3.15
+                                                    L15.05,8.0
+                                                    L20.45,8.55
+                                                    C20.9,8.6 21.08,9.15 20.72,9.45
+                                                    L16.65,13.15
+                                                    L17.85,18.55
+                                                    C18,18.98 17.5,19.3 17.12,19.08
+                                                    L12,16.35
+                                                    L6.88,19.08
+                                                    C6.5,19.3 6,18.98 6.15,18.55
+                                                    L7.35,13.15
+                                                    L3.28,9.45
+                                                    C2.92,9.15 3.1,8.6 3.55,8.55
+                                                    L8.95,8.0
+                                                    L11.2,3.15
+                                                    C11.35,2.82 11.65,2.6 12,2.6 Z"/>
+
 
                                             <ContentPresenter
                                                 VerticalAlignment="Center"/>
@@ -1995,7 +2020,9 @@
                                 </ControlTemplate>
                             </ToggleButton.Template>
 
-                            <TextBlock Text="お気に入り"/>
+                            <TextBlock 
+                                Text="お気に入り"
+                                Margin="4,1,0,0"/>
 
                         </ToggleButton>
 
@@ -4003,57 +4030,106 @@
 
                                 <!-- リストの絵文字とタイトル -->
                                 <StackPanel
-                                Orientation="Horizontal"
-                                VerticalAlignment="Center"
-                                Height="27"
-                                Margin="0,0,0,2">
-
-                                <!-- カラー絵文字 -->
-                                <emoji:TextBlock
-                                    Text="{Binding CurrentListEmoji}"
-                                    FontSize="21"
-                                    Width="25"
+                                    Orientation="Horizontal"
                                     VerticalAlignment="Center"
-                                    TextAlignment="Left">
+                                 Height="27"
+                                    Margin="0,0,0,2">
 
-                                    <emoji:TextBlock.Style>
-                                        <Style TargetType="{x:Type emoji:TextBlock}">
+                                    <!-- カラー絵文字 -->
+                                    <emoji:TextBlock
+                                        Text="{Binding CurrentListEmoji}"
+                                        FontSize="21"
+                                        Width="25"
+                                        VerticalAlignment="Center"
+                                        TextAlignment="Left">
 
-                                            <Setter
-                                                Property="Visibility"
-                                                Value="Visible"/>
+                                        <emoji:TextBlock.Style>
+                                            <Style TargetType="{x:Type emoji:TextBlock}">
 
-                                            <Style.Triggers>
+                                                <Setter
+                                                    Property="Visibility"
+                                                    Value="Visible"/>
 
-                                                <!-- 通常のタスク一覧では絵文字領域をなくす -->
-                                                <DataTrigger
-                                                    Binding="{Binding SelectedListId}"
-                                                    Value="{x:Null}">
+                                                <Style.Triggers>
 
-                                                    <Setter
+                                                    <!-- 通常のタスク一覧では絵文字領域をなくす -->
+                                                    <DataTrigger
+                                                        Binding="{Binding SelectedListId}"
+                                                        Value="{x:Null}">
+
+                                                        <Setter
+                                                            Property="Visibility"
+                                                            Value="Collapsed"/>
+
+                                                    </DataTrigger>
+
+                                                </Style.Triggers>
+
+                                            </Style>
+
+                                        </emoji:TextBlock.Style>
+
+                                    </emoji:TextBlock>
+
+                                    <!-- リストアイコン -->
+                                    <Path
+                                        Width="24"
+                                        Height="16"
+                                        Margin="5,1,3,0"
+                                        Stretch="Uniform"
+                                        Stroke="#173B94"
+                                        StrokeThickness="2.2"
+                                        StrokeStartLineCap="Round"
+                                        StrokeEndLineCap="Round"
+                                        Data="
+                                            M3,5 H3.2
+                                            M9,5 H27
+                                            M3,12 H3.2
+                                            M9,12 H27
+                                            M3,19 H3.2
+                                            M9,19 H27"
+                                        VerticalAlignment="Center">
+
+                                        <Path.Style>
+
+                                            <Style TargetType="{x:Type Path}">
+
+                                                <Setter
                                                         Property="Visibility"
                                                         Value="Collapsed"/>
 
-                                                </DataTrigger>
+                                                <Style.Triggers>
 
-                                            </Style.Triggers>
+                                                    <!-- 通常のタスク一覧以外では絵文字領域をなくす -->
+                                                    <DataTrigger
+                                                        Binding="{Binding SelectedListId}"
+                                                        Value="{x:Null}">
 
-                                        </Style>
+                                                        <Setter
+                                                                Property="Visibility"
+                                                                Value="Visible"/>
 
-                                    </emoji:TextBlock.Style>
+                                                    </DataTrigger>
 
-                                </emoji:TextBlock>
+                                                </Style.Triggers>
 
-                                <!-- リスト名 -->
-                                <TextBlock
-                                    Text="{Binding CurrentListName}"
-                                    FontSize="20"
-                                    FontWeight="Bold"
-                                    Foreground="#173B94"
-                                    Margin="8,0,0,0"
-                                    VerticalAlignment="Center"/>
+                                            </Style>
 
-                            </StackPanel>
+                                        </Path.Style>
+
+
+                                    </Path>
+
+                                    <!-- リスト名 -->
+                                    <TextBlock
+                                        Text="{Binding CurrentListName}"
+                                        FontSize="20"
+                                        FontWeight="Bold"
+                                        Foreground="#173B94"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center"/>
+
+                                </StackPanel>
 
                                 <!-- 表示件数 -->
                                 <StackPanel
@@ -4064,7 +4140,7 @@
                                     Text="(全"
                                     Foreground="#858ba1"/>
                                 <TextBlock
-                                    Text="{Binding CurrentListTotalCount}"
+                                    Text="{Binding CurrentListTotalCount}"                                    
                                     FontWeight="SemiBold"/>
                                 <TextBlock
                                     Text="件中、"
@@ -4358,8 +4434,8 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="130"/>
-                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="166"/>
+                                                <ColumnDefinition Width="145"/>
                                                 <ColumnDefinition Width="36"/>
                                                 <ColumnDefinition Width="36"/>
                                                 <ColumnDefinition Width="Auto"/>
@@ -4404,8 +4480,7 @@
 
                                                     <!-- タスク名 -->
                                                     <CheckBox
-                                                        IsChecked="{Binding IsCompleted, Mode=TwoWay}"
-                                                        Click="TaskCheckBox_Click"
+                                                        IsChecked="{Binding IsCompleted, Mode=TwoWay,UpdateSourceTrigger=Explicit}"                                                        Click="TaskCheckBox_Click"
                                                         Style="{StaticResource TaskCheckBoxStyle}"
                                                         VerticalAlignment="Center"
                                                         VerticalContentAlignment="Center">
@@ -4540,7 +4615,7 @@
                                                 Grid.Column="1"
                                                 VerticalAlignment="Center"
                                                 ItemsSource="{Binding Tags}"
-                                                Margin="60,0,30,0">
+                                                Margin="75,0,50,0">
 
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -4568,7 +4643,13 @@
                                                                             Text="{Binding Name}"
                                                                             FontSize="11.5"
                                                                             FontWeight="Bold"
-                                                                            Foreground="White"/>
+                                                                            Foreground="White">
+
+                                                                    <TextBlock.LayoutTransform>
+                                                                        <ScaleTransform ScaleX="1.05"/>
+                                                                    </TextBlock.LayoutTransform>
+
+                                                                </TextBlock>
 
                                                             </Border>
 
@@ -4624,16 +4705,17 @@
 
                                                 <!-- 年月日 -->
                                                 <TextBlock
-                                                    Width="45"
+                                                    Width="70"
                                                     TextAlignment="Center"                                                    
-                                                    Text="{Binding DueDate, StringFormat={}{0:MM/dd}}">
-
+                                                    Text="{Binding DueDate, 
+                                                        StringFormat={}{0:MM/dd(ddd)}, ConverterCulture=ja-JP}">
+                                                    
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
 
                                                             <Setter
                                                                 Property="Foreground"
-                                                                Value="#52627F"/>
+                                                                Value="#858ba1"/>
 
                                                             <Setter
                                                                 Property="FontSize"
@@ -4651,10 +4733,6 @@
                                                                     Value="True">
 
                                                                     <Setter
-                                                                        Property="Foreground"
-                                                                        Value="#858ba1"/>
-
-                                                                    <Setter
                                                                         Property="FontSize"
                                                                         Value="10.5"/>
 
@@ -4668,10 +4746,6 @@
                                                                 <DataTrigger
                                                                     Binding="{Binding IsCompleted}"
                                                                     Value="True">
-
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="#858ba1"/>
 
                                                                 </DataTrigger>
 
@@ -4710,7 +4784,7 @@
 
                                                             <Setter
                                                                 Property="Foreground"
-                                                                Value="#52627F"/>
+                                                                Value="#858ba1"/>
 
                                                             <Setter
                                                                 Property="FontSize"
@@ -4727,10 +4801,6 @@
                                                                         Binding="{Binding IsSubtask}"
                                                                         Value="True">
 
-                                                                        <Setter
-                                                                            Property="Foreground"
-                                                                            Value="#858ba1"/>
-
                                                                     <Setter
                                                                         Property="FontSize"
                                                                         Value="10.5"/>
@@ -4742,15 +4812,11 @@
                                                                 </DataTrigger>
 
                                                                     <!-- 完了の場合 -->
-                                                                    <DataTrigger
+                                                                <DataTrigger
                                                                         Binding="{Binding IsCompleted}"
                                                                         Value="True">
 
-                                                                        <Setter
-                                                                            Property="Foreground"
-                                                                            Value="#858ba1"/>                                                                      
-                                                                       
-                                                                    </DataTrigger>
+                                                                </DataTrigger>
 
                                                                     <!-- 期限切れの場合 -->
                                                                     <DataTrigger
@@ -4956,176 +5022,317 @@
 
                                                 </Ellipse>
 
-                                                <!-- お気に入りボタン -->
-                                                <Button
-                                                    Grid.Column="4"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Width="24"
-                                                    Height="24"
-                                                    Padding="0"
+                                            <!-- お気に入りボタン -->
+                                            <Button
+                                                Grid.Column="4"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Width="24"
+                                                Height="24"
+                                                Padding="0"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Margin="3,0,0,0"
+                                                Cursor="Hand"
+                                                FocusVisualStyle="{x:Null}"
+                                                ToolTip="お気に入りを切り替え"
+                                                Click="FavoriteButton_Click">
+
+                                                <Button.Style>
+                                                    <Style TargetType="{x:Type Button}">
+
+                                                        <!-- 通常は非表示 -->
+                                                        <Setter
+                                                            Property="Visibility"
+                                                            Value="Collapsed"/>
+
+                                                        <Setter
+                                                            Property="Foreground"
+                                                            Value="#94A3B8"/>
+
+                                                        <Style.Triggers>
+
+                                                            <!-- タスクにマウスを合わせたとき -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsMouseOver,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
+                                                                Value="True">
+
+                                                                <Setter
+                                                                    Property="Visibility"
+                                                                    Value="Visible"/>
+
+                                                            </DataTrigger>
+
+                                                            <!-- マウスで押している間 -->
+                                                            <Trigger
+                                                                Property="IsPressed"
+                                                                Value="True">
+
+                                                                <Setter
+                                                                    Property="Foreground"
+                                                                    Value="#E6C253"/>
+
+                                                            </Trigger>
+
+                                                            <!-- お気に入り登録済み -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsFavorite}"
+                                                                Value="True">
+
+                                                                <Setter
+                                                                    Property="Visibility"
+                                                                    Value="Visible"/>
+
+                                                                <Setter
+                                                                    Property="Foreground"
+                                                                    Value="#FFD54F"/>
+
+                                                            </DataTrigger>
+
+                                                            <!-- サブタスクの場合 -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsSubtask}"
+                                                                Value="True">
+
+                                                                <Setter Property="RenderTransform">
+                                                                    <Setter.Value>
+                                                                        <TranslateTransform Y="3"/>
+                                                                    </Setter.Value>
+                                                                </Setter>
+
+                                                            </DataTrigger>
+
+                                                        </Style.Triggers>
+
+                                                    </Style>
+                                                </Button.Style>
+
+                                                <!-- 星の描画 -->
+                                                <Grid Width="18" Height="18">
+
+                                                    <!-- 白抜きの星 -->
+                                                    <Path
+                                                        Stretch="Uniform"
+                                                        Stroke="{Binding Foreground,
+                                                            RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                        StrokeThickness="1.5"
+                                                        StrokeLineJoin="Round"
+                                                        StrokeStartLineCap="Round"
+                                                        StrokeEndLineCap="Round"
+                                                        Fill="Transparent"
+                                                        Data="
+                                                            M12,2.6
+                                                            C12.35,2.6 12.65,2.82 12.8,3.15
+                                                            L15.05,8.0
+                                                            L20.45,8.55
+                                                            C20.9,8.6 21.08,9.15 20.72,9.45
+                                                            L16.65,13.15
+                                                            L17.85,18.55
+                                                            C18,18.98 17.5,19.3 17.12,19.08
+                                                            L12,16.35
+                                                            L6.88,19.08
+                                                            C6.5,19.3 6,18.98 6.15,18.55
+                                                            L7.35,13.15
+                                                            L3.28,9.45
+                                                            C2.92,9.15 3.1,8.6 3.55,8.55
+                                                            L8.95,8.0
+                                                            L11.2,3.15
+                                                            C11.35,2.82 11.65,2.6 12,2.6 Z">
+
+                                                        <Path.Style>
+                                                            <Style TargetType="Path">
+
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                <Setter Property="Width" Value="17"/>
+                                                                <Setter Property="Height" Value="17"/>
+
+                                                                <Style.Triggers>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsFavorite}"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            Property="Visibility"
+                                                                            Value="Collapsed"/>
+
+                                                                    </DataTrigger>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsPressed,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                                        Value="True">
+
+                                                                        <Setter Property="Width" Value="14"/>
+                                                                        <Setter Property="Height" Value="14"/>
+
+                                                                    </DataTrigger>
+
+                                                                </Style.Triggers>
+
+                                                            </Style>
+                                                        </Path.Style>
+
+                                                    </Path>
+
+                                                    <!-- 黄色く塗りつぶした星 -->
+                                                    <Path
+                                                        Stretch="Uniform"
+                                                        Fill="#FFD54F"
+                                                        Stroke="#FFD54F"
+                                                        StrokeThickness="1.2"
+                                                        StrokeLineJoin="Round"
+                                                        StrokeStartLineCap="Round"
+                                                        StrokeEndLineCap="Round"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        Data="
+                                                            M12,2.6
+                                                            C12.35,2.6 12.65,2.82 12.8,3.15
+                                                            L15.05,8.0
+                                                            L20.45,8.55
+                                                            C20.9,8.6 21.08,9.15 20.72,9.45
+                                                            L16.65,13.15
+                                                            L17.85,18.55
+                                                            C18,18.98 17.5,19.3 17.12,19.08
+                                                            L12,16.35
+                                                            L6.88,19.08
+                                                            C6.5,19.3 6,18.98 6.15,18.55
+                                                            L7.35,13.15
+                                                            L3.28,9.45
+                                                            C2.92,9.15 3.1,8.6 3.55,8.55
+                                                            L8.95,8.0
+                                                            L11.2,3.15
+                                                            C11.35,2.82 11.65,2.6 12,2.6 Z">
+
+                                                        <Path.Style>
+                                                            <Style TargetType="Path">
+
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Setter Property="Width" Value="17"/>
+                                                                <Setter Property="Height" Value="17"/>
+
+                                                                <Style.Triggers>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsFavorite}"
+                                                                        Value="True">
+
+                                                                        <Setter
+                                                                            Property="Visibility"
+                                                                            Value="Visible"/>
+
+                                                                    </DataTrigger>
+
+                                                                    <DataTrigger
+                                                                        Binding="{Binding IsPressed,
+                                                                            RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                                                        Value="True">
+
+                                                                        <Setter Property="Width" Value="14"/>
+                                                                        <Setter Property="Height" Value="14"/>
+
+                                                                    </DataTrigger>
+
+                                                                </Style.Triggers>
+
+                                                            </Style>
+                                                        </Path.Style>
+
+                                                    </Path>
+
+                                                </Grid>
+
+                                            </Button>
+                                            
+                                            <!-- タスク操作メニュー -->
+                                            <Grid
+                                                Grid.Column="5"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+
+                                                <!-- メニューを開くボタン -->
+                                                <ToggleButton
+                                                    x:Name="TaskActionsToggle"
+                                                    Width="32"
+                                                    Height="30"
                                                     Background="Transparent"
+                                                    Foreground="#858ba1"
                                                     BorderThickness="0"
-                                                    Margin="3,0,0,0"
-                                                    FontFamily="07にくまるフォント"
                                                     Cursor="Hand"
                                                     FocusVisualStyle="{x:Null}"
-                                                    ToolTip="お気に入りを切り替え"
-                                                    Click="FavoriteButton_Click">
+                                                    ToolTip="タスク操作">
 
-                                                    <Button.Style>
-                                                        <Style TargetType="{x:Type Button}">
+                                                    <!-- 3つの丸 -->
+                                                    <StackPanel
+                                                        Orientation="Horizontal"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
 
-                                                            <!-- 通常は非表示 -->
-                                                            <Setter
-                                                                Property="Visibility"
-                                                                Value="Collapsed"/>
+                                                        <Ellipse
+                                                            Width="4.5"
+                                                            Height="4.5"
+                                                            Fill="{Binding Foreground,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}"
+                                                            Margin="0,0,2.5,0"/>
 
-                                                            <!-- 通常は白抜きの星 -->
-                                                            <Setter
-                                                                Property="Content"
-                                                                Value="☆"/>
+                                                        <Ellipse
+                                                            Width="4.5"
+                                                            Height="4.5"
+                                                            Fill="{Binding Foreground,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}"
+                                                            Margin="0,0,2.5,0"/>
 
-                                                            <Setter
-                                                                Property="FontSize"
-                                                                Value="19"/>
+                                                        <Ellipse
+                                                            Width="4.5"
+                                                            Height="4.5"
+                                                            Fill="{Binding Foreground,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}"/>
 
-                                                            <Setter
-                                                                Property="Foreground"
-                                                                Value="#94A3B8"/>
+                                                    </StackPanel>
 
-                                                            <Style.Triggers>
+                                                    <ToggleButton.Template>
+                                                        <ControlTemplate TargetType="ToggleButton">
 
-                                                                <!-- タスクにマウスを合わせたとき -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding IsMouseOver,
-                                                                    RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"
-                                                                    Value="True">
+                                                            <Border
+                                                                x:Name="ButtonBorder"
+                                                                Background="{TemplateBinding Background}"
+                                                                CornerRadius="8">
 
+                                                                <ContentPresenter
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"/>
+
+                                                            </Border>
+
+                                                            <ControlTemplate.Triggers>
+
+                                                                <!-- マウスを乗せたとき -->
+                                                                <Trigger Property="IsMouseOver" Value="True">
                                                                     <Setter
-                                                                        Property="Visibility"
-                                                                        Value="Visible"/>
-
-                                                                </DataTrigger>
-
-                                                                <!-- マウスで押している間 -->
-                                                                <Trigger
-                                                                    Property="IsPressed"
-                                                                    Value="True">
-
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="#E6C253"/>
-
-                                                                    <Setter
-                                                                        Property="FontSize"
-                                                                        Value="15"/>
-
+                                                                        TargetName="ButtonBorder"
+                                                                        Property="Background"
+                                                                        Value="#F1F5F9"/>
                                                                 </Trigger>
 
-                                                                <!-- お気に入り登録済みの場合 -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding IsFavorite}"
-                                                                    Value="True">
-
-                                                                    <!-- 常に表示 -->
+                                                                <!-- メニューを開いているとき -->
+                                                                <Trigger Property="IsChecked" Value="True">
                                                                     <Setter
-                                                                        Property="Visibility"
-                                                                        Value="Visible"/>
+                                                                        TargetName="ButtonBorder"
+                                                                        Property="Background"
+                                                                        Value="#E2E8F0"/>
+                                                                </Trigger>
 
-                                                                    <!-- 黄色の星 -->
-                                                                    <Setter
-                                                                        Property="Content"
-                                                                        Value="★"/>
+                                                            </ControlTemplate.Triggers>
 
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="#FFD54F"/>
-
-                                                                </DataTrigger>
-
-                                                                <!-- サブタスクの場合は星を少し下にずらす -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding IsSubtask}"
-                                                                    Value="True">
-
-                                                                    <Setter Property="RenderTransform">
-                                                                        <Setter.Value>
-                                                                            <TranslateTransform Y="3"/>
-                                                                        </Setter.Value>
-                                                                    </Setter>
-
-                                                                </DataTrigger>
-
-                                                            </Style.Triggers>
-
-                                                        </Style>
-
-                                                    </Button.Style>
-
-                                                </Button>
-
-                                                <!-- タスク操作メニュー -->
-                                                <Grid
-                                                    Grid.Column="5"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center">
-
-                                                    <!-- メニューを開くボタン -->
-                                                    <ToggleButton
-                                                        x:Name="TaskActionsToggle"
-                                                        Content="…"
-                                                        Width="32"
-                                                        Height="30"
-                                                        Background="Transparent"
-                                                        Foreground="#94A3B8"
-                                                        BorderThickness="0"
-                                                        FontSize="22"
-                                                        FontWeight="Bold"
-                                                        Cursor="Hand"
-                                                        FocusVisualStyle="{x:Null}"
-                                                        ToolTip="タスク操作">
-
-                                                        <ToggleButton.Template>
-                                                            <ControlTemplate TargetType="ToggleButton">
-                                                            
-                                                                <Border
-                                                                    x:Name="ButtonBorder"
-                                                                    Background="{TemplateBinding Background}"
-                                                                    CornerRadius="8">
-
-                                                                    <ContentPresenter
-                                                                        HorizontalAlignment="Center"
-                                                                        VerticalAlignment="Center"/>
-                                                                </Border>
-
-                                                                <ControlTemplate.Triggers>
-                                                                
-                                                                    <!-- マウスを乗せたとき -->
-                                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter
-                                                                            TargetName="ButtonBorder"
-                                                                            Property="Background"
-                                                                            Value="#F1F5F9"/>
-                                                                    </Trigger>
-
-                                                                    <!-- クリックしてメニューを開いているとき -->
-                                                                    <Trigger Property="IsChecked" Value="True">
-                                                                        <Setter
-                                                                            TargetName="ButtonBorder"
-                                                                            Property="Background"
-                                                                            Value="#E2E8F0"/>
-                                                                    </Trigger>
-                                                                
-                                                                </ControlTemplate.Triggers>
-                                                            
-                                                            </ControlTemplate>
+                                                        </ControlTemplate>
                                                         
-                                                        </ToggleButton.Template>
+                                                    </ToggleButton.Template>
 
-                                                    </ToggleButton>
-
-                                                    <!-- 操作メニュー -->
+                                                </ToggleButton>
+                                                
+                                                <!-- 操作メニュー -->
                                                     <Popup
                                                         PlacementTarget="{Binding ElementName=TaskActionsToggle}"
                                                         Placement="Bottom"

@@ -1,16 +1,17 @@
-﻿using MyTodoApp;
+﻿using Microsoft.Win32;
+using MyTodoApp;
+using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Win32;
-using System.Windows.Media.Animation;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Controls.Primitives;
-using System.Globalization;
-using System.ComponentModel;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 
 namespace MyTodoApp.Wpf
@@ -93,6 +94,13 @@ namespace MyTodoApp.Wpf
 
             // DataContext(参照元)にViewModelを設定
             DataContext = _viewModel;
+
+            // 期限切れ状態の定期更新を開始
+            _overdueTimer.Tick += OverdueTimer_Tick;
+            _overdueTimer.Start();
+
+            // ウィンドウを閉じたらタイマーを停止
+            Closed += (_, _) => _overdueTimer.Stop();
         }
 
 
@@ -905,6 +913,10 @@ namespace MyTodoApp.Wpf
             // (Checked/Unchecked == true/false)
             bool isCompleted = checkBox.IsChecked == true;
 
+            // バインド情報を取得
+            var checkBinding = checkBox.GetBindingExpression(
+                ToggleButton.IsCheckedProperty);
+
             // DBの完了状態を更新
             bool updated = _manager.UpdateTodoStatusById(
                 todo.Id,
@@ -913,6 +925,9 @@ namespace MyTodoApp.Wpf
 
             if (!updated)
             {
+                // 表示を元の状態に戻す
+                checkBinding?.UpdateTarget();
+
                 MessageBox.Show(
                     "タスクの完了状態を保存できませんでした。",
                     "保存エラー",
@@ -935,6 +950,9 @@ namespace MyTodoApp.Wpf
             // タスク一覧の表示を更新
                 // 未完了/完了/期限切れの絞り込みを即座に反映できるように
             _viewModel.TodosView.Refresh();
+
+            // 保存成功後にバインドの更新を確定
+            checkBinding?.UpdateSource();
         }
 
     // リスト全体のチェックボックスがクリックされたとき
@@ -1221,8 +1239,33 @@ namespace MyTodoApp.Wpf
         }
 
 
+    // 期限切れ状態を定期的に更新するタイマー
+        private readonly DispatcherTimer _overdueTimer = new()
+        {
+            Interval = TimeSpan.FromSeconds(30)
+        };
+
+        // 期限切れ状態を定期的に更新
+        private void OverdueTimer_Tick(
+            object? sender,
+            EventArgs e)
+        {
+            // すべてのタスクを確認
+            foreach (TodoItem todo in _viewModel.Todos)
+            {
+                // 完了済み・期限未設定のタスクは除外
+                if (todo.IsCompleted || !todo.DueDate.HasValue)
+                {
+                    continue;
+                }
+
+                // 期限切れ状態を再通知
+                todo.NotifyOverdueStatusChanged();
+            }
+        }
+
 // ふきだし関連
-        // ふきだしに入力フォームを表示する
+    // ふきだしに入力フォームを表示する
         private void ShowTaskInputPanel()
         {
             // 入力フォームを表示
