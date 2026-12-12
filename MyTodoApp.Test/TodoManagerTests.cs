@@ -597,6 +597,115 @@ namespace MyTodoApp.Test
             Assert.Null(repository.GetAllTodos()[0].DueDate);
         }
 
+// 時刻を指定した期限判定
+        [Fact]
+        public void GetFilteredAndSortedTodos_ShouldUseHourBasedOverdueStatus()
+        {
+            var manager = new TodoManager();
+
+            DateTime pastDueDateTime = DateTime.Now.AddMinutes(-10);
+            DateTime futureDueDateTime = DateTime.Now.AddMinutes(10);
+
+            var overdueByTime = new TodoItem
+            {
+                Id = 1,
+                Title = "時刻を過ぎたタスク",
+                DueDate = pastDueDateTime.Date,
+                DueTime = TimeOnly.FromDateTime(pastDueDateTime)
+            };
+
+            var upcomingByTime = new TodoItem
+            {
+                Id = 2,
+                Title = "時刻前のタスク",
+                DueDate = futureDueDateTime.Date,
+                DueTime = TimeOnly.FromDateTime(futureDueDateTime)
+            };
+
+            var overdueByDate = new TodoItem
+            {
+                Id = 3,
+                Title = "日付のみで期限切れのタスク",
+                DueDate = DateTime.Today.AddDays(-1)
+            };
+
+            var dueTodayWithoutTime = new TodoItem
+            {
+                Id = 4,
+                Title = "今日が期限のタスク",
+                DueDate = DateTime.Today
+            };
+
+            var completedOverdue = new TodoItem
+            {
+                Id = 5,
+                Title = "完了済みの期限切れタスク",
+                IsCompleted = true,
+                DueDate = pastDueDateTime.Date,
+                DueTime = TimeOnly.FromDateTime(pastDueDateTime)
+            };
+
+            manager.Todos.Add(overdueByTime);
+            manager.Todos.Add(upcomingByTime);
+            manager.Todos.Add(overdueByDate);
+            manager.Todos.Add(dueTodayWithoutTime);
+            manager.Todos.Add(completedOverdue);
+
+            var incompleteTodos = manager.GetFilteredAndSortedTodos(filter: 1);
+            var overdueTodos = manager.GetFilteredAndSortedTodos(filter: 3);
+            var completedTodos = manager.GetFilteredAndSortedTodos(filter: 2);
+
+            Assert.Contains(upcomingByTime, incompleteTodos);
+            Assert.Contains(dueTodayWithoutTime, incompleteTodos);
+            Assert.DoesNotContain(overdueByTime, incompleteTodos);
+            Assert.DoesNotContain(overdueByDate, incompleteTodos);
+
+            Assert.Contains(overdueByTime, overdueTodos);
+            Assert.Contains(overdueByDate, overdueTodos);
+            Assert.DoesNotContain(completedOverdue, overdueTodos);
+            Assert.Equal(2, overdueTodos.Count);
+
+            Assert.Contains(completedOverdue, completedTodos);
+        }
+
+        [Fact]
+        public void GetIsCompletedText_ShouldUseHourBasedOverdueStatus()
+        {
+            DateTime pastDueDateTime = DateTime.Now.AddMinutes(-10);
+
+            var todo = new TodoItem
+            {
+                IsCompleted = false,
+                DueDate = pastDueDateTime.Date,
+                DueTime = TimeOnly.FromDateTime(pastDueDateTime)
+            };
+
+            var manager = new TodoManager();
+
+            Assert.Equal("期限切れ", manager.GetIsCompletedText(todo));
+        }
+
+        [Fact]
+        public void GetDueDateText_ShouldShowOverdueWhenDueTimeHasPassed()
+        {
+            DateTime pastDueDateTime = DateTime.Now.AddMinutes(-10);
+
+            var todo = new TodoItem
+            {
+                IsCompleted = false,
+                DueDate = pastDueDateTime.Date,
+                DueTime = TimeOnly.FromDateTime(pastDueDateTime)
+            };
+
+            var manager = new TodoManager();
+
+            string result = manager.GetDueDateText(todo);
+
+            Assert.Equal(
+                $"{pastDueDateTime:yyyy-MM-dd}(期限切れ)",
+                result);
+        }
+
 // 表記
         // 完了状態と期日に応じた表示文字列を確認
         [Theory]

@@ -115,13 +115,9 @@ namespace MyTodoApp
                     filter == 0 ||
                     (filter == 1 &&
                         !todo.IsCompleted &&
-                        (!todo.DueDate.HasValue ||
-                         todo.DueDate.Value.Date >= DateTime.Today)) ||
+                        !todo.IsOverdue) ||
                     (filter == 2 && todo.IsCompleted) ||
-                    (filter == 3 &&
-                        !todo.IsCompleted &&
-                        todo.DueDate.HasValue &&
-                        todo.DueDate.Value.Date < DateTime.Today))
+                    (filter == 3 && todo.IsOverdue))
                 .ToList();
 
             // ソートによる並び替え
@@ -372,8 +368,7 @@ namespace MyTodoApp
             {
                 status = "完了";
             }
-            else if (todo.DueDate.HasValue &&
-                    todo.DueDate.Value.Date < DateTime.Today)
+            else if (todo.IsOverdue)
             {
                 status = "期限切れ";
             }
@@ -406,7 +401,7 @@ namespace MyTodoApp
                 {
                     dueDateText = dueDate.ToString("yyyy-MM-dd");
                 }
-                else if (remainingDays < 0)
+                else if (todo.IsOverdue)
                 {
                     dueDateText = $"{dueDate:yyyy-MM-dd}(期限切れ)";
                 }
