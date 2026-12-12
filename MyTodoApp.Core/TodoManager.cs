@@ -57,6 +57,24 @@ namespace MyTodoApp
                 assignedListId,
                 dueTime);
 
+            // サブタスクを追加した場合、親タスクの完了状態も更新
+            if (parentTodo != null)
+            {
+                bool updated = repository.UpdateChildAndParentStatus(
+                    id,
+                    false,
+                    parentTodo.Id);
+
+                if (!updated)
+                {
+                    throw new InvalidOperationException(
+                        "親タスクの完了状態を更新できませんでした。");
+                }
+
+                // メモリ上の親タスクも未完了にする
+                parentTodo.IsCompleted = false;
+            }
+
             // タグが指定されている場合は紐づける
             if (tagIds != null)
             {
@@ -115,13 +133,9 @@ namespace MyTodoApp
                     filter == 0 ||
                     (filter == 1 &&
                         !todo.IsCompleted &&
-                        (!todo.DueDate.HasValue ||
-                         todo.DueDate.Value.Date >= DateTime.Today)) ||
+                        !todo.IsOverdue) ||
                     (filter == 2 && todo.IsCompleted) ||
-                    (filter == 3 &&
-                        !todo.IsCompleted &&
-                        todo.DueDate.HasValue &&
-                        todo.DueDate.Value.Date < DateTime.Today))
+                    (filter == 3 && todo.IsOverdue))
                 .ToList();
 
             // ソートによる並び替え
@@ -355,8 +369,24 @@ namespace MyTodoApp
                 repository.SetTodoTags(id, tagIds);
             }
 
+            // サブタスクの展開状態を保存
+            var expansionStates = _todos.ToDictionary(
+                todo => todo.Id,
+                todo => todo.IsExpanded);
+
             // DBから一覧を再読み込み
             LoadTodosFromDatabase(repository);
+
+            // 保存していた展開状態を復元
+            foreach (TodoItem todo in _todos)
+            {
+                if (expansionStates.TryGetValue(
+                    todo.Id,
+                    out bool isExpanded))
+                {
+                    todo.IsExpanded = isExpanded;
+                }
+            }
 
             return true;
         }
@@ -372,8 +402,7 @@ namespace MyTodoApp
             {
                 status = "完了";
             }
-            else if (todo.DueDate.HasValue &&
-                    todo.DueDate.Value.Date < DateTime.Today)
+            else if (todo.IsOverdue)
             {
                 status = "期限切れ";
             }
@@ -406,7 +435,7 @@ namespace MyTodoApp
                 {
                     dueDateText = dueDate.ToString("yyyy-MM-dd");
                 }
-                else if (remainingDays < 0)
+                else if (todo.IsOverdue)
                 {
                     dueDateText = $"{dueDate:yyyy-MM-dd}(期限切れ)";
                 }

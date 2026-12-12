@@ -1030,6 +1030,102 @@ namespace MyTodoApp.Test
             Assert.False(savedParent.IsCompleted);
         }
 
+        // 完了済みの親タスクにサブタスクを追加すると親が未完了に戻る
+        [Fact]
+        public void AddTodo_ShouldReopenParent_WhenChildIsAddedToCompletedParent()
+        {
+            using var db = new TestDatabase();
+
+            var repository = db.Repository;
+            var manager = new TodoManager();
+
+            // 親タスクを追加
+            manager.AddTodo("買い物", repository);
+
+            int parentId = manager.Todos[0].Id;
+
+            // 親タスクを完了する
+            manager.CompleteTodoById(parentId, repository);
+
+            Assert.True(manager.Todos[0].IsCompleted);
+
+            // 完了済みの親にサブタスクを追加
+            manager.AddTodo(
+                "牛乳を買う",
+                repository,
+                parentId: parentId);
+
+            // 親タスクが未完了に戻ったことを確認
+            var parent = manager.Todos
+                .First(item => item.Id == parentId);
+
+            Assert.False(parent.IsCompleted);
+
+            // サブタスクも未完了であることを確認
+            var child = manager.Todos
+                .First(item => item.ParentId == parentId);
+
+            Assert.False(child.IsCompleted);
+
+            // データベース側も確認
+            var savedParent = repository.GetAllTodos()
+                .First(item => item.Id == parentId);
+
+            Assert.False(savedParent.IsCompleted);
+        }
+
+        // タスクを編集してもサブタスクの展開状態が維持される
+        [Fact]
+        public void UpdateTodoDetails_ShouldPreserveExpansionState_WhenTodoIsCollapsed()
+        {
+            using var db = new TestDatabase();
+
+            var repository = db.Repository;
+            var manager = new TodoManager();
+
+            // 親タスクを追加
+            manager.AddTodo("買い物", repository);
+
+            int parentId = manager.Todos[0].Id;
+
+            // サブタスクを追加
+            manager.AddTodo(
+                "牛乳を買う",
+                repository,
+                parentId: parentId);
+
+            // 親タスクを取得
+            var parent = manager.Todos
+                .First(item => item.Id == parentId);
+
+            // サブタスクを折りたたむ
+            parent.IsExpanded = false;
+
+            // 親タスクを編集
+            bool result = manager.UpdateTodoDetails(
+                parentId,
+                "買い物（変更後）",
+                null,
+                TodoPriority.Medium,
+                repository);
+
+            // 編集が成功したことを確認
+            Assert.True(result);
+
+            // 編集後の親タスクを取得
+            var updatedParent = manager.Todos
+                .First(item => item.Id == parentId);
+
+            // 折りたたみ状態が維持されていることを確認
+            Assert.False(updatedParent.IsExpanded);
+
+            // タイトルも更新されていることを確認
+            Assert.Equal("買い物（変更後）", updatedParent.Title);
+        }
+
+
+
+
         // 接続準備
         private sealed class TestDatabase : IDisposable
         {

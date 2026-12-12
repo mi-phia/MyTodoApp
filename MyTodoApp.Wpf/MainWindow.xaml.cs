@@ -235,6 +235,9 @@ namespace MyTodoApp.Wpf
                     return;
                 }
 
+                // タスク一覧の表示を更新
+                _viewModel.TodosView.Refresh();
+
                 reportHeader = "タスクを更新しました";
 
                 reportBody =
@@ -1528,13 +1531,17 @@ namespace MyTodoApp.Wpf
             object sender,
             RoutedEventArgs e)
         {
-            // 編集状態を解除
-            ResetTagEditor();
+            // フォームが閉じている場合、または編集中の場合だけ初期化
+            if (SidebarTagEditorPanel.Visibility != Visibility.Visible ||
+                _editingTagId.HasValue)
+            {
+                ResetTagEditor();
+            }
 
             // 入力フォームを表示
             SidebarTagEditorPanel.Visibility = Visibility.Visible;
 
-            // タグ名の入力欄にフォーカス(一文字ずらし)
+            // タグ名の入力欄にフォーカス
             SidebarTagNameTextBox.Focus();
             SidebarTagNameTextBox.CaretIndex =
                 SidebarTagNameTextBox.Text.Length;
@@ -1915,8 +1922,12 @@ namespace MyTodoApp.Wpf
             object sender,
             RoutedEventArgs e)
         {
-            // 入力フォームを初期状態に戻す
-            ResetTodoListEditor();
+            // フォームが閉じている場合、または編集中の場合だけ初期化
+            if (SidebarTodoListEditorPanel.Visibility != Visibility.Visible ||
+                _editingTodoListId.HasValue)
+            {
+                ResetTodoListEditor();
+            }
 
             // 入力フォームを表示
             SidebarTodoListEditorPanel.Visibility =

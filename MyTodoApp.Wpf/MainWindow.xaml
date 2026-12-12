@@ -1407,7 +1407,103 @@
 
         </Style>
 
-        
+
+        <!-- アイコン付きExpander共通デザイン -->
+        <Style
+    x:Key="IconExpanderStyle"
+    TargetType="{x:Type Expander}">
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="{x:Type Expander}">
+
+                        <StackPanel>
+
+                            <!-- 見出し部分 -->
+                            <ToggleButton
+                        Content="{TemplateBinding Header}"
+                        ContentTemplate="{TemplateBinding HeaderTemplate}"
+                        IsChecked="{Binding IsExpanded,
+                            Mode=TwoWay,
+                            RelativeSource={RelativeSource TemplatedParent}}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        HorizontalContentAlignment="Stretch"
+                        Focusable="False"
+                        Cursor="Hand">
+
+                                <ToggleButton.Template>
+
+                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+
+                                        <Border
+                                    x:Name="HeaderBorder"
+                                    Background="{TemplateBinding Background}"
+                                    Padding="{TemplateBinding Padding}">
+
+                                            <ContentPresenter
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                                        HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Center"/>
+
+                                        </Border>
+
+                                        <ControlTemplate.Triggers>
+
+                                            <Trigger
+                                        Property="IsMouseOver"
+                                        Value="True">
+
+                                                <Setter
+                                            TargetName="HeaderBorder"
+                                            Property="Background"
+                                            Value="#E8F2FC"/>
+
+                                            </Trigger>
+
+                                        </ControlTemplate.Triggers>
+
+                                    </ControlTemplate>
+
+                                </ToggleButton.Template>
+
+                            </ToggleButton>
+
+                            <!-- 開閉する内容 -->
+                            <ContentPresenter
+                        x:Name="ExpandSite"
+                        ContentSource="Content"
+                        Visibility="Collapsed"/>
+
+                        </StackPanel>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger
+                        Property="IsExpanded"
+                        Value="True">
+
+                                <Setter
+                            TargetName="ExpandSite"
+                            Property="Visibility"
+                            Value="Visible"/>
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
     </Window.Resources>
 
     
@@ -1436,11 +1532,11 @@
             x:Name="SidebarPanel"
             Grid.Column="0"
             Width="250"
-            Background="#F2F8FF"
+            Background="#F4F6FC"
             BorderBrush="#CBD5E1"
             BorderThickness="1"
             CornerRadius="10"
-            Padding="10"
+            Padding="10,10,10,10"
             ClipToBounds="True">
 
             <Grid>
@@ -1490,13 +1586,42 @@
                     </ScrollViewer.Resources>
 
                     <StackPanel>
-
+                        
                         <!-- メニュータイトル -->
-                        <TextBlock
-                            Text="メニュー"
-                            FontSize="20"
-                            FontWeight="Bold"
-                            Margin="0,0,0,10"/>
+                        <Border
+                            Background="#9EC8FA"
+                            CornerRadius="15"
+                            Padding="15,2"
+                            Margin="0,0,0,3"
+                            SnapsToDevicePixels="True">
+                            
+                            <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+
+                                <!-- フォルダー -->
+                                <Path
+                                    Width="25" 
+                                    Height="25"
+
+                                    Style="{StaticResource IconPathStyle}"
+                                    Data="M12,2 L2,11 H5 V22 H9 V14 H15 V22 H19 V11 H22 Z"
+                                    Stroke="White"
+                                    Fill="White"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"/>
+
+
+                                <TextBlock
+                                    Text="メニュー"
+                                    FontSize="17"
+                                    Foreground="White"
+                                    FontWeight="Bold"
+                                    VerticalAlignment="Center"
+                                    Margin="13,13,0,10"/>
+
+                            </StackPanel>
+
+                        </Border>
 
                         <!-- 登録済みのリスト -->
                         <ListBox
@@ -1528,7 +1653,7 @@
 
                                         <Grid.ColumnDefinitions>
                                             <!-- 絵文字用の固定幅 -->
-                                            <ColumnDefinition Width="28"/>
+                                            <ColumnDefinition Width="33"/>
 
                                             <!-- リスト名 -->
                                             <ColumnDefinition Width="*"/>
@@ -1538,8 +1663,9 @@
                                         <emoji:TextBlock
                                             Grid.Column="0"
                                             Text="{Binding Emoji}"
-                                            FontSize="19"
-                                            Width="28"
+                                            Margin="5,0,0,0"
+                                            FontSize="20"
+                                            Width="33"
                                             TextAlignment="Left"
                                             VerticalAlignment="Center"/>
 
@@ -1547,8 +1673,8 @@
                                         <TextBlock
                                             Grid.Column="1"
                                             Text="{Binding Name}"
-                                            Margin="0,2,0,0"                                   
-                                            FontSize="15"
+                                            Margin="2,2,0,0"                                   
+                                            FontSize="16"
                                             FontWeight="Bold"
                                             VerticalAlignment="Center"
                                             Foreground="{Binding Foreground,
@@ -1563,12 +1689,12 @@
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="{x:Type ListBoxItem}">
 
-                                    <Setter Property="Padding" Value="0,6"/>
+                                    <Setter Property="Padding" Value="0,5.5"/>
                                     <Setter Property="Margin" Value="0"/>
                                     <Setter Property="MinHeight" Value="34"/>
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                     <Setter Property="Background" Value="Transparent"/>
-                                    <Setter Property="Foreground" Value="#52627F"/>
+                                    <Setter Property="Foreground" Value="#173B94"/>
                                     <Setter Property="FontSize" Value="16"/>
                                     <Setter Property="FontWeight" Value="SemiBold"/>
                                     <Setter Property="BorderThickness" Value="0"/>
@@ -1648,15 +1774,36 @@
                         <Expander
                             x:Name="TodoListExpander"
                             IsExpanded="False"
-                            Margin="0,13,0,10"
-                            Foreground="#52627F">
+                            Margin="5,13,0,10"
+                            Foreground="#173B94"
+                            Style="{StaticResource IconExpanderStyle}">
 
                             <Expander.Header>
 
-                                <TextBlock
-                                    Text="リスト管理"
-                                    FontSize="15"
-                                    FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+
+                                    <Path
+                                        Style="{StaticResource IconPathStyle}"
+                                        Width="20"
+                                        Height="20"
+                                        Margin="0,1,9,0"
+                                        Stroke="#173B94"
+                                        Data="
+                                            M3,5 H3.2
+                                            M9,5 H27
+                                            M3,12 H3.2
+                                            M9,12 H27
+                                            M3,19 H3.2
+                                            M9,19 H27"/>
+
+                                    <TextBlock
+                                        Text="リスト管理"
+                                        FontSize="16.5"
+                                        FontWeight="Bold"
+                                        VerticalAlignment="Center"/>
+
+                                </StackPanel>
 
                             </Expander.Header>
 
@@ -1923,15 +2070,40 @@
                         <Expander
                             x:Name="TagManagementExpander"
                             IsExpanded="False"
-                            Margin="0,0,0,15"
-                            Foreground="#52627F">
+                            Margin="5,3,0,15"
+                            Foreground="#173B94"
+                            Style="{StaticResource IconExpanderStyle}">
 
                             <Expander.Header>
 
-                                <TextBlock
-                                    Text="タグ管理"
-                                    FontSize="15"
-                                    FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+
+                                    <Path
+                                        Width="20"
+                                        Height="20"
+                                        Style="{StaticResource IconPathStyle}"
+                                        Stroke="#173B94"
+                                        Data="
+                                            M 16,260
+                                            L 215,70
+                                            L 382,108
+                                            L 420,275
+                                            L 230,474
+                                            Z
+
+                                            M 426,64
+                                            L 316,174
+                                        "/>
+
+                                    <TextBlock
+                                        Text="タグ管理"
+                                        Margin="10,0,0,0"
+                                        FontSize="16.5"
+                                        FontWeight="Bold"
+                                        VerticalAlignment="Center"/>
+
+                                </StackPanel>
 
                             </Expander.Header>
 
@@ -2292,42 +2464,61 @@
                         <Border
                             Height="1"
                             Background="#CBD5E1"
-                            Margin="0,0,0,15"/>
+                            Margin="5,0,0,15"/>
 
                         <!-- ==================== -->
                         <!--       検索機能       -->
                         <!-- ==================== -->
                         <Expander
-                             IsExpanded="False"
-                             Margin="0,0,0,15"
-                             Foreground="#52627F">
-
+                            IsExpanded="False"
+                            Margin="5,0,0,15"
+                            Foreground="#173B94"
+                            Style="{StaticResource IconExpanderStyle}">
+                            
                             <Expander.Header>
 
-                                <TextBlock
-                                 Text="検索機能"
-                                 FontSize="15"
-                                 FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+
+                                    <Path
+                                        Style="{StaticResource IconPathStyle}"
+                                        Width="20"
+                                        Height="20"
+                                        Stroke="#173B94"
+                                        Margin="0,0,9,0"
+                                        Data="
+                                            M10,3
+                                            A7,7 0 1 0 10,17
+                                            A7,7 0 1 0 10,3
+                                            M15,15 L21,21"/>
+
+                                    <TextBlock
+                                        Text="検索機能"
+                                        FontSize="16.5"
+                                        FontWeight="Bold"
+                                        VerticalAlignment="Center"/>
+
+                                </StackPanel>
 
                             </Expander.Header>
 
                             <!-- メニューの中身 -->
-                            <StackPanel Margin="8,12,0,0">
+                                <StackPanel Margin="8,12,0,0">
 
                                 <!-- 検索 -->
                                 <TextBlock
-                                    Text="検索"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
+                                        Text="検索"
+                                        FontWeight="Bold"
+                                        Margin="0,0,0,5"/>
 
                                 <TextBox
-                                    x:Name="SidebarSearchTextBox"
-                                    Width="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputTextBoxStyle}"
-                                    Text="{Binding SearchText,
-                                        UpdateSourceTrigger=PropertyChanged}"
-                                    Margin="0,0,0,15"/>
+                                        x:Name="SidebarSearchTextBox"
+                                        Width="200"
+                                        HorizontalAlignment="Left"
+                                        Style="{StaticResource InputTextBoxStyle}"
+                                        Text="{Binding SearchText,
+                                            UpdateSourceTrigger=PropertyChanged}"
+                                        Margin="0,0,0,15"/>
 
                             </StackPanel>
 
@@ -2339,18 +2530,34 @@
                         <Expander
                             x:Name="BackupExpander"
                             IsExpanded="False"
-                            Foreground="#52627F">
+                            Margin="5,0,0,15"
+                            Foreground="#173B94"
+                            Style="{StaticResource IconExpanderStyle}">
 
                             <Expander.Header>
 
-                                <TextBlock
-                                    Text="データ管理"
-                                    FontSize="15"
-                                    FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal"
+                                    VerticalAlignment="Center">
 
-                            </Expander.Header>
+                                    <Path
+                                        Style="{StaticResource IconPathStyle}"
+                                        Width="20"
+                                        Height="20"
+                                        Stroke="#173B94"
+                                        Margin="0,0,9,0"
+                                        Data="M 4,12 L 16,12 L 20,16 L 36,16 L 36,35 L 4,35 Z"/>
 
-                            <StackPanel Margin="8,12,0,0">
+                                        <TextBlock
+                                            Text="データ管理"
+                                            FontSize="16.5"
+                                            FontWeight="Bold"
+                                            VerticalAlignment="Center"/>
+
+                                    </StackPanel>
+
+                                </Expander.Header>
+
+                                <StackPanel Margin="8,12,0,0">
 
                                 <!-- バックアップ作成 -->
                                 <Button
@@ -2409,6 +2616,7 @@
                                     Margin="0,8,0,0"
                                     HorizontalAlignment="Left"
                                     Click="RestoreButton_Click">
+                                    
                                     <StackPanel Orientation="Horizontal"
                                             VerticalAlignment="Center">
 
@@ -2564,11 +2772,11 @@
                             Width="16"
                             Height="16"
                             Data="
-                                M 4,6 L 6,6
+                                M 4,6 L 4.5,6
                                 M 10,6 L 20,6
-                                M 4,12 L 6,12
+                                M 4,12 L 4.5,12
                                 M 10,12 L 20,12
-                                M 4,18 L 6,18
+                                M 4,18 L 4.5,18
                                 M 10,18 L 20,18"/>
 
                     </Button>
@@ -2582,20 +2790,50 @@
 
                     <!-- 検索 -->
                     <Button
-                        Content="⌕"
                         Style="{StaticResource SidebarIconButtonStyle}"
                         ToolTip="検索"
                         Tag="Search"
-                        Click="SidebarCompactMenuButton_Click"/>
+                        Click="SidebarCompactMenuButton_Click">
+
+                        <Path
+                            Style="{StaticResource IconPathStyle}"
+                            Width="16"
+                            Height="16"
+                            Data="
+                                M18,10
+                                A8,8 0 1 1 2,10
+                                A8,8 0 1 1 18,10
+                                M16,16 L23,23"                            
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+                    </Button>
 
                     <!-- タグ管理 -->
                     <Button
-                        Content="＃"
                         Style="{StaticResource SidebarIconButtonStyle}"
                         ToolTip="タグ管理"
                         Tag="Tags"
-                        Click="SidebarCompactMenuButton_Click"/>
-                    
+                        Click="SidebarCompactMenuButton_Click">
+
+                        <Path
+                            Style="{StaticResource IconPathStyle}"
+                            Width="16"
+                            Height="16"  
+                            Data="
+                                M 16,260
+                                L 215,70
+                                L 382,108
+                                L 420,275
+                                L 230,474
+                                Z
+
+                                M 426,64
+                                L 316,174"   
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+
+                    </Button>
+                      
                     <!-- 区切り線 -->
                     <Border
                         Width="40"
@@ -2612,7 +2850,6 @@
 
                         <Path
                             Style="{StaticResource IconPathStyle}"
-                            StrokeThickness="1.2"
                             Width="16"
                             Height="16"
                             Data="M 4,12 L 16,12 L 20,16 L 36,16 L 36,35 L 4,35 Z"
@@ -2670,7 +2907,7 @@
                     <Border
                         Grid.Column="0"
                         Background="#FFFFFF"
-                        BorderBrush="#93C5FD"
+                        BorderBrush="#FFFFFF"
                         BorderThickness="2"
                         CornerRadius="18"
                         Padding="18"
@@ -3570,7 +3807,7 @@
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         Fill="#FFFFFF"
-                        Stroke="#93C5FD"
+                        Stroke="#FFFFFF"
                         StrokeThickness="2"
                         Data="M 0,0 L 18,12 L 0,24"
                         Panel.ZIndex="1"/>
@@ -4531,19 +4768,19 @@
 
                                                             <!-- 通常のタグ表示 -->
                                                             <Border
-                                                                        x:Name="TagChip"
-                                                                        Background="{Binding Color,
-                                                                            Converter={StaticResource TagColorToBrushConverter}}"
-                                                                        CornerRadius="7"
-                                                                        Padding="6,3"
-                                                                        SnapsToDevicePixels="True">
+                                                                x:Name="TagChip"
+                                                                Background="{Binding Color,
+                                                                    Converter={StaticResource TagColorToBrushConverter}}"
+                                                                CornerRadius="7"
+                                                                Padding="6,3"
+                                                                SnapsToDevicePixels="True">
 
                                                                 <TextBlock
-                                                                            x:Name="TagText"
-                                                                            Text="{Binding Name}"
-                                                                            FontSize="11.5"
-                                                                            FontWeight="Bold"
-                                                                            Foreground="White">
+                                                                    x:Name="TagText"
+                                                                    Text="{Binding Name}"
+                                                                    FontSize="11.5"
+                                                                    FontWeight="Bold"
+                                                                    Foreground="White">
 
                                                                     <TextBlock.LayoutTransform>
                                                                         <ScaleTransform ScaleX="1.05"/>
