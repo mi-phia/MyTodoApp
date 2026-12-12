@@ -42,9 +42,6 @@ namespace MyTodoApp
         // お気に入り状態
         private bool _isFavorite;
 
-        // アーカイブ状態
-        private bool _isArchived;
-
 
 // 以下、変数のプロパティ
         // ID
@@ -145,7 +142,7 @@ namespace MyTodoApp
         }
 
 
-        // サブタスク関連
+// サブタスク関連
         // 親タスクのID
         public int? ParentId
         {
@@ -188,7 +185,8 @@ namespace MyTodoApp
             }
         }
 
-    // 識別関連
+
+// 識別関連
         // 所属しているリストのID
         public int? ListId
         {
@@ -215,18 +213,6 @@ namespace MyTodoApp
             }
         }
 
-        // アーカイブ状態
-        public bool IsArchived
-        {
-            get => _isArchived;
-            set
-            {
-                if (_isArchived == value) return;
-
-                _isArchived = value;
-                OnPropertyChanged();
-            }
-        }
 
 // 期限切れ関係
         // 期限切れかどうか
@@ -250,7 +236,6 @@ namespace MyTodoApp
         {
             OnPropertyChanged(nameof(IsOverdue));
         }
-
 
         // プロパティ変更通知イベント
         public event PropertyChangedEventHandler? PropertyChanged;

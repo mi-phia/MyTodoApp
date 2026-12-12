@@ -133,7 +133,6 @@ namespace MyTodoApp.Wpf
 
                 OnPropertyChanged(nameof(FilteredCount));
                 OnPropertyChanged(nameof(CurrentListTotalCount));
-                OnPropertyChanged(nameof(ArchivedTodoCount));
                 OnPropertyChanged(nameof(CurrentListCompletionState));
             };
         }
@@ -248,31 +247,12 @@ namespace MyTodoApp.Wpf
 
 
 // 以下、処理メソッド
-        // 検索・絞り込み処理
+    // 検索・絞り込み処理
         private bool FilterTodos(object item)
         {
             if (item is not TodoItem todo)
             {
                 return false;
-            }
-
-            // 表示モードによって対象を切り替える
-            if (ShowArchivedOnly)
-            {
-                // アーカイブモードでは保管済みタスクだけ表示
-                if (!todo.IsArchived)
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                // 通常モードではアーカイブ済みを除外
-                if (todo.IsArchived ||
-                    todo.ListId != SelectedListId)
-                {
-                    return false;
-                }
             }
 
             // 選択中のリストに所属していないタスクは非表示
@@ -293,12 +273,6 @@ namespace MyTodoApp.Wpf
                 }
             }
 
-            // アーカイブでは通常の絞り込みを適用しない
-            if (ShowArchivedOnly)
-            {
-                return true;
-            }
-
             // 自分自身が条件に一致した場合
             if (MatchesFilters(todo))
             {
@@ -310,7 +284,6 @@ namespace MyTodoApp.Wpf
             {
                 return Todos.Any(child =>
                     child.ParentId == todo.Id &&
-                    !child.IsArchived &&
                     MatchesFilters(child));
             }
 
@@ -596,15 +569,7 @@ namespace MyTodoApp.Wpf
 // リスト関連
     // 現在表示している一覧の総件数
         public int CurrentListTotalCount =>
-            ShowArchivedOnly
-                ? Todos.Count(todo => todo.IsArchived)
-                : Todos.Count(todo =>
-                    todo.ListId == SelectedListId &&
-                    !todo.IsArchived);
-
-    // アーカイブに保管されているタスクの総件数
-        public int ArchivedTodoCount =>
-            Todos.Count(todo => todo.IsArchived);
+            Todos.Count(todo => todo.ListId == SelectedListId);
 
     // 選択中のリストID
         private int? _selectedListId = null;
@@ -618,12 +583,6 @@ namespace MyTodoApp.Wpf
                 if (_selectedListId == value) return;
 
                 _selectedListId = value;
-
-                // リストを選択したらアーカイブ表示を解除
-                if (ShowArchivedOnly)
-                {
-                    ShowArchivedOnly = false;
-                }
 
                 OnPropertyChanged();
 
@@ -650,11 +609,6 @@ namespace MyTodoApp.Wpf
         {
             get
             {
-                if (ShowArchivedOnly)
-                {
-                    return "アーカイブ";
-                }
-
                 if (!SelectedListId.HasValue)
                 {
                     return "タスク一覧";
@@ -697,11 +651,6 @@ namespace MyTodoApp.Wpf
         {
             get
             {
-                if (ShowArchivedOnly)
-                {
-                    return "";
-                }
-
                 if (!SelectedListId.HasValue)
                 {
                     return "";
@@ -767,21 +716,6 @@ namespace MyTodoApp.Wpf
             {
                 OnPropertyChanged(nameof(CurrentListCompletionState));
             }
-
-            // アーカイブ状態が変更された場合
-            if (e.PropertyName == nameof(TodoItem.IsArchived))
-            {
-                // タスク一覧を更新
-                TodosView.Refresh();
-
-                // 表示件数を更新
-                OnPropertyChanged(nameof(FilteredCount));
-                OnPropertyChanged(nameof(CurrentListTotalCount));
-                OnPropertyChanged(nameof(ArchivedTodoCount));
-
-                // 全体チェックボックスを更新
-                OnPropertyChanged(nameof(CurrentListCompletionState));
-            }
         }
 
     // 現在のリスト全体の完了状態
@@ -798,8 +732,7 @@ namespace MyTodoApp.Wpf
                 // 現在のリストに所属するタスクを取得
                 var listTodos = Todos
                     .Where(todo =>
-                        todo.ListId == SelectedListId.Value &&
-                        !todo.IsArchived)
+                        todo.ListId == SelectedListId.Value)
                     .ToList();
 
                 // タスクが存在しない場合
@@ -810,35 +743,6 @@ namespace MyTodoApp.Wpf
 
                 // 全タスクが完了している場合だけtrue
                 return listTodos.All(todo => todo.IsCompleted);
-            }
-        }
-
-    // アーカイブを表示しているか
-        private bool _showArchivedOnly = false;
-
-        public bool ShowArchivedOnly
-        {
-            get => _showArchivedOnly;
-            set
-            {
-                if (_showArchivedOnly == value) return;
-
-                _showArchivedOnly = value;
-
-                OnPropertyChanged();
-
-                // 見出しを更新
-                OnPropertyChanged(nameof(CurrentListName));
-                OnPropertyChanged(nameof(CurrentListEmoji));
-
-                // 件数を更新
-                OnPropertyChanged(nameof(CurrentListTotalCount));
-                OnPropertyChanged(nameof(CurrentListCompletionState));
-
-                // 一覧を更新
-                TodosView.Refresh();
-
-                OnPropertyChanged(nameof(FilteredCount));
             }
         }
 
