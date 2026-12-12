@@ -24,11 +24,11 @@
 <!-- 共通デザイン設定 -->
     <Window.Resources>
       
-    <!-- タグの色変換 -->
+        <!-- タグの色変換 -->
         <local:TagColorToBrushConverter
             x:Key="TagColorToBrushConverter"/>
 
-    <!-- タグボタン共通デザイン -->
+        <!-- タグボタン共通デザイン -->
         <Style
             x:Key="TagChipListBoxItemStyle"
             TargetType="{x:Type ListBoxItem}">
@@ -168,7 +168,7 @@
 
         </Style>
 
-    <!-- ボタン共通の角丸デザイン -->
+        <!-- ボタン共通の角丸デザイン -->
         <ControlTemplate
             x:Key="RoundedButtonTemplate"
             TargetType="{x:Type Button}">
@@ -189,7 +189,7 @@
 
         </ControlTemplate>
 
-    <!-- 追加ボタンのデザイン -->
+        <!-- 追加ボタンのデザイン -->
         <Style x:Key="PrimaryButtonStyle"
             TargetType="{x:Type Button}">
 
@@ -228,7 +228,7 @@
 
         </Style>
 
-    <!-- 編集ボタンのデザイン -->
+        <!-- 編集ボタンのデザイン -->
         <Style x:Key="SecondaryButtonStyle"
            TargetType="{x:Type Button}">
 
@@ -360,7 +360,7 @@
 
         </Style>
         
-    <!-- ComboBoxの選択肢のデザイン -->
+        <!-- ComboBoxの選択肢のデザイン -->
         <Style x:Key="InputComboBoxItemStyle"
             TargetType="{x:Type ComboBoxItem}">
 
@@ -426,7 +426,7 @@
 
         </Style>
 
-    <!-- ComboBox本体のデザイン -->
+        <!-- ComboBox本体のデザイン -->
         <Style x:Key="InputComboBoxStyle"
             TargetType="{x:Type ComboBox}">
 
@@ -935,7 +935,7 @@
 
         </Style>
 
-    <!-- チェックボックスの共通デザイン -->
+        <!-- チェックボックスの共通デザイン -->
         <Style
         x:Key="TaskCheckBoxStyle"
         TargetType="{x:Type CheckBox}">
@@ -1165,7 +1165,7 @@
 
         </Style>
         
-    <!-- アイコン共通スタイル -->
+        <!-- アイコン共通スタイル -->
         <Style x:Key="IconPathStyle"
            TargetType="{x:Type Path}">
 
@@ -1186,7 +1186,7 @@
 
         </Style>
 
-    <!-- 共通スクロールバーのデザイン -->
+        <!-- 共通スクロールバーのデザイン -->
         <Style
             x:Key="CommonScrollBarStyle"
             TargetType="{x:Type ScrollBar}">
@@ -1417,7 +1417,7 @@
 <!-- 以下、実際の画面情報 -->
     <Grid>
         
-    <!-- 左右2列に分割 -->
+        <!-- 左右2列に分割 -->
         <Grid.ColumnDefinitions>
 
             <!-- サイドバー：幅Auto -->
@@ -1431,7 +1431,7 @@
 
         </Grid.ColumnDefinitions>
 
-    <!-- サイドバー -->
+        <!-- サイドバー -->
         <Border
             x:Name="SidebarPanel"
             Grid.Column="0"
@@ -2333,160 +2333,6 @@
 
                         </Expander>
 
-
-                        <!-- アーカイブ管理 -->
-                        <Expander
-                            x:Name="ArchiveManagementExpander"
-                            IsExpanded="False"
-                            Margin="0,0,0,10"
-                            Foreground="#52627F">
-
-                            <Expander.Header>
-
-                                <TextBlock
-                                    Text="アーカイブ管理"
-                                    FontSize="15"
-                                    FontWeight="Bold"/>
-
-                            </Expander.Header>
-
-                            <StackPanel Margin="8,12,0,0">
-
-                                <!-- アーカイブ一覧 -->
-                                <ToggleButton
-                                    x:Name="ArchiveToggleButton"
-                                    IsChecked="{Binding ShowArchivedOnly, Mode=TwoWay}"
-                                    Height="40"
-                                    HorizontalAlignment="Stretch"
-                                    Background="Transparent"
-                                    Foreground="#52627F"
-                                    BorderThickness="0"
-                                    FontSize="15"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"
-                                    Cursor="Hand"
-                                    FocusVisualStyle="{x:Null}"
-                                    ToolTip="アーカイブを表示">
-
-                                    <ToggleButton.Template>
-                                        <ControlTemplate TargetType="{x:Type ToggleButton}">
-
-                                            <Border
-                                                x:Name="ArchiveButtonBorder"
-                                                Background="{TemplateBinding Background}"
-                                                CornerRadius="8"
-                                                Padding="2,4">
-
-                                                <StackPanel
-                                            Orientation="Horizontal"
-                                            VerticalAlignment="Center">
-
-                                                    <!-- アーカイブアイコン -->
-                                                    <Path
-                                                        Style="{StaticResource IconPathStyle}"
-                                                        Margin="1.2,0,0,0"
-                                                        Width="18"
-                                                        Height="18"
-                                                        Data="
-                                                            M9 5H15
-                                                            M10 5V4H14V5
-                                                            M5.5 6.5H18.5
-                                                            M7 7.5L8.2 20H15.8L17 7.5
-                                                            M10.5 10V17
-                                                            M13.5 10V17
-                                                        "/>
-
-                                                    <ContentPresenter
-                                                        VerticalAlignment="Center"/>
-
-                                                </StackPanel>
-
-                                            </Border>
-
-                                            <ControlTemplate.Triggers>
-
-                                                <!-- マウスオーバー -->
-                                                <Trigger
-                                                    Property="IsMouseOver"
-                                                    Value="True">
-
-                                                    <Setter
-                                                        TargetName="ArchiveButtonBorder"
-                                                        Property="Background"
-                                                        Value="#EFF6FF"/>
-
-                                                </Trigger>
-
-                                                <!-- 選択中 -->
-                                                <Trigger
-                                                    Property="IsChecked"
-                                                    Value="True">
-
-                                                    <Setter
-                                                        TargetName="ArchiveButtonBorder"
-                                                        Property="Background"
-                                                        Value="#DBEAFE"/>
-
-                                                    <Setter
-                                                        Property="Foreground"
-                                                        Value="#2563EB"/>
-
-                                                </Trigger>
-
-                                            </ControlTemplate.Triggers>
-
-                                        </ControlTemplate>
-
-                                    </ToggleButton.Template>
-
-                                    <TextBlock 
-                                        Text="アーカイブ一覧"
-                                        Margin="4,0,0,0"/>
-
-                                </ToggleButton>
-
-                                <!-- すべて削除 -->
-                                <Button
-                                    x:Name="DeleteAllArchivedTodosButton"
-                                    Width="200"
-                                    Height="36"
-                                    Margin="0,8,0,0"
-                                    HorizontalAlignment="Left"
-                                    Click="DeleteAllArchivedTodosButton_Click"
-                                    Style="{StaticResource DangerButtonStyle}">
-
-                                    <StackPanel
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-
-                                        <Path
-                                            Style="{StaticResource IconPathStyle}"
-                                            Width="20"
-                                            Height="20"
-                                            Data="
-                                                M9 5H15
-                                                M10 5V4H14V5
-                                                M5.5 6.5H18.5
-                                                M7 7.5L8.2 20H15.8L17 7.5
-                                                M10.5 10V17
-                                                M13.5 10V17
-                                            "/>
-
-                                        <TextBlock
-                                            Text="すべて削除"
-                                            VerticalAlignment="Center"
-                                            Margin="7,0,0,0"
-                                            FontSize="13"
-                                            Foreground="#64748B"/>
-
-                                    </StackPanel>
-
-                                </Button>
-
-                            </StackPanel>
-
-                        </Expander>
-
                         <!-- ==================== -->
                         <!--     データ管理       -->
                         <!-- ==================== -->
@@ -2613,7 +2459,7 @@
                     
                 </ScrollViewer>
 
-        <!-- 折りたたみ時に表示するアイコンメニュー -->
+                <!-- 折りたたみ時に表示するアイコンメニュー -->
                 <StackPanel
                     x:Name="SidebarCompactPanel"
                     Grid.Row="1"
@@ -2757,29 +2603,6 @@
                         Background="#CBD5E1"
                         Margin="0,5,0,13"/>
 
-                    <!-- アーカイブ -->
-                    <Button
-                        Style="{StaticResource SidebarIconButtonStyle}"
-                        ToolTip="アーカイブ"
-                        Tag="Archive"
-                        Click="SidebarCompactMenuButton_Click">
-
-                        <Path
-                            Style="{StaticResource IconPathStyle}"
-                            StrokeThickness="1.2"
-                            Width="17"
-                            Height="17"
-                            Data="
-                                M9 5H15
-                                M10 5V4H14V5
-                                M5.5 6.5H18.5
-                                M7 7.5L8.2 20H15.8L17 7.5
-                                M10.5 10V17
-                                M13.5 10V17
-                            "/>
-
-                    </Button>
-
                     <!-- バックアップ -->
                     <Button
                         Style="{StaticResource SidebarIconButtonStyle}"
@@ -2808,7 +2631,7 @@
 <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -->
 
 
-    <!-- メイン画面 -->
+<!-- メイン画面 -->
         <Grid
             Grid.Column="1"
             Margin="20">
@@ -4246,98 +4069,88 @@
                         
                         <!-- 全体の完了チェック -->
                         <Border
-                                Grid.Row="1"
-                                Margin="8,5,0,0"
-                                Padding="6,5"
-                                Background="#FFFFFF"
-                                BorderBrush="#EAF0FA"
-                                BorderThickness="0,0,0,1"
-                                CornerRadius="0">
+                            Grid.Row="1"
+                            Margin="8,5,0,0"
+                            Padding="6,5"
+                            Background="#FFFFFF"
+                            BorderBrush="#EAF0FA"
+                            BorderThickness="0,0,0,1"
+                            CornerRadius="0">
+                            
+                            <Border.Style>
+                                <Style TargetType="{x:Type Border}">
 
-                                <Border.Style>
-                                    <Style TargetType="{x:Type Border}">
+                                    <Setter
+                                        Property="Visibility"
+                                        Value="Visible"/>
 
+                                    <Style.Triggers>
+
+                                        <!-- 通常のタスク一覧では非表示 -->
+                                        <DataTrigger
+                                            Binding="{Binding SelectedListId}"
+                                            Value="{x:Null}">
+
+                                            <Setter
+                                                Property="Visibility"
+                                                Value="Collapsed"/>
+
+                                        </DataTrigger>
+
+                                        <!-- タスクがない場合も非表示 -->
+                                        <DataTrigger
+                                            Binding="{Binding CurrentListTotalCount}"
+                                            Value="0">
+                                            
+                                            <Setter
+                                                Property="Visibility"
+                                                Value="Collapsed"/>
+
+                                        </DataTrigger>
+
+                                    </Style.Triggers>
+
+                                </Style>
+                                
+                            </Border.Style>
+
+                            <CheckBox
+                                IsThreeState="False"
+                                IsChecked="{Binding CurrentListCompletionState, Mode=OneWay}"
+                                Click="AllTasksCheckBox_Click">
+
+                                <CheckBox.Style>
+                                    <Style
+                                        TargetType="{x:Type CheckBox}"
+                                        BasedOn="{StaticResource TaskCheckBoxStyle}">
+
+                                        <!-- 未完了時の文字 -->
                                         <Setter
-                                            Property="Visibility"
-                                            Value="Visible"/>
+                                            Property="Content"
+                                            Value="すべて完了にする"/>
 
                                         <Style.Triggers>
 
-                                            <!-- 通常のタスク一覧では非表示 -->
+                                            <!-- 完了時の文字 -->
                                             <DataTrigger
-                                                Binding="{Binding SelectedListId}"
-                                                Value="{x:Null}">
-
-                                                <Setter
-                                                    Property="Visibility"
-                                                    Value="Collapsed"/>
-
-                                            </DataTrigger>
-
-                                            <!-- タスクがない場合も非表示 -->
-                                            <DataTrigger
-                                                Binding="{Binding CurrentListTotalCount}"
-                                                Value="0">
-
-                                                <Setter
-                                                    Property="Visibility"
-                                                    Value="Collapsed"/>
-
-                                            </DataTrigger>
-
-                                            <!-- アーカイブ中は非表示 -->
-                                            <DataTrigger
-                                                Binding="{Binding ShowArchivedOnly}"
+                                                Binding="{Binding CurrentListCompletionState}"
                                                 Value="True">
 
                                                 <Setter
-                                                    Property="Visibility"
-                                                    Value="Collapsed"/>
+                                                    Property="Content"
+                                                    Value="すべて未完了にする"/>
 
                                             </DataTrigger>
 
                                         </Style.Triggers>
 
                                     </Style>
-                                </Border.Style>
-
-                                <CheckBox
-                                    IsThreeState="False"
-                                    IsChecked="{Binding CurrentListCompletionState, Mode=OneWay}"
-                                    Click="AllTasksCheckBox_Click">
-
-                                    <CheckBox.Style>
-                                        <Style
-                                            TargetType="{x:Type CheckBox}"
-                                            BasedOn="{StaticResource TaskCheckBoxStyle}">
-
-                                            <!-- 未完了時の文字 -->
-                                            <Setter
-                                                Property="Content"
-                                                Value="すべて完了にする"/>
-
-                                            <Style.Triggers>
-
-                                                <!-- 完了時の文字 -->
-                                                <DataTrigger
-                                                    Binding="{Binding CurrentListCompletionState}"
-                                                    Value="True">
-
-                                                    <Setter
-                                                        Property="Content"
-                                                        Value="すべて未完了にする"/>
-
-                                                </DataTrigger>
-
-                                            </Style.Triggers>
-
-                                        </Style>
                                         
-                                    </CheckBox.Style>
+                                </CheckBox.Style>
 
-                                </CheckBox>
+                            </CheckBox>
 
-                            </Border>
+                        </Border>
 
                         <!-- リスト全体 -->
                         <ListBox
@@ -4930,26 +4743,26 @@
 
                                                 </StackPanel>
 
-                                                <!-- 優先度 -->
-                                                <Border
-                                                    Grid.Column="3"
-                                                    Width="55"
-                                                    Height="30"
-                                                    Padding="0"
-                                                    CornerRadius="5"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center">
+                                            <!-- 優先度 -->
+                                            <Border
+                                                Grid.Column="3"
+                                                Width="55"
+                                                Height="30"
+                                                Padding="0"
+                                                CornerRadius="5"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
 
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
 
-                                                            <Setter
+                                                        <Setter
                                                             Property="Background"
                                                             Value="#FEF3C7"/>
 
-                                                            <Style.Triggers>
+                                                        <Style.Triggers>
 
-                                                                <DataTrigger
+                                                            <DataTrigger
                                                                 Binding="{Binding Priority}"
                                                                 Value="{x:Static core:TodoPriority.High}">
                                                                     <Setter
@@ -5040,74 +4853,74 @@
                                         
                                                 </Border>
 
-                                                <!-- サブタスクの優先度を丸で表示 -->
-                                                <Ellipse
-                                                    Grid.Column="3"
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="25,0,0,0"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center"
-                                                    ToolTip="{Binding Priority}">
+                                            <!-- サブタスクの優先度を丸で表示 -->
+                                            <Ellipse
+                                                Grid.Column="3"
+                                                Width="10"
+                                                Height="10"
+                                                Margin="25,0,0,0"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                ToolTip="{Binding Priority}">
 
-                                                    <Ellipse.Style>
-                                                        <Style TargetType="{x:Type Ellipse}">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="{x:Type Ellipse}">
 
-                                                            <!-- 初期状態では非表示 -->
-                                                            <Setter
-                                                                Property="Visibility"
-                                                                Value="Collapsed"/>
+                                                        <!-- 初期状態では非表示 -->
+                                                        <Setter
+                                                            Property="Visibility"
+                                                            Value="Collapsed"/>
 
-                                                            <!-- 初期色（低） -->
-                                                            <Setter
-                                                                Property="Fill"
-                                                                Value="#DCFCE7"/>
+                                                        <!-- 初期色（低） -->
+                                                        <Setter
+                                                            Property="Fill"
+                                                            Value="#DCFCE7"/>
 
-                                                            <Style.Triggers>
+                                                        <Style.Triggers>
 
-                                                                <!-- サブタスクだけ表示 -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding IsSubtask}"
-                                                                    Value="True">
-                                                                    <Setter
-                                                                        Property="Visibility"
-                                                                        Value="Visible"/>
-                                                                </DataTrigger>
+                                                            <!-- サブタスクだけ表示 -->
+                                                            <DataTrigger
+                                                                Binding="{Binding IsSubtask}"
+                                                                Value="True">
+                                                                <Setter
+                                                                    Property="Visibility"
+                                                                    Value="Visible"/>
+                                                            </DataTrigger>
 
-                                                                <!-- 優先度：高 -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding Priority}"
-                                                                    Value="{x:Static core:TodoPriority.High}">
-                                                                    <Setter
-                                                                        Property="Fill"
-                                                                        Value="#FEE2E2"/>
-                                                                </DataTrigger>
+                                                            <!-- 優先度：高 -->
+                                                            <DataTrigger
+                                                                Binding="{Binding Priority}"
+                                                                Value="{x:Static core:TodoPriority.High}">
+                                                                <Setter
+                                                                    Property="Fill"
+                                                                    Value="#FEE2E2"/>
+                                                            </DataTrigger>
 
-                                                                <!-- 優先度：中 -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding Priority}"
-                                                                    Value="{x:Static core:TodoPriority.Medium}">
-                                                                    <Setter
-                                                                        Property="Fill"
-                                                                        Value="#FEF3C7"/>
-                                                                </DataTrigger>
+                                                            <!-- 優先度：中 -->
+                                                            <DataTrigger
+                                                                Binding="{Binding Priority}"
+                                                                Value="{x:Static core:TodoPriority.Medium}">
+                                                                <Setter
+                                                                    Property="Fill"
+                                                                    Value="#FEF3C7"/>
+                                                            </DataTrigger>
 
-                                                                <!-- 優先度：低 -->
-                                                                <DataTrigger
-                                                                    Binding="{Binding Priority}"
-                                                                    Value="{x:Static core:TodoPriority.Low}">
-                                                                    <Setter
-                                                                        Property="Fill"
-                                                                        Value="#DCFCE7"/>
-                                                                </DataTrigger>
+                                                            <!-- 優先度：低 -->
+                                                            <DataTrigger
+                                                                Binding="{Binding Priority}"
+                                                                Value="{x:Static core:TodoPriority.Low}">
+                                                                <Setter
+                                                                    Property="Fill"
+                                                                    Value="#DCFCE7"/>
+                                                            </DataTrigger>
 
-                                                            </Style.Triggers>
+                                                        </Style.Triggers>
 
-                                                        </Style>
+                                                    </Style>
 
-                                                    </Ellipse.Style>
+                                                </Ellipse.Style>
 
-                                                </Ellipse>
+                                            </Ellipse>
 
                                             <!-- お気に入りボタン -->
                                             <Button
@@ -5514,28 +5327,17 @@
                                                                             <Style.Triggers>
 
                                                                                 <!-- サブタスクには追加ボタンを表示しない -->
-                                                                                <DataTrigger
+                                                                            <DataTrigger
                                                                                     Binding="{Binding IsSubtask}"
                                                                                     Value="True">
 
-                                                                                    <Setter
+                                                                                <Setter
                                                                                         Property="Visibility"
                                                                                         Value="Collapsed"/>
 
-                                                                                </DataTrigger>
+                                                                            </DataTrigger>
 
-                                                                                <!-- アーカイブ中は表示しない -->
-                                                                                <DataTrigger
-                                                                                    Binding="{Binding IsArchived}"
-                                                                                    Value="True">
-
-                                                                                    <Setter
-                                                                                        Property="Visibility"
-                                                                                        Value="Collapsed"/>
-
-                                                                                </DataTrigger>
-
-                                                                            </Style.Triggers>
+                                                                        </Style.Triggers>
 
                                                                         </Style>
 
@@ -5621,28 +5423,17 @@
                                                                             <Style.Triggers>
 
                                                                                 <!-- サブタスクには表示しない -->
-                                                                                <DataTrigger
+                                                                            <DataTrigger
                                                                                     Binding="{Binding IsSubtask}"
                                                                                     Value="True">
 
-                                                                                    <Setter
+                                                                                <Setter
                                                                                         Property="Visibility"
                                                                                         Value="Collapsed"/>
 
-                                                                                </DataTrigger>
+                                                                            </DataTrigger>
 
-                                                                                <!-- アーカイブ中は表示しない -->
-                                                                                <DataTrigger
-                                                                                    Binding="{Binding IsArchived}"
-                                                                                    Value="True">
-
-                                                                                    <Setter
-                                                                                        Property="Visibility"
-                                                                                        Value="Collapsed"/>
-
-                                                                                </DataTrigger>
-
-                                                                            </Style.Triggers>
+                                                                        </Style.Triggers>
 
                                                                         </Style>
 
@@ -5661,26 +5452,11 @@
                                                                     Click="EditButton_Click">
 
                                                                     <Button.Style>
-                                                                        <Style
+                                                                    <Style
                                                                             TargetType="{x:Type Button}"
                                                                             BasedOn="{StaticResource SecondaryButtonStyle}">
 
-                                                                            <Style.Triggers>
-
-                                                                                <!-- アーカイブ中は表示しない -->
-                                                                                <DataTrigger
-                                                                                    Binding="{Binding IsArchived}"
-                                                                                    Value="True">
-
-                                                                                    <Setter
-                                                                                        Property="Visibility"
-                                                                                        Value="Collapsed"/>
-
-                                                                                </DataTrigger>
-
-                                                                            </Style.Triggers>
-
-                                                                        </Style>
+                                                                    </Style>
                                                                         
                                                                     </Button.Style>
 
@@ -5715,7 +5491,7 @@
                                                                 </Button>
                                                               
                                                                 <!-- 削除 -->
-                                                                <Button
+                                                            <Button
                                                                     Width="118"
                                                                     MinWidth="0"
                                                                     Height="32"
@@ -5725,11 +5501,11 @@
                                                                     Style="{StaticResource DangerButtonStyle}"
                                                                     Click="DeleteButton_Click">
 
-                                                                    <StackPanel Orientation="Horizontal"
+                                                                <StackPanel Orientation="Horizontal"
                                                                         VerticalAlignment="Center">
 
-                                                                        <!-- ゴミ箱アイコン -->
-                                                                        <Path
+                                                                    <!-- ゴミ箱アイコン -->
+                                                                    <Path
                                                                             Style="{StaticResource IconPathStyle}"
                                                                             Width="20"
                                                                             Height="20"
@@ -5742,112 +5518,31 @@
                                                                                 M13.5 10V17
                                                                             "/>
 
-                                                                        <!-- ボタンの文字 -->
-                                                                        <TextBlock
+                                                                    <!-- ボタンの文字 -->
+                                                                    <TextBlock
                                                                             VerticalAlignment="Center"
                                                                             Margin="7,0,0,0"
                                                                             FontSize="13"
                                                                             Foreground="#64748B">
 
-                                                                            <TextBlock.Style>
-                                                                                <Style TargetType="{x:Type TextBlock}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="{x:Type TextBlock}">
 
-                                                                                    <Setter
+                                                                                <Setter
                                                                                         Property="Text"
                                                                                         Value="削除"/>
 
-                                                                                    <Style.Triggers>
+                                                                            </Style>
 
-                                                                                        <!-- アーカイブ中は完全に削除と表示 -->
-                                                                                        <DataTrigger
-                                                                                            Binding="{Binding IsArchived}"
-                                                                                            Value="True">
+                                                                        </TextBlock.Style>
 
-                                                                                            <Setter
-                                                                                                Property="Text"
-                                                                                                Value="完全に削除"/>
+                                                                    </TextBlock>
 
-                                                                                        </DataTrigger>
+                                                                </StackPanel>
 
-                                                                                    </Style.Triggers>
+                                                            </Button>
 
-                                                                                </Style>
-                                                                            </TextBlock.Style>
-
-                                                                        </TextBlock>
-
-                                                                    </StackPanel>
-
-                                                                </Button>
-
-                                                                <!-- アーカイブから元に戻す -->
-                                                                <Button
-                                                                    Width="118"
-                                                                    MinWidth="0"
-                                                                    Height="32"
-                                                                    HorizontalContentAlignment="Left"
-                                                                    Padding="10,0"                                                                    
-                                                                    Click="RestoreArchivedTodoButton_Click">
-
-                                                                    <StackPanel
-                                                                        Orientation="Horizontal"
-                                                                        VerticalAlignment="Center">
-
-                                                                        <!-- 戻すアイコン -->
-                                                                        <Path
-                                                                            Style="{StaticResource IconPathStyle}"
-                                                                            Width="18"
-                                                                            Height="18"
-                                                                            Data="
-                                                                                M18 19
-                                                                                V13
-                                                                                Q18 9 14 9
-                                                                                H5
-                                                                                M9 13
-                                                                                L5 9
-                                                                                L9 5
-                                                                            ">
-                                                                            
-
-                                                                        </Path>
-
-                                                                        <!-- ボタンの文字 -->
-                                                                        <TextBlock
-                                                                            Text="元に戻す"
-                                                                            VerticalAlignment="Center"
-                                                                            Margin="7,0,0,0"
-                                                                            FontSize="13"
-                                                                            Foreground="#64748B"/>
-
-                                                                    </StackPanel>
-
-                                                                    <Button.Style>
-                                                                        <Style
-                                                                            TargetType="{x:Type Button}"
-                                                                            BasedOn="{StaticResource SecondaryButtonStyle}">
-
-                                                                            <Style.Triggers>
-
-                                                                                <!-- 通常のタスクでは非表示 -->
-                                                                                <DataTrigger
-                                                                                    Binding="{Binding IsArchived}"
-                                                                                    Value="False">
-
-                                                                                    <Setter
-                                                                                        Property="Visibility"
-                                                                                        Value="Collapsed"/>
-
-                                                                                </DataTrigger>
-
-                                                                            </Style.Triggers>
-
-                                                                        </Style>
-                                                                        
-                                                                    </Button.Style>
-
-                                                                </Button>
-
-                                                            </StackPanel>
+                                                        </StackPanel>
 
                                                         </Border>
 
@@ -5855,206 +5550,187 @@
 
                                                 </Grid>
 
-                                                <!-- ドラッグ用ハンドル -->
-                                                <Border
-                                                    x:Name="TaskDragHandle"
-                                                    Grid.Column="6"
-                                                    Width="22"
-                                                    Height="24"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Background="Transparent"
-                                                    CornerRadius="4"
-                                                    Cursor="SizeAll"
-                                                    ToolTip="ドラッグして並び替え">
+                                            <!-- ドラッグ用ハンドル -->
+                                            <Border
+                                                x:Name="TaskDragHandle"
+                                                Grid.Column="6"
+                                                Width="22"
+                                                Height="24"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Background="Transparent"
+                                                CornerRadius="4"
+                                                Cursor="SizeAll"
+                                                ToolTip="ドラッグして並び替え">
 
-                                                    <Border.Style>
-                                                        <Style TargetType="{x:Type Border}">
+                                                <Border.Style>
+                                                    <Style TargetType="{x:Type Border}">
 
-                                                            <!-- 通常は非表示 -->
-                                                            <Setter
-                                                                Property="Visibility"
-                                                                Value="Collapsed"/>
+                                                        <!-- 通常は非表示 -->
+                                                        <Setter
+                                                            Property="Visibility"
+                                                            Value="Collapsed"/>
 
-                                                            <Style.Triggers>
+                                                        <Style.Triggers>
 
-                                                                <!-- ドラッグ可能な条件がすべて揃った場合だけ表示 -->
-                                                                <MultiDataTrigger>
-                                                                    <MultiDataTrigger.Conditions>
+                                                            <!-- ドラッグ可能な条件がすべて揃った場合だけ表示 -->
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
 
-                                                                        <!-- 手動順 -->
-                                                                        <Condition
-                                                                            Binding="{Binding DataContext.SortMode,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                                            Value="3"/>
+                                                                    <!-- 手動順 -->
+                                                                    <Condition
+                                                                        Binding="{Binding DataContext.SortMode,
+                                                                        RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                        Value="3"/>
 
-                                                                        <!-- 検索欄が空 -->
-                                                                        <Condition
-                                                                            Binding="{Binding DataContext.SearchText,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                                            Value=""/>
+                                                                    <!-- 検索欄が空 -->
+                                                                    <Condition
+                                                                        Binding="{Binding DataContext.SearchText,
+                                                                        RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                        Value=""/>
 
-                                                                        <!-- 絞り込みなし -->
-                                                                        <Condition
-                                                                            Binding="{Binding DataContext.FilterMode,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                                            Value="0"/>
+                                                                    <!-- 絞り込みなし -->
+                                                                    <Condition
+                                                                        Binding="{Binding DataContext.FilterMode,
+                                                                        RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                        Value="0"/>
 
-                                                                        <!-- タグ未選択 -->
-                                                                        <Condition
-                                                                            Binding="{Binding DataContext.SelectedTagId,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                                            Value="0"/>
+                                                                    <!-- タグ未選択 -->
+                                                                    <Condition
+                                                                        Binding="{Binding DataContext.SelectedTagId,
+                                                                        RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                        Value="0"/>
 
-                                                                        <!-- お気に入りのみではない -->
-                                                                        <Condition
-                                                                            Binding="{Binding DataContext.ShowFavoritesOnly,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                                            Value="False"/>
+                                                                    <!-- お気に入りのみではない -->
+                                                                    <Condition
+                                                                        Binding="{Binding DataContext.ShowFavoritesOnly,
+                                                                        RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                                                        Value="False"/>
 
-                                                                        <!-- アーカイブ表示ではない -->
-                                                                        <Condition
-                                                                            Binding="{Binding DataContext.ShowArchivedOnly,
-                                                                            RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                                            Value="False"/>
+                                                                </MultiDataTrigger.Conditions>
 
-                                                                    </MultiDataTrigger.Conditions>
+                                                                <Setter
+                                                                    Property="Visibility"
+                                                                    Value="Visible"/>
 
-                                                                    <Setter
-                                                                        Property="Visibility"
-                                                                        Value="Visible"/>
-
-                                                                </MultiDataTrigger>
+                                                            </MultiDataTrigger>
                                                                 
-                                                                <!-- マウスを乗せたとき -->
-                                                                <Trigger
-                                                                    Property="IsMouseOver"
-                                                                    Value="True">
+                                                            <!-- マウスを乗せたとき -->
+                                                            <Trigger
+                                                                Property="IsMouseOver"
+                                                                Value="True">
 
-                                                                    <Setter
-                                                                        Property="Background"
-                                                                        Value="#E8F2FC"/>
+                                                                <Setter
+                                                                    Property="Background"
+                                                                    Value="#E8F2FC"/>
 
-                                                                </Trigger>
+                                                            </Trigger>
 
-                                                            </Style.Triggers>
+                                                        </Style.Triggers>
 
-                                                        </Style>
-                                                    </Border.Style>
+                                                    </Style>
+                                                    
+                                                </Border.Style>
 
-                                                    <!-- 6つの点のアイコン -->
-                                                    <Path
-                                                        Width="14"
-                                                        Height="20"
-                                                        Fill="#94A3B8"
-                                                        Stretch="Fill">
+                                                <!-- 6つの点のアイコン -->
+                                                <Path
+                                                    Width="14"
+                                                    Height="20"
+                                                    Fill="#94A3B8"
+                                                    Stretch="Fill">
 
-                                                        <Path.Data>
-                                                            <GeometryGroup>
+                                                    <Path.Data>
+                                                        <GeometryGroup>
 
-                                                                <EllipseGeometry Center="3,3" RadiusX="1.5" RadiusY="1.5"/>
-                                                                <EllipseGeometry Center="10,3" RadiusX="1.5" RadiusY="1.5"/>
+                                                            <EllipseGeometry Center="3,3" RadiusX="1.5" RadiusY="1.5"/>
+                                                            <EllipseGeometry Center="10,3" RadiusX="1.5" RadiusY="1.5"/>
 
-                                                                <EllipseGeometry Center="3,10" RadiusX="1.5" RadiusY="1.5"/>
-                                                                <EllipseGeometry Center="10,10" RadiusX="1.5" RadiusY="1.5"/>
+                                                            <EllipseGeometry Center="3,10" RadiusX="1.5" RadiusY="1.5"/>
+                                                            <EllipseGeometry Center="10,10" RadiusX="1.5" RadiusY="1.5"/>
 
-                                                                <EllipseGeometry Center="3,17" RadiusX="1.5" RadiusY="1.5"/>
-                                                                <EllipseGeometry Center="10,17" RadiusX="1.5" RadiusY="1.5"/>
+                                                            <EllipseGeometry Center="3,17" RadiusX="1.5" RadiusY="1.5"/>
+                                                            <EllipseGeometry Center="10,17" RadiusX="1.5" RadiusY="1.5"/>
 
-                                                            </GeometryGroup>
-                                                        </Path.Data>
+                                                        </GeometryGroup>
+                                                        
+                                                    </Path.Data>
 
-                                                    </Path>
-                                                </Border>
-
-                                            </Grid>
+                                                </Path>
+                                                
+                                            </Border>
+                                            
+                                        </Grid>
                             
-                                        </Border>
+                                    </Border>
                      
-                                    </DataTemplate>
+                                </DataTemplate>
                     
-                                </ListBox.ItemTemplate>
+                            </ListBox.ItemTemplate>
 
-                            </ListBox>
+                        </ListBox>
 
-                            <!-- タスク追加ボタン -->
-                            <Button
-                                Grid.Row="3"
-                                Content="＋ タスクを追加"
-                                Height="42"
-                                Margin="8"
-                                HorizontalAlignment="Stretch"
-                                Click="OpenTaskInputPanelButton_Click">
+                        <!-- タスク追加ボタン -->
+                        <Button
+                            Grid.Row="3"
+                            Content="＋ タスクを追加"
+                            Height="42"
+                            Margin="8"
+                            HorizontalAlignment="Stretch"
+                            Click="OpenTaskInputPanelButton_Click">
 
-                                <Button.Style>
-                                    
-                                    <Style
+                            <Button.Style>
+
+                                <Style
                                         TargetType="{x:Type Button}"
                                         BasedOn="{StaticResource PrimaryButtonStyle}">
 
-                                        <Style.Triggers>
-
-                                            <DataTrigger
-                                                Binding="{Binding ShowArchivedOnly}"
-                                                Value="True">
-
-                                                <Setter
-                                                    Property="Visibility"
-                                                    Value="Collapsed"/>
-
-                                            </DataTrigger>
-
-                                        </Style.Triggers>
-
-                                    </Style>
+                                </Style>
                                     
-                                </Button.Style>
+                            </Button.Style>
 
-                            </Button>
+                        </Button>
 
-                        </Grid>
+                    </Grid>
 
-                    </Border>
+                </Border>
 
                 <!-- タスクが0件の場合のメッセージ -->
                 <TextBlock
-                        Text="表示できるタスクがありません&#x0a;検索条件を変更するか、新しいタスクを追加してください。"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        TextAlignment="Center"
-                        Foreground="Gray"
-                        FontSize="14"
-                        IsHitTestVisible="False">
+                    Text="表示できるタスクがありません&#x0a;検索条件を変更するか、新しいタスクを追加してください。"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    TextAlignment="Center"
+                    Foreground="Gray"
+                    FontSize="14"
+                    IsHitTestVisible="False">
 
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                            
-                                <Setter
-                                    Property="Visibility"
-                                    Value="Collapsed"/>
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
 
-                                <Style.Triggers>
-                                
-                                    <DataTrigger
-                                        Binding="{Binding TodosView.IsEmpty}"
-                                        Value="True">
+                            <Setter
+                                Property="Visibility"
+                                Value="Collapsed"/>
 
-                                        <Setter
-                                            Property="Visibility"
-                                            Value="Visible"/>
+                            <Style.Triggers>
 
-                                    </DataTrigger>
+                                <DataTrigger
+                                    Binding="{Binding TodosView.IsEmpty}"
+                                    Value="True">
 
-                                </Style.Triggers>
+                                    <Setter
+                                        Property="Visibility"
+                                        Value="Visible"/>
 
-                            </Style>
+                                </DataTrigger>
 
-                        </TextBlock.Style>
+                            </Style.Triggers>
 
-                    </TextBlock>
+                        </Style>
 
+                    </TextBlock.Style>
+
+                </TextBlock>
                 
-
             </Grid>
 
         </Grid>

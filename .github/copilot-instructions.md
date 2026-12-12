@@ -28,7 +28,7 @@
 - `MainWindow` is responsible for UI event handling and coordinates `TodoRepository`, `TodoManager`, and `TodoListViewModel`.
 - Keep database persistence in `TodoRepository`; keep collection and operation coordination in `TodoManager`; keep UI state and presentation in `TodoListViewModel` or `MainWindow`.
 - Preserve behavior for parent tasks and subtasks. Subtasks inherit the parent's list and parent-child completion state must remain synchronized.
-- Lists, tags, favorites, archive state, due dates, due times, priorities, and sort order are persisted SQLite state and must remain consistent between the UI and database.
+- Lists, tags, favorites, due dates, due times, priorities, and sort order are persisted SQLite state and must remain consistent between the UI and database.
 
 ## Database rules
 
@@ -68,7 +68,7 @@
 - Test database-backed behavior with `TodoRepository` using a unique temporary `.db` file.
 - Initialize the test database before exercising repository or manager methods.
 - Use `Assert` methods to verify observable domain and persisted database state, not implementation details.
-- Cover normal behavior and relevant edge cases for task, subtask, list, tag, archive, due date/time, and priority changes.
+- Cover normal behavior and relevant edge cases for task, subtask, list, tag, due date/time, and priority changes.
 - Dispose temporary repositories/resources and delete temporary database files in test cleanup.
 - Do not connect tests to the production database under `%LOCALAPPDATA%`.
 
