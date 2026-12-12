@@ -14,8 +14,8 @@
     Foreground="#52627F"
     Width="1000"
     Height="750"
-    MinWidth="777"
-    MinHeight="450"
+    MinWidth="10"
+    MinHeight="10"
     WindowStartupLocation="CenterScreen"
     Closing="Window_Closing"
     Background="#E3F4FF">
@@ -495,7 +495,7 @@
                                 Content="{TemplateBinding SelectionBoxItem}"
                                 ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                 ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
-                                Margin="10,0,30,0"
+                                Margin="7,0,30,0"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Left"/>
 
@@ -1636,6 +1636,12 @@
 
                         </ListBox>
 
+                        <!-- 区切り線 -->
+                        <Border
+                            Height="1"
+                            Background="#CBD5E1"
+                            Margin="0,10,0,5"/>
+
                         <!-- ==================== -->
                         <!--       リスト         -->
                         <!-- ==================== -->
@@ -1717,7 +1723,7 @@
                                         </StackPanel>
 
                                     </Button>
-                                    
+
                                     <!-- 削除 -->
                                     <Button
                                         Grid.Column="1"
@@ -1755,9 +1761,9 @@
                                                 Foreground="#64748B"/>
 
                                         </StackPanel>
-                                        
+
                                     </Button>
-                                    
+
                                 </Grid>
 
                                 <!-- リスト入力フォーム -->
@@ -1780,10 +1786,10 @@
                                             FontSize="14"
                                             FontWeight="Bold"
                                             Margin="0,0,0,10"/>
-                                        
+
                                         <StackPanel
                                             Orientation="Horizontal">
-                                            
+
                                             <!-- 絵文字選択 -->
                                             <StackPanel Margin="0,0,0,8">
 
@@ -1854,11 +1860,11 @@
                                                     Style="{StaticResource InputTextBoxStyle}"
                                                     Margin="0,0,0,4"/>
 
-                                                </StackPanel>
-                                            
+                                            </StackPanel>
+
                                         </StackPanel>
 
-                                    <!-- リスト名 -->
+                                        <!-- リスト名 -->
                                         <TextBlock
                                             Text="リスト名"
                                             FontWeight="SemiBold"
@@ -1906,203 +1912,6 @@
                                     </StackPanel>
 
                                 </Border>
-
-                            </StackPanel>
-
-                        </Expander>
-
-                        <!-- 区切り線 -->
-                        <Border
-                            Height="1"
-                            Background="#CBD5E1"
-                            Margin="0,0,0,10"/>
-
-                        <!-- お気に入り一覧ボタン -->
-                        <ToggleButton
-                            x:Name="FavoritesToggleButton"
-                            IsChecked="{Binding ShowFavoritesOnly, Mode=TwoWay}"
-                            Height="40"
-                            HorizontalAlignment="Stretch"
-                            Background="Transparent"
-                            Foreground="#52627F"
-                            BorderThickness="0"
-                            FontSize="15"
-                            FontWeight="Bold"
-                            Margin="0,0,0,5"
-                            Cursor="Hand"
-                            FocusVisualStyle="{x:Null}"
-                            ToolTip="お気に入りだけを表示">
-
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="{x:Type ToggleButton}">
-
-                                    <Border
-                                        x:Name="ButtonBorder"
-                                        Background="{TemplateBinding Background}"
-                                        CornerRadius="8"
-                                        Padding="2,4">
-
-                                        <StackPanel
-                                            Orientation="Horizontal"
-                                            VerticalAlignment="Center">
-
-                                            <Path
-                                                Width="19"
-                                                Height="19"
-                                                Stretch="Uniform"
-                                                Fill="#FFD54F"
-                                                Stroke="#FFD54F"
-                                                StrokeThickness="1.2"
-                                                StrokeLineJoin="Round"
-                                                StrokeStartLineCap="Round"
-                                                StrokeEndLineCap="Round"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Data="
-                                                    M12,2.6
-                                                    C12.35,2.6 12.65,2.82 12.8,3.15
-                                                    L15.05,8.0
-                                                    L20.45,8.55
-                                                    C20.9,8.6 21.08,9.15 20.72,9.45
-                                                    L16.65,13.15
-                                                    L17.85,18.55
-                                                    C18,18.98 17.5,19.3 17.12,19.08
-                                                    L12,16.35
-                                                    L6.88,19.08
-                                                    C6.5,19.3 6,18.98 6.15,18.55
-                                                    L7.35,13.15
-                                                    L3.28,9.45
-                                                    C2.92,9.15 3.1,8.6 3.55,8.55
-                                                    L8.95,8.0
-                                                    L11.2,3.15
-                                                    C11.35,2.82 11.65,2.6 12,2.6 Z"/>
-
-
-                                            <ContentPresenter
-                                                VerticalAlignment="Center"/>
-
-                                        </StackPanel>
-
-                                    </Border>
-
-                                    <ControlTemplate.Triggers>
-
-                                        <!-- マウスを合わせたとき -->
-                                        <Trigger
-                                            Property="IsMouseOver"
-                                            Value="True">
-
-                                            <Setter
-                                                TargetName="ButtonBorder"
-                                                Property="Background"
-                                                Value="#FFF9E6"/>
-
-                                        </Trigger>
-
-                                        <!-- 選択中 -->
-                                        <Trigger
-                                            Property="IsChecked"
-                                            Value="True">
-
-                                            <Setter
-                                                TargetName="ButtonBorder"
-                                                Property="Background"
-                                                Value="#FEF6D7"/>
-
-                                            <Setter
-                                                Property="Foreground"
-                                                Value="#B45309"/>
-
-                                        </Trigger>
-
-                                    </ControlTemplate.Triggers>
-
-                                </ControlTemplate>
-                            </ToggleButton.Template>
-
-                            <TextBlock 
-                                Text="お気に入り"
-                                Margin="4,1,0,0"/>
-
-                        </ToggleButton>
-
-                        <!-- ==================== -->
-                        <!--       検索機能       -->
-                        <!-- ==================== -->
-                        <Expander
-                             IsExpanded="False"
-                             Margin="0,0,0,15"
-                             Foreground="#52627F">
-
-                            <Expander.Header>
-
-                                <TextBlock
-                                 Text="検索機能"
-                                 FontSize="15"
-                                 FontWeight="Bold"/>
-
-                            </Expander.Header>
-
-                            <!-- メニューの中身 -->
-                            <StackPanel Margin="8,12,0,0">
-
-                                <!-- 検索 -->
-                                <TextBlock
-                                    Text="検索"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
-
-                                <TextBox
-                                    x:Name="SidebarSearchTextBox"
-                                    Width="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputTextBoxStyle}"
-                                    Text="{Binding SearchText,
-                                        UpdateSourceTrigger=PropertyChanged}"
-                                    Margin="0,0,0,15"/>
-
-                                <!-- 絞り込み -->
-                                <TextBlock
-                                    Text="絞り込み"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
-
-                                <ComboBox
-                                    x:Name="SidebarFilterComboBox"
-                                    Width="200"
-                                    Tag="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputComboBoxStyle}"
-                                    SelectedIndex="{Binding FilterMode, Mode=TwoWay}"
-                                    Margin="0,0,0,15">
-
-                                    <ComboBoxItem Content="すべて"/>
-                                    <ComboBoxItem Content="未完了"/>
-                                    <ComboBoxItem Content="完了済み"/>
-                                    <ComboBoxItem Content="期限切れ"/>
-
-                                </ComboBox>
-
-                                <!-- 並び替え -->
-                                <TextBlock
-                                    Text="並び替え"
-                                    FontWeight="Bold"
-                                    Margin="0,0,0,5"/>
-
-                                <ComboBox
-                                    x:Name="SidebarSortComboBox"
-                                    Width="200"
-                                    Tag="200"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource InputComboBoxStyle}"
-                                    SelectedIndex="{Binding SortMode, Mode=TwoWay}">
-
-                                    <ComboBoxItem Content="登録順"/>
-                                    <ComboBoxItem Content="期限が近い順"/>
-                                    <ComboBoxItem Content="優先度が高い順"/>
-                                    <ComboBoxItem Content="手動順"/>
-
-                                </ComboBox>
 
                             </StackPanel>
 
@@ -2484,6 +2293,46 @@
                             Height="1"
                             Background="#CBD5E1"
                             Margin="0,0,0,15"/>
+
+                        <!-- ==================== -->
+                        <!--       検索機能       -->
+                        <!-- ==================== -->
+                        <Expander
+                             IsExpanded="False"
+                             Margin="0,0,0,15"
+                             Foreground="#52627F">
+
+                            <Expander.Header>
+
+                                <TextBlock
+                                 Text="検索機能"
+                                 FontSize="15"
+                                 FontWeight="Bold"/>
+
+                            </Expander.Header>
+
+                            <!-- メニューの中身 -->
+                            <StackPanel Margin="8,12,0,0">
+
+                                <!-- 検索 -->
+                                <TextBlock
+                                    Text="検索"
+                                    FontWeight="Bold"
+                                    Margin="0,0,0,5"/>
+
+                                <TextBox
+                                    x:Name="SidebarSearchTextBox"
+                                    Width="200"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource InputTextBoxStyle}"
+                                    Text="{Binding SearchText,
+                                        UpdateSourceTrigger=PropertyChanged}"
+                                    Margin="0,0,0,15"/>
+
+                            </StackPanel>
+
+                        </Expander>
+
 
                         <!-- アーカイブ管理 -->
                         <Expander
@@ -2884,31 +2733,6 @@
                         Height="1"
                         Background="#CBD5E1"
                         Margin="0,5,0,13"/>
-
-                    <!-- お気に入り -->
-                    <Button
-                        Style="{StaticResource SidebarIconButtonStyle}"
-                        ToolTip="お気に入り"
-                        Tag="Favorites"
-                        Click="SidebarCompactMenuButton_Click">
-
-                        <Path
-                            Style="{StaticResource IconPathStyle}"
-                            StrokeThickness="1.2"
-                            Width="16"
-                            Height="16"
-                            Data="
-                                M 12,2
-                                L 15,9
-                                L 22,9
-                                L 16.5,13.5
-                                L 18.5,21
-                                L 12,17
-                                L 5.5,21
-                                L 7.5,13.5
-                                L 2,9
-                                L 9,9 Z"/>
-                    </Button>
 
                     <!-- 検索 -->
                     <Button
@@ -4024,138 +3848,401 @@
                             BorderBrush="#CBD5E1"
                             BorderThickness="0,0,0,1"
                             CornerRadius="0">
+                                                        
+                            <Grid>
+                                <Grid.Resources>
 
-                            <!-- タイトル -->                          
-                            <StackPanel Orientation="Horizontal">
+                                    <!-- 見出しのトグルボタン共通デザイン -->
+                                    <Style
+                                        x:Key="TaskHeaderToggleButtonStyle"
+                                        TargetType="{x:Type ToggleButton}">
 
-                                <!-- リストの絵文字とタイトル -->
-                                <StackPanel
+                                        <Setter Property="Width" Value="34"/>
+                                        <Setter Property="Height" Value="32"/>
+                                        <Setter Property="Margin" Value="0,0,6,0"/>
+                                        <Setter Property="Background" Value="#FFFFFF"/>
+                                        <Setter Property="BorderBrush" Value="#CBD5E1"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+
+                                        <Setter Property="Template">
+
+                                            <Setter.Value>
+
+                                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+
+                                                    <Border
+                                                        x:Name="ButtonBorder"
+                                                        Background="{TemplateBinding Background}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        CornerRadius="8"
+                                                        Padding="5">
+
+                                                        <ContentPresenter
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"/>
+
+                                                    </Border>
+
+                                                    <ControlTemplate.Triggers>
+
+                                                        <!-- マウスオーバー -->
+                                                        <Trigger
+                                                            Property="IsMouseOver"
+                                                            Value="True">
+
+                                                            <Setter
+                                                                TargetName="ButtonBorder"
+                                                                Property="Background"
+                                                                Value="#F4F8FF"/>
+
+                                                        </Trigger>
+
+                                                        <!-- 選択中 -->
+                                                        <Trigger
+                                                            Property="IsChecked"
+                                                            Value="True">
+
+                                                            <Setter
+                                                                TargetName="ButtonBorder"
+                                                                Property="Background"
+                                                                Value="#EAF2FF"/>
+
+                                                            <Setter
+                                                                TargetName="ButtonBorder"
+                                                                Property="BorderBrush"
+                                                                Value="#6B91D7"/>
+
+                                                        </Trigger>
+
+                                                    </ControlTemplate.Triggers>
+
+                                                </ControlTemplate>
+
+                                            </Setter.Value>
+
+                                        </Setter>
+
+                                    </Style>
+
+                                </Grid.Resources>
+
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- タイトル -->
+                                <StackPanel 
+                                    Grid.Column="0"
                                     Orientation="Horizontal"
-                                    VerticalAlignment="Center"
-                                 Height="27"
-                                    Margin="0,0,0,2">
-
-                                    <!-- カラー絵文字 -->
-                                    <emoji:TextBlock
-                                        Text="{Binding CurrentListEmoji}"
-                                        FontSize="21"
-                                        Width="25"
+                                    VerticalAlignment="Center">
+                                    
+                                    <!-- リストの絵文字とタイトル -->
+                                    <StackPanel
+                                        Orientation="Horizontal"
                                         VerticalAlignment="Center"
-                                        TextAlignment="Left">
+                                        Height="27"
+                                        Margin="0,0,0,2">
 
-                                        <emoji:TextBlock.Style>
-                                            <Style TargetType="{x:Type emoji:TextBlock}">
+                                        <!-- カラー絵文字 -->
+                                        <emoji:TextBlock
+                                            Text="{Binding CurrentListEmoji}"
+                                            FontSize="21"
+                                            Width="25"
+                                            VerticalAlignment="Center"
+                                            TextAlignment="Left">
 
-                                                <Setter
-                                                    Property="Visibility"
-                                                    Value="Visible"/>
+                                            <emoji:TextBlock.Style>
+                                                <Style TargetType="{x:Type emoji:TextBlock}">
 
-                                                <Style.Triggers>
+                                                    <Setter
+                                                        Property="Visibility"
+                                                        Value="Visible"/>
 
-                                                    <!-- 通常のタスク一覧では絵文字領域をなくす -->
-                                                    <DataTrigger
-                                                        Binding="{Binding SelectedListId}"
-                                                        Value="{x:Null}">
+                                                    <Style.Triggers>
 
-                                                        <Setter
+                                                        <!-- 通常のタスク一覧では絵文字領域をなくす -->
+                                                        <DataTrigger
+                                                            Binding="{Binding SelectedListId}"
+                                                            Value="{x:Null}">
+
+                                                            <Setter
+                                                                Property="Visibility"
+                                                                Value="Collapsed"/>
+
+                                                        </DataTrigger>
+
+                                                    </Style.Triggers>
+
+                                                </Style>
+
+                                            </emoji:TextBlock.Style>
+
+                                        </emoji:TextBlock>
+
+                                        <!-- リストアイコン -->
+                                        <Path
+                                            Width="24"
+                                            Height="16"
+                                            Margin="5,1,3,0"
+                                            Stretch="Uniform"
+                                            Stroke="#173B94"
+                                            StrokeThickness="2.2"
+                                            StrokeStartLineCap="Round"
+                                            StrokeEndLineCap="Round"
+                                            Data="
+                                                M3,5 H3.2
+                                                M9,5 H27
+                                                M3,12 H3.2
+                                                M9,12 H27
+                                                M3,19 H3.2
+                                                M9,19 H27"
+                                            VerticalAlignment="Center">
+
+                                            <Path.Style>
+
+                                                <Style TargetType="{x:Type Path}">
+
+                                                    <Setter
                                                             Property="Visibility"
                                                             Value="Collapsed"/>
 
-                                                    </DataTrigger>
+                                                    <Style.Triggers>
 
-                                                </Style.Triggers>
+                                                        <!-- 通常のタスク一覧以外では絵文字領域をなくす -->
+                                                        <DataTrigger
+                                                            Binding="{Binding SelectedListId}"
+                                                            Value="{x:Null}">
 
-                                            </Style>
+                                                            <Setter
+                                                                    Property="Visibility"
+                                                                    Value="Visible"/>
 
-                                        </emoji:TextBlock.Style>
+                                                        </DataTrigger>
 
-                                    </emoji:TextBlock>
+                                                    </Style.Triggers>
 
-                                    <!-- リストアイコン -->
-                                    <Path
-                                        Width="24"
-                                        Height="16"
-                                        Margin="5,1,3,0"
-                                        Stretch="Uniform"
-                                        Stroke="#173B94"
-                                        StrokeThickness="2.2"
-                                        StrokeStartLineCap="Round"
-                                        StrokeEndLineCap="Round"
-                                        Data="
-                                            M3,5 H3.2
-                                            M9,5 H27
-                                            M3,12 H3.2
-                                            M9,12 H27
-                                            M3,19 H3.2
-                                            M9,19 H27"
-                                        VerticalAlignment="Center">
+                                                </Style>
 
-                                        <Path.Style>
-
-                                            <Style TargetType="{x:Type Path}">
-
-                                                <Setter
-                                                        Property="Visibility"
-                                                        Value="Collapsed"/>
-
-                                                <Style.Triggers>
-
-                                                    <!-- 通常のタスク一覧以外では絵文字領域をなくす -->
-                                                    <DataTrigger
-                                                        Binding="{Binding SelectedListId}"
-                                                        Value="{x:Null}">
-
-                                                        <Setter
-                                                                Property="Visibility"
-                                                                Value="Visible"/>
-
-                                                    </DataTrigger>
-
-                                                </Style.Triggers>
-
-                                            </Style>
-
-                                        </Path.Style>
+                                            </Path.Style>
 
 
-                                    </Path>
+                                        </Path>
 
-                                    <!-- リスト名 -->
-                                    <TextBlock
-                                        Text="{Binding CurrentListName}"
-                                        FontSize="20"
-                                        FontWeight="Bold"
-                                        Foreground="#173B94"
-                                        Margin="8,0,0,0"
-                                        VerticalAlignment="Center"/>
+                                        <!-- リスト名 -->
+                                        <TextBlock
+                                            Text="{Binding CurrentListName}"
+                                            FontSize="20"
+                                            FontWeight="Bold"
+                                            Foreground="#173B94"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center"/>
+
+                                    </StackPanel>
+
+                                    <!-- 表示件数 -->
+                                    <StackPanel
+                                        Orientation="Horizontal"                        
+                                        Margin="8,10,0,0">
+
+                                        <TextBlock
+                                            Text="(全"
+                                            Foreground="#858ba1"/>
+                                        <TextBlock
+                                            Text="{Binding CurrentListTotalCount}"                                    
+                                            FontWeight="SemiBold"/>
+                                        <TextBlock
+                                            Text="件中、"
+                                            Foreground="#858ba1"/>
+                                        <TextBlock
+                                            Text="{Binding FilteredCount}"
+                                            FontWeight="SemiBold"/>
+                                        <TextBlock
+                                            Text="件表示)"
+                                            Foreground="#858ba1"/>
+                                    </StackPanel>
 
                                 </StackPanel>
 
-                                <!-- 表示件数 -->
+                                <!-- 右側：お気に入り・並び替えボタン -->
                                 <StackPanel
-                                Orientation="Horizontal"                        
-                                Margin="8,10,0,0">
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,0,1">
 
-                                <TextBlock
-                                    Text="(全"
-                                    Foreground="#858ba1"/>
-                                <TextBlock
-                                    Text="{Binding CurrentListTotalCount}"                                    
-                                    FontWeight="SemiBold"/>
-                                <TextBlock
-                                    Text="件中、"
-                                    Foreground="#858ba1"/>
-                                <TextBlock
-                                    Text="{Binding FilteredCount}"
-                                    FontWeight="SemiBold"/>
-                                <TextBlock
-                                    Text="件表示)"
-                                    Foreground="#858ba1"/>
-                            </StackPanel>
+                                    <!-- 期限順 -->
+                                    <ToggleButton
+                                        Style="{StaticResource TaskHeaderToggleButtonStyle}"
+                                        IsChecked="{Binding IsDueDateSort, Mode=TwoWay}"
+                                        ToolTip="期限が近い順">
 
-                            </StackPanel>
+                                        <Path
+                                            Width="18"
+                                            Height="18"
+                                            Stretch="Uniform"
+                                            StrokeThickness="1.7"
+                                            StrokeLineJoin="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeEndLineCap="Round"
+                                            Data="
+                                                M6.5,4 V7
+                                                M13.5,4 V7
+                                                M3.5,6 H16.5 V17 H3.5 Z
+                                                M3.5,9 H16.5">
 
-                        </Border>
+                                            <Path.Style>
+                                                <Style TargetType="{x:Type Path}">
+                                                    <!-- 通常時 -->
+                                                    <Setter Property="Fill" Value="Transparent"/>
+                                                    <Setter Property="Stroke" Value="#858ba1"/>
+
+                                                    <Style.Triggers>
+                                                        
+                                                        <!-- 期限順が選択されているとき -->
+                                                        <DataTrigger
+                                                            Binding="{Binding IsChecked,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}"
+                                                            Value="True">
+
+                                                            <Setter Property="Stroke" Value="#6B91D7"/>
+                                                            
+                                                        </DataTrigger>
+                                                        
+                                                    </Style.Triggers>
+
+                                                </Style>
+
+                                            </Path.Style>
+                                       
+                                        </Path>
+                                        
+                                    </ToggleButton>
+
+                                    <!-- 優先度順 -->
+                                    <ToggleButton
+                                        Style="{StaticResource TaskHeaderToggleButtonStyle}"
+                                        IsChecked="{Binding IsPrioritySort, Mode=TwoWay}"
+                                        ToolTip="優先度が高い順">
+
+                                        <Grid Width="18" Height="18">
+
+                                            <!-- 上中央：赤 -->
+                                            <Ellipse
+                                                Width="8.8"
+                                                Height="8.8"
+                                                Fill="#ffd6d6"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                Margin="0,0,0,2"/>
+
+                                            <!-- 左下：黄色 -->
+                                            <Ellipse
+                                                Width="8.8"
+                                                Height="8.8"
+                                                Fill="#ffec9e"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,3,0"/>
+
+                                            <!-- 右下：緑 -->
+                                            <Ellipse
+                                                Width="8.8"
+                                                Height="8.8"
+                                                Fill="#baffd2"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Bottom"
+                                                Margin="3,0,0,0"/>
+
+                                        </Grid>
+
+                                    </ToggleButton>
+
+                                    <!-- お気に入り -->
+                                    <ToggleButton
+                                        Style="{StaticResource TaskHeaderToggleButtonStyle}"
+                                        IsChecked="{Binding ShowFavoritesOnly, Mode=TwoWay}"
+                                        ToolTip="お気に入りだけを表示">
+
+                                        <Path
+                                            Width="19"
+                                            Height="19"
+                                            Stretch="Uniform"
+                                            StrokeThickness="1.7"
+                                            Data="
+                                                M12,2.6
+                                                C12.35,2.6 12.65,2.82 12.8,3.15
+                                                L15.05,8.0
+                                                L20.45,8.55
+                                                C20.9,8.6 21.08,9.15 20.72,9.45
+                                                L16.65,13.15
+                                                L17.85,18.55
+                                                C18,18.98 17.5,19.3 17.12,19.08
+                                                L12,16.35
+                                                L6.88,19.08
+                                                C6.5,19.3 6,18.98 6.15,18.55
+                                                L7.35,13.15
+                                                L3.28,9.45
+                                                C2.92,9.15 3.1,8.6 3.55,8.55
+                                                L8.95,8.0
+                                                L11.2,3.15
+                                                C11.35,2.82 11.65,2.6 12,2.6 Z">
+
+                                            <Path.Style>
+                                                <Style TargetType="{x:Type Path}">
+
+                                                    <!-- OFF：輪郭だけ -->
+                                                    <Setter Property="Fill" Value="Transparent"/>
+                                                    <Setter Property="Stroke" Value="#FFD54F"/>
+
+                                                    <Style.Triggers>
+                                                        <!-- ON：黄色で塗りつぶす -->
+                                                        <DataTrigger
+                                                            Binding="{Binding IsChecked,
+                                                                RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}"
+                                                            Value="True">
+
+                                                            <Setter Property="Fill" Value="#FFD54F"/>
+                                                            
+                                                        </DataTrigger>
+                                                        
+                                                    </Style.Triggers>
+                                                    
+                                                </Style>
+                                                
+                                            </Path.Style>
+                                            
+                                        </Path>
+
+                                    </ToggleButton>
+
+                                </StackPanel>
+
+                                <ComboBox
+                                    Grid.Column="2"
+                                    x:Name="SidebarFilterComboBox"
+                                    Width="95"
+                                    Tag="95"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource InputComboBoxStyle}"
+                                    SelectedIndex="{Binding FilterMode, Mode=TwoWay}"
+                                    Margin="6,0,0,3">
+
+                                    <ComboBoxItem Content="すべて"/>
+                                    <ComboBoxItem Content="未完了"/>
+                                    <ComboBoxItem Content="完了済み"/>
+                                    <ComboBoxItem Content="期限切れ"/>
+
+                                </ComboBox>
+                             
+                            </Grid>
+                            
+                        </Border>                       
                         
                         <!-- 全体の完了チェック -->
                         <Border
@@ -4462,7 +4549,7 @@
 
                                                                     <Setter
                                                                         Property="Margin"
-                                                                        Value="22,0,0,0"/>
+                                                                        Value="6,0,0,0"/>
 
                                                                 </DataTrigger>
 
@@ -4480,7 +4567,7 @@
 
                                                     <!-- タスク名 -->
                                                     <CheckBox
-                                                        IsChecked="{Binding IsCompleted, Mode=TwoWay,UpdateSourceTrigger=Explicit}"                                                        Click="TaskCheckBox_Click"
+                                                        IsChecked="{Binding IsCompleted, Mode=TwoWay}"                                                        Click="TaskCheckBox_Click"
                                                         Style="{StaticResource TaskCheckBoxStyle}"
                                                         VerticalAlignment="Center"
                                                         VerticalContentAlignment="Center">

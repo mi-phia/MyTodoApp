@@ -753,6 +753,7 @@ namespace MyTodoApp
             return checked((int)id);
         }
 
+
     // リストの獲得(同期の準備)
         public List<TodoItem> GetAllTodos()
         {

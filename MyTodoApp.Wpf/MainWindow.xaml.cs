@@ -892,7 +892,7 @@ namespace MyTodoApp.Wpf
             ShowTaskInputPanel();
         }
 
-    // 【チェックボックス】がクリックされた時の処理
+        // 【チェックボックス】がクリックされた時の処理
         private void TaskCheckBox_Click(
             object sender,
             RoutedEventArgs e)
@@ -910,23 +910,31 @@ namespace MyTodoApp.Wpf
             }
 
             // 現在のチェック状況を取得
-            // (Checked/Unchecked == true/false)
             bool isCompleted = checkBox.IsChecked == true;
 
-            // バインド情報を取得
-            var checkBinding = checkBox.GetBindingExpression(
-                ToggleButton.IsCheckedProperty);
-
             // DBの完了状態を更新
-            bool updated = _manager.UpdateTodoStatusById(
-                todo.Id,
-                isCompleted,
-                _repository);
+            bool updated;
 
+            try
+            {
+                updated = _manager.UpdateTodoStatusById(
+                    todo.Id,
+                    isCompleted,
+                    _repository);
+            }
+            catch (Exception)
+            {
+                updated = false;
+            }
+
+            // 更新に失敗した場合
             if (!updated)
             {
-                // 表示を元の状態に戻す
-                checkBinding?.UpdateTarget();
+                // 変更前の状態に戻す
+                todo.IsCompleted = !isCompleted;
+
+                // タスク一覧を更新
+                _viewModel.TodosView.Refresh();
 
                 MessageBox.Show(
                     "タスクの完了状態を保存できませんでした。",
@@ -947,15 +955,11 @@ namespace MyTodoApp.Wpf
                     ? $"「{todo.Title}」を完了にしました。"
                     : $"「{todo.Title}」を未完了にしました。");
 
-            // タスク一覧の表示を更新
-                // 未完了/完了/期限切れの絞り込みを即座に反映できるように
+            // タスク一覧を更新
             _viewModel.TodosView.Refresh();
-
-            // 保存成功後にバインドの更新を確定
-            checkBinding?.UpdateSource();
         }
 
-    // リスト全体のチェックボックスがクリックされたとき
+        // リスト全体のチェックボックスがクリックされたとき
         private void AllTasksCheckBox_Click(
             object sender,
             RoutedEventArgs e)
@@ -1600,16 +1604,6 @@ namespace MyTodoApp.Wpf
 
                     // リスト一覧が見える位置まで移動
                     TodoListExpander.BringIntoView();
-
-                    break;
-
-                case "Favorites":
-
-                    // お気に入りだけを表示する
-                    FavoritesToggleButton.IsChecked = true;
-
-                    // お気に入りボタンが見える位置まで移動
-                    FavoritesToggleButton.BringIntoView();
 
                     break;
 

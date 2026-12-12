@@ -5,6 +5,9 @@ using System.Windows.Data;
 using System.Collections;
 using System.Linq;
 using MyTodoApp;
+using System;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace MyTodoApp.Wpf
 {
@@ -190,7 +193,7 @@ namespace MyTodoApp.Wpf
         public int SortMode
         {
             get => _sortMode;
-            set 
+            set
             {
                 if (_sortMode == value) return;
 
@@ -198,14 +201,54 @@ namespace MyTodoApp.Wpf
 
                 OnPropertyChanged();
 
+                // 期限順・優先度順ボタンの状態を更新
+                OnPropertyChanged(nameof(IsDueDateSort));
+                OnPropertyChanged(nameof(IsPrioritySort));
+
                 // 並び替えメソッドの呼び出し
                 ApplySort();
             }
         }
 
+        // 期限順ボタンの選択状態
+        public bool IsDueDateSort
+        {
+            get => SortMode == 1;
+
+            set
+            {
+                if (value)
+                {
+                    SortMode = 1;
+                }
+                else if (SortMode == 1)
+                {
+                    SortMode = 0;
+                }
+            }
+        }
+
+        // 優先度順ボタンの選択状態
+        public bool IsPrioritySort
+        {
+            get => SortMode == 2;
+
+            set
+            {
+                if (value)
+                {
+                    SortMode = 2;
+                }
+                else if (SortMode == 2)
+                {
+                    SortMode = 0;
+                }
+            }
+        }
+
 
 // 以下、処理メソッド
-    // 検索・絞り込み処理
+        // 検索・絞り込み処理
         private bool FilterTodos(object item)
         {
             if (item is not TodoItem todo)
@@ -693,11 +736,23 @@ namespace MyTodoApp.Wpf
             // 期限切れ状態が変更された場合
             if (e.PropertyName == nameof(TodoItem.IsOverdue))
             {
-                // タスク一覧を更新
-                TodosView.Refresh();
+                // 更新が既に予約されている場合は重複させない
+                if (!_overdueRefreshPending)
+                {
+                    _overdueRefreshPending = true;
 
-                // 表示件数を更新
-                OnPropertyChanged(nameof(FilteredCount));
+                    // 現在のクリック処理が終わってから一覧を更新
+                    Application.Current.Dispatcher.BeginInvoke(
+                        DispatcherPriority.Background,
+                        new Action(() =>
+                        {
+                            _overdueRefreshPending = false;
+
+                            TodosView.Refresh();
+
+                            OnPropertyChanged(nameof(FilteredCount));
+                        }));
+                }
             }
 
             // 完了状態が変更された場合
@@ -831,7 +886,11 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // プロパティ変更通知
+    // 期限切れ状態の一覧更新が予約されているか
+        private bool _overdueRefreshPending = false;
+
+
+// プロパティ変更通知
         public event PropertyChangedEventHandler? PropertyChanged;
 
         private void OnPropertyChanged(
