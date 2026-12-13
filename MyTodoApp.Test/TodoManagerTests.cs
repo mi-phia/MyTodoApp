@@ -1,5 +1,6 @@
 ﻿using MyTodoApp;
 using Xunit;
+using Microsoft.Data.Sqlite;
 
 namespace MyTodoApp.Test
 {
@@ -1121,6 +1122,44 @@ namespace MyTodoApp.Test
 
             // タイトルも更新されていることを確認
             Assert.Equal("買い物（変更後）", updatedParent.Title);
+        }
+
+        // タグ登録に失敗した場合、タスク追加と親タスク更新を取り消す
+        [Fact]
+        public void AddTodo_ShouldRollback_WhenTagRegistrationFails()
+        {
+            using var db = new TestDatabase();
+
+            var repository = db.Repository;
+            var manager = new TodoManager();
+
+            // 親タスクを追加
+            manager.AddTodo("買い物", repository);
+
+            int parentId = manager.Todos[0].Id;
+
+            // 親タスクを完了状態にする
+            manager.CompleteTodoById(parentId, repository);
+
+            Assert.True(manager.Todos[0].IsCompleted);
+
+            // 存在しないタグIDを指定して、子タスクの追加を試みる
+            Assert.Throws<SqliteException>(() =>
+                manager.AddTodo(
+                    "牛乳を買う",
+                    repository,
+                    tagIds: new[] { int.MaxValue },
+                    parentId: parentId));
+
+            // メモリ上に子タスクが追加されていないことを確認
+            Assert.Single(manager.Todos);
+            Assert.True(manager.Todos[0].IsCompleted);
+
+            // データベース上も確認
+            var savedTodos = repository.GetAllTodos();
+
+            Assert.Single(savedTodos);
+            Assert.True(savedTodos[0].IsCompleted);
         }
 
 

@@ -211,17 +211,12 @@
 
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background"
-                        Value="#5BB8ED"/>
+                        Value="#63c6ff"/>
                 </Trigger>
 
                 <Trigger Property="IsPressed" Value="True">
                     <Setter Property="Background"
-                        Value="#1E40AF"/>
-                </Trigger>
-
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background"
-                        Value="#94A3B8"/>
+                        Value="#5BB8ED"/>
                 </Trigger>
 
             </Style.Triggers>
@@ -282,14 +277,14 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter
                     Property="Background"
-                    Value="#FFF9E6"/>
+                    Value="#ffc814"/>
                 </Trigger>
 
                 <!-- 押下時 -->
                 <Trigger Property="IsPressed" Value="True">
                     <Setter
                     Property="Background"
-                    Value="#FCA5A5"/>
+                    Value="#f0bb0c"/>
                 </Trigger>
 
             </Style.Triggers>
@@ -770,6 +765,48 @@
 
         </Style>
 
+
+        <!-- DatePicker内の日付入力欄 -->
+        <Style
+            x:Key="InputDatePickerTextBoxStyle"
+            TargetType="{x:Type DatePickerTextBox}">
+
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate
+                        TargetType="{x:Type DatePickerTextBox}">
+
+                        <Grid>
+
+                            <ScrollViewer
+                                x:Name="PART_ContentHost"
+                                Focusable="False"
+                                HorizontalScrollBarVisibility="Hidden"
+                                VerticalScrollBarVisibility="Hidden"
+                                Margin="{TemplateBinding Padding}"/>
+
+                            <!-- 標準の案内表示は使用しない -->
+                            <ContentControl
+                                x:Name="PART_Watermark"
+                                Visibility="Collapsed"/>
+
+                        </Grid>
+
+                    </ControlTemplate>
+                    
+                </Setter.Value>
+                
+            </Setter>
+
+        </Style>
+
         <!-- DatePickerの角丸デザイン -->
         <Style x:Key="InputDatePickerStyle"
             TargetType="{x:Type DatePicker}">
@@ -792,15 +829,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type DatePicker}">
 
-                        <Grid>
-                            <!-- 外枠 -->
-                            <Border
-                                x:Name="DatePickerBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"/>
-                            
+                        <Grid Background="{TemplateBinding Background}">
+
                             <Grid>
 
                                 <Grid.ColumnDefinitions>
@@ -812,12 +842,52 @@
                                 <DatePickerTextBox
                                     x:Name="PART_TextBox"
                                     Grid.Column="0"
+                                    Height="34"
                                     Background="Transparent"
                                     BorderThickness="0"
                                     Padding="6,2"
                                     Foreground="{TemplateBinding Foreground}"
                                     FontSize="{TemplateBinding FontSize}"
                                     VerticalContentAlignment="Center"/>
+
+
+                                <!-- 未設定時の案内表示 -->
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Text="期限の選択"
+                                    FontSize="14"
+                                    Foreground="#94A3B8"
+                                    Margin="6,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+
+                                    <TextBlock.Style>
+                                        <Style TargetType="{x:Type TextBlock}">
+
+                                            <Setter
+                                                Property="Visibility"
+                                                Value="Collapsed"/>
+
+                                            <Style.Triggers>
+
+                                                <DataTrigger
+                                                    Binding="{Binding Text, ElementName=PART_TextBox}"
+                                                    Value="">
+
+                                                    <Setter
+                                                        Property="Visibility"
+                                                        Value="Visible"/>
+
+                                                </DataTrigger>
+
+                                            </Style.Triggers>
+
+                                        </Style>
+                                        
+                                    </TextBlock.Style>
+
+                                </TextBlock>
 
                                 <!-- カレンダーボタン -->
                                 <Button
@@ -897,6 +967,16 @@
 
                             </Grid>
 
+                            <!-- 外枠（最前面に描画） -->
+                            <Border
+                                x:Name="DatePickerBorder"
+                                Background="Transparent"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                IsHitTestVisible="False"
+                                SnapsToDevicePixels="True"/>
+
                             <!-- カレンダー表示領域 -->
                             <Popup
                                 x:Name="PART_Popup"
@@ -924,6 +1004,18 @@
                                     Property="BorderBrush"
                                     Value="#60A5FA"/>
                             </Trigger>
+
+                            <!-- カレンダーを開いているとき -->
+                            <DataTrigger
+                                Binding="{Binding IsOpen, ElementName=PART_Popup}"
+                                Value="True">
+
+                                <Setter
+                                    TargetName="DatePickerBorder"
+                                    Property="BorderBrush"
+                                    Value="#60A5FA"/>
+
+                            </DataTrigger>
 
                         </ControlTemplate.Triggers>
 
@@ -1396,7 +1488,7 @@
 
         </Style>
 
-        <!-- タグ一覧：横スクロールバー -->
+        <!-- サイドバー：縦スクロールバー -->
         <Style
             x:Key="VerticalScrollBarStyle"
             TargetType="{x:Type ScrollBar}"
@@ -1407,11 +1499,10 @@
 
         </Style>
 
-
         <!-- アイコン付きExpander共通デザイン -->
         <Style
-    x:Key="IconExpanderStyle"
-    TargetType="{x:Type Expander}">
+            x:Key="IconExpanderStyle"
+            TargetType="{x:Type Expander}">
 
             <Setter Property="Template">
 
@@ -1423,45 +1514,45 @@
 
                             <!-- 見出し部分 -->
                             <ToggleButton
-                        Content="{TemplateBinding Header}"
-                        ContentTemplate="{TemplateBinding HeaderTemplate}"
-                        IsChecked="{Binding IsExpanded,
-                            Mode=TwoWay,
-                            RelativeSource={RelativeSource TemplatedParent}}"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Padding="0"
-                        HorizontalContentAlignment="Stretch"
-                        Focusable="False"
-                        Cursor="Hand">
+                                Content="{TemplateBinding Header}"
+                                ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                IsChecked="{Binding IsExpanded,
+                                    Mode=TwoWay,
+                                    RelativeSource={RelativeSource TemplatedParent}}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                HorizontalContentAlignment="Stretch"
+                                Focusable="False"
+                                Cursor="Hand">
 
                                 <ToggleButton.Template>
 
                                     <ControlTemplate TargetType="{x:Type ToggleButton}">
 
                                         <Border
-                                    x:Name="HeaderBorder"
-                                    Background="{TemplateBinding Background}"
-                                    Padding="{TemplateBinding Padding}">
+                                            x:Name="HeaderBorder"
+                                            Background="{TemplateBinding Background}"
+                                            Padding="{TemplateBinding Padding}">
 
                                             <ContentPresenter
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Center"/>
+                                                Content="{TemplateBinding Content}"
+                                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Center"/>
 
                                         </Border>
 
                                         <ControlTemplate.Triggers>
 
                                             <Trigger
-                                        Property="IsMouseOver"
-                                        Value="True">
+                                                Property="IsMouseOver"
+                                                Value="True">
 
                                                 <Setter
-                                            TargetName="HeaderBorder"
-                                            Property="Background"
-                                            Value="#E8F2FC"/>
+                                                    TargetName="HeaderBorder"
+                                                    Property="Background"
+                                                    Value="#E8F2FC"/>
 
                                             </Trigger>
 
@@ -1475,22 +1566,22 @@
 
                             <!-- 開閉する内容 -->
                             <ContentPresenter
-                        x:Name="ExpandSite"
-                        ContentSource="Content"
-                        Visibility="Collapsed"/>
+                                x:Name="ExpandSite"
+                                ContentSource="Content"
+                                Visibility="Collapsed"/>
 
                         </StackPanel>
 
                         <ControlTemplate.Triggers>
 
                             <Trigger
-                        Property="IsExpanded"
-                        Value="True">
+                                Property="IsExpanded"
+                                Value="True">
 
                                 <Setter
-                            TargetName="ExpandSite"
-                            Property="Visibility"
-                            Value="Visible"/>
+                                    TargetName="ExpandSite"
+                                    Property="Visibility"
+                                    Value="Visible"/>
 
                             </Trigger>
 
@@ -2474,7 +2565,7 @@
                             Margin="5,0,0,15"
                             Foreground="#173B94"
                             Style="{StaticResource IconExpanderStyle}">
-                            
+
                             <Expander.Header>
 
                                 <StackPanel Orientation="Horizontal"
@@ -2502,25 +2593,14 @@
 
                             </Expander.Header>
 
-                            <!-- メニューの中身 -->
-                                <StackPanel Margin="8,12,0,0">
-
-                                <!-- 検索 -->
-                                <TextBlock
-                                        Text="検索"
-                                        FontWeight="Bold"
-                                        Margin="0,0,0,5"/>
-
-                                <TextBox
-                                        x:Name="SidebarSearchTextBox"
-                                        Width="200"
-                                        HorizontalAlignment="Left"
-                                        Style="{StaticResource InputTextBoxStyle}"
-                                        Text="{Binding SearchText,
-                                            UpdateSourceTrigger=PropertyChanged}"
-                                        Margin="0,0,0,15"/>
-
-                            </StackPanel>
+                            <TextBox
+                                x:Name="SidebarSearchTextBox"
+                                Width="195"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource InputTextBoxStyle}"
+                                Text="{Binding SearchText,
+                                    UpdateSourceTrigger=PropertyChanged}"
+                                Margin="10,10,0,0"/>
 
                         </Expander>
 
@@ -2557,24 +2637,23 @@
 
                                 </Expander.Header>
 
-                                <StackPanel Margin="8,12,0,0">
+                                <StackPanel Margin="8,8,0,0">
 
                                 <!-- バックアップ作成 -->
                                 <Button
                                     x:Name="BackupButton"
                                     Width="200"
-                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
                                     HorizontalAlignment="Left"
                                     Click="BackupButton_Click">
 
-                                    <StackPanel Orientation="Horizontal"
-                                            VerticalAlignment="Center">
+                                    <StackPanel 
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center">
                                         
                                         <Grid Width="32" Height="32">
-
-                                            <Grid.RenderTransform>
-                                                <TranslateTransform Y="-3"/>
-                                            </Grid.RenderTransform>
 
                                             <!-- フォルダー -->
                                             <Path
@@ -2597,11 +2676,13 @@
                                                                                
                                         <!-- ボタンの文字 -->
                                         <TextBlock
-                                                Text="バックアップ作成"
-                                                VerticalAlignment="Center"
-                                                Margin="7,0,0,0"
-                                                FontSize="13"
-                                                Foreground="#64748B"/>
+                                            Text="バックアップ作成"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Margin="7,0,0,0"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="#64748B"/>
 
                                     </StackPanel>
 
@@ -2612,8 +2693,9 @@
                                     x:Name="RestoreButton"
                                     Width="200"
                                     Height="36"
-                                    Style="{StaticResource DangerButtonStyle}"
-                                    Margin="0,8,0,0"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Margin="0,0,0,0"
                                     HorizontalAlignment="Left"
                                     Click="RestoreButton_Click">
                                     
@@ -2647,15 +2729,14 @@
 
                                         <!-- ボタンの文字 -->
                                         <TextBlock
-                                                Text="バックアップ復元"
-                                                VerticalAlignment="Center"
-                                                Margin="7,0,0,0"
-                                                FontSize="13"
-                                                Foreground="#64748B"/>
+                                            Text="バックアップ復元"
+                                            VerticalAlignment="Center"
+                                            Margin="7,0,0,0"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="#64748B"/>
 
                                     </StackPanel>
-
-
 
                                 </Button>
 
@@ -2781,33 +2862,6 @@
 
                     </Button>
 
-                    <!-- 区切り線 -->
-                    <Border
-                        Width="40"
-                        Height="1"
-                        Background="#CBD5E1"
-                        Margin="0,5,0,13"/>
-
-                    <!-- 検索 -->
-                    <Button
-                        Style="{StaticResource SidebarIconButtonStyle}"
-                        ToolTip="検索"
-                        Tag="Search"
-                        Click="SidebarCompactMenuButton_Click">
-
-                        <Path
-                            Style="{StaticResource IconPathStyle}"
-                            Width="16"
-                            Height="16"
-                            Data="
-                                M18,10
-                                A8,8 0 1 1 2,10
-                                A8,8 0 1 1 18,10
-                                M16,16 L23,23"                            
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"/>
-                    </Button>
-
                     <!-- タグ管理 -->
                     <Button
                         Style="{StaticResource SidebarIconButtonStyle}"
@@ -2840,6 +2894,26 @@
                         Height="1"
                         Background="#CBD5E1"
                         Margin="0,5,0,13"/>
+
+                    <!-- 検索 -->
+                    <Button
+                        Style="{StaticResource SidebarIconButtonStyle}"
+                        ToolTip="検索"
+                        Tag="Search"
+                        Click="SidebarCompactMenuButton_Click">
+
+                        <Path
+                            Style="{StaticResource IconPathStyle}"
+                            Width="16"
+                            Height="16"
+                            Data="
+                                M18,10
+                                A8,8 0 1 1 2,10
+                                A8,8 0 1 1 18,10
+                                M16,16 L23,23"                            
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+                    </Button>
 
                     <!-- バックアップ -->
                     <Button
@@ -2883,13 +2957,6 @@
                 Grid.Row="0"
                 Orientation="Vertical"
                 Margin="0,0,0,16">
-
-                <!-- アプリタイトル -->
-                <TextBlock
-                    Text="My Todo List"
-                    FontSize="24"
-                    FontWeight="Bold"
-                    Margin="0,0,0,16"/>
 
                 <!-- ふきだし全体 -->
                 <Grid Margin="0,0,0,16">
@@ -2942,6 +3009,17 @@
                                     Foreground="#64748B"
                                     TextWrapping="Wrap"/>
 
+
+                                <!-- バックアップ保存フォルダーを開く -->
+                                <Button
+                                    x:Name="OpenBackupFolderButton"
+                                    Content="📂 保存フォルダーを開く"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,10,0,0"
+                                    Visibility="Collapsed"
+                                    Click="OpenBackupFolderButton_Click"/>
+
                             </StackPanel>
 
                             <!-- 入力フォーム部分 -->
@@ -2983,11 +3061,23 @@
                                             FontWeight="Bold"
                                             Margin="0,0,0,5"/>
 
+
                                         <DatePicker
                                             x:Name="DueDatePicker"
                                             Width="150"
                                             HorizontalAlignment="Left"
-                                            Style="{StaticResource InputDatePickerStyle}"/>
+                                            Style="{StaticResource InputDatePickerStyle}">
+
+                                            <DatePicker.Resources>
+
+                                                <!-- 日付入力欄のデザイン -->
+                                                <Style
+                                                    TargetType="{x:Type DatePickerTextBox}"
+                                                    BasedOn="{StaticResource InputDatePickerTextBoxStyle}"/>
+
+                                            </DatePicker.Resources>
+
+                                        </DatePicker>
 
                                     </StackPanel>
 
@@ -5473,7 +5563,7 @@
                                                     <Popup
                                                         PlacementTarget="{Binding ElementName=TaskActionsToggle}"
                                                         Placement="Bottom"
-                                                        HorizontalOffset="108"
+                                                        HorizontalOffset="2"
                                                         VerticalOffset="2"
                                                         StaysOpen="False"
                                                         AllowsTransparency="True"

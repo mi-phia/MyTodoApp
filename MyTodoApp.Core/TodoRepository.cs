@@ -706,7 +706,183 @@ namespace MyTodoApp
         }
 
 
-    // リストの獲得(同期の準備)
+        // タスク・親タスク・タグを一括登録
+        public int InsertTodoWithRelations(
+            string title,
+            DateTime? dueDate = null,
+            TodoPriority priority = TodoPriority.Medium,
+            int? parentId = null,
+            int? listId = null,
+            TimeOnly? dueTime = null,
+            IEnumerable<int>? tagIds = null)
+        {
+            // 重複するタグIDを除去
+            List<int> uniqueTagIds =
+                tagIds?.Distinct().ToList() ?? new();
+
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 一連の更新を開始
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                int id;
+
+                // ① タスクを登録
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                    INSERT INTO Todos
+                    (
+                        Title,
+                        IsCompleted,
+                        DueDate,
+                        DueTime,
+                        Priority,
+                        ParentId,
+                        ListId,
+                        SortOrder
+                    )
+                    VALUES
+                    (
+                        $title,
+                        $isCompleted,
+                        $dueDate,
+                        $dueTime,
+                        $priority,
+                        $parentId,
+                        $listId,
+                        COALESCE(
+                            (
+                                SELECT MAX(SortOrder) + 1
+                                FROM Todos
+                                WHERE ListId IS $listId
+                                AND ParentId IS $parentId
+                            ),
+                            0
+                        )
+                    );
+
+                    SELECT last_insert_rowid();
+                ";
+
+                    command.Parameters.AddWithValue(
+                        "$title", title);
+
+                    command.Parameters.AddWithValue(
+                        "$isCompleted", false);
+
+                    command.Parameters.AddWithValue(
+                        "$dueDate",
+                        dueDate.HasValue
+                            ? dueDate.Value.ToString("yyyy-MM-dd")
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue(
+                        "$dueTime",
+                        dueTime.HasValue
+                            ? dueTime.Value.ToString(
+                                "HH:mm",
+                                CultureInfo.InvariantCulture)
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue(
+                        "$priority", (int)priority);
+
+                    command.Parameters.AddWithValue(
+                        "$parentId",
+                        parentId.HasValue
+                            ? parentId.Value
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue(
+                        "$listId",
+                        listId.HasValue
+                            ? listId.Value
+                            : DBNull.Value);
+
+                    long insertedId =
+                        (long)command.ExecuteScalar()!;
+
+                    id = checked((int)insertedId);
+                }
+
+                // ② サブタスクの場合は親の完了状態を更新
+                if (parentId.HasValue)
+                {
+                    using var command = connection.CreateCommand();
+
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                    UPDATE Todos
+                    SET IsCompleted =
+                        CASE
+                            WHEN EXISTS
+                            (
+                                SELECT 1
+                                FROM Todos
+                                WHERE ParentId = $parentId
+                                AND IsCompleted = 0
+                            )
+                            THEN 0
+                            ELSE 1
+                        END
+                    WHERE Id = $parentId;
+                ";
+
+                    command.Parameters.AddWithValue(
+                        "$parentId", parentId.Value);
+
+                    if (command.ExecuteNonQuery() != 1)
+                    {
+                        throw new InvalidOperationException(
+                            "親タスクの状態を更新できませんでした。");
+                    }
+                }
+
+                // ③ タグを紐づける
+                foreach (int tagId in uniqueTagIds)
+                {
+                    using var command = connection.CreateCommand();
+
+                    command.Transaction = transaction;
+
+                    command.CommandText = @"
+                    INSERT INTO TodoTags (TodoId, TagId)
+                    VALUES ($todoId, $tagId);
+                ";
+
+                    command.Parameters.AddWithValue(
+                        "$todoId", id);
+
+                    command.Parameters.AddWithValue(
+                        "$tagId", tagId);
+
+                    command.ExecuteNonQuery();
+                }
+
+                // ④ 全て成功したら一括保存
+                transaction.Commit();
+
+                return id;
+            }
+            catch
+            {
+                // 途中で失敗したら全て取り消す
+                transaction.Rollback();
+
+                throw;
+            }
+        }
+
+
+
+        // リストの獲得(同期の準備)
         public List<TodoItem> GetAllTodos()
         {
             List<TodoItem> todos = new();
@@ -1253,22 +1429,7 @@ namespace MyTodoApp
             }
 
             // 必要なテーブルと列が存在するか確認
-            using var schemaCommand = sourceConnection.CreateCommand();
-
-            schemaCommand.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, Priority
-                FROM Todos
-                LIMIT 0;
-            ";
-
-            schemaCommand.ExecuteNonQuery();
-
-            string schemaResult = checkCommand.ExecuteScalar()?.ToString() ?? "";
-
-            if (schemaResult != "ok")
-            {
-                throw new InvalidDataException("テーブルの構造に問題があります。");
-            }
+            ValidateBackupSchema(sourceConnection);
 
             // 現在のバックアップ作成
             BackupDatabase();
@@ -1281,8 +1442,96 @@ namespace MyTodoApp
         }
 
 
+        // バックアップのテーブル構造を検証
+        private void ValidateBackupSchema(
+            SqliteConnection connection)
+        {
+            // アプリに必要なテーブルとカラム
+            var requiredColumns = new Dictionary<string, string[]>
+            {
+                ["Todos"] = new[]
+                {
+                "Id",
+                "Title",
+                "IsCompleted",
+                "DueDate",
+                "DueTime",
+                "Priority",
+                "SortOrder",
+                "ParentId",
+                "ListId",
+                "IsFavorite"
+            },
+
+                ["Tags"] = new[]
+                {
+                "Id",
+                "Name",
+                "Color",
+                "SortOrder"
+            },
+
+                ["TodoTags"] = new[]
+                {
+                "TodoId",
+                "TagId"
+            },
+
+                ["TodoLists"] = new[]
+                {
+                "Id",
+                "Name",
+                "Emoji",
+                "SortOrder"
+            }
+            };
+
+            // テーブルごとに確認
+            foreach (var table in requiredColumns)
+            {
+                HashSet<string> existingColumns =
+                    new(StringComparer.OrdinalIgnoreCase);
+
+                using var command = connection.CreateCommand();
+
+                command.CommandText =
+                    $"PRAGMA table_info({table.Key});";
+
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        // 実際に存在するカラム名を取得
+                        existingColumns.Add(reader.GetString(1));
+                    }
+                }
+
+                // テーブルが存在しない場合
+                if (existingColumns.Count == 0)
+                {
+                    throw new InvalidDataException(
+                        $"必要なテーブル「{table.Key}」がありません。");
+                }
+
+                // 不足しているカラムを調べる
+                string[] missingColumns = table.Value
+                    .Where(column =>
+                        !existingColumns.Contains(column))
+                    .ToArray();
+
+                // カラムが不足している場合
+                if (missingColumns.Length > 0)
+                {
+                    throw new InvalidDataException(
+                        $"「{table.Key}」テーブルに必要なカラムがありません: " +
+                        string.Join(", ", missingColumns));
+                }
+            }
+        }
+
+
 /// タグ用操作
-     // タグの追加
+    // タグの追加
         public int InsertTag(
             string name,
             string color = "#2563EB")

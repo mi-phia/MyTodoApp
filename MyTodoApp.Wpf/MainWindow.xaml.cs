@@ -132,19 +132,6 @@ namespace MyTodoApp.Wpf
             // 期限を取得
             DateTime? dueDate = DueDatePicker.SelectedDate;
 
-            // 期限が過去かをチェック
-            if (dueDate.HasValue &&
-                dueDate.Value.Date < DateTime.Today)
-            {
-                MessageBox.Show(
-                    "期限には今日以降の日付を設定してください。",
-                    "入力内容の確認",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-
-                return;
-            }
-
             // 時刻を取得
             TimeOnly? dueTime = null;
 
@@ -1070,6 +1057,10 @@ namespace MyTodoApp.Wpf
             // 入力フォームを非表示
             TaskInputPanel.Visibility = Visibility.Collapsed;
 
+            // バックアップ用ボタンを非表示
+            OpenBackupFolderButton.Visibility = Visibility.Collapsed;
+            OpenBackupFolderButton.Tag = null;
+
             // 案内・報告を表示
             InputPanelGuidePanel.Visibility = Visibility.Visible;
 
@@ -1083,6 +1074,10 @@ namespace MyTodoApp.Wpf
             string header,
             string body)
         {
+            // バックアップ用ボタンを非表示
+            OpenBackupFolderButton.Visibility = Visibility.Collapsed;
+            OpenBackupFolderButton.Tag = null;
+
             // 入力フォームが開いている場合は変更しない
             if (TaskInputPanel.Visibility == Visibility.Visible)
             {
@@ -1193,7 +1188,45 @@ namespace MyTodoApp.Wpf
         }
 
 
-// サイドバー関連
+        // 【保存フォルダーを開くボタン】がクリックされたとき
+        private void OpenBackupFolderButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 保存先のフォルダーを取得
+            if (sender is not Button button ||
+                button.Tag is not string folderPath ||
+                !Directory.Exists(folderPath))
+            {
+                MessageBox.Show(
+                    "保存先フォルダーが見つかりません。");
+
+                return;
+            }
+
+            try
+            {
+                // エクスプローラーでフォルダーを開く
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = folderPath,
+                        UseShellExecute = true
+                    });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"フォルダーを開けませんでした。\n\n詳細：\n{ex.Message}",
+                    "フォルダーを開く際のエラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+
+
+        // サイドバー関連
         // サイドバーの【開閉ボタン】がクリックされたときの処理
         private void SidebarToggleButton_Click(
             object sender,
@@ -1749,13 +1782,27 @@ namespace MyTodoApp.Wpf
         {
             try
             {
+
                 // データベースのバックアップを作成
                 string backupPath = _repository.BackupDatabase();
 
                 // 操作結果を報告
                 ShowBubbleMessage(
                     "バックアップを作成しました",
-                     $"以下のファイルに、バックアップを作成しました。\n\n保存先：\n{backupPath}");
+                    $"以下のファイルに、バックアップを作成しました。\n\n保存先：\n{backupPath}");
+
+                // 保存フォルダーのパスを設定
+                string backupDirectory =
+                    Path.GetDirectoryName(backupPath)!;
+
+                // ボタンに保存先を記憶
+                OpenBackupFolderButton.Tag = backupDirectory;
+
+                // 吹き出しが表示されている場合だけボタンを表示
+                if (InputPanelGuidePanel.Visibility == Visibility.Visible)
+                {
+                    OpenBackupFolderButton.Visibility = Visibility.Visible;
+                }
             }
             catch (Exception ex)
             {
@@ -1834,12 +1881,20 @@ namespace MyTodoApp.Wpf
                 // タスク一覧を再読み込み
                 _manager.LoadTodosFromDatabase(_repository);
 
-                // 一覧を更新
-                _viewModel.TodosView.Refresh();
+                // タグ一覧を再読み込み
+                _viewModel.LoadTags(_repository);
+
+                // リスト一覧を再読み込み
+                _manager.LoadTodoListsFromDatabase(_repository);
 
                 // 検索・絞り込みを初期状態に戻す
                 _viewModel.SearchText = "";
                 _viewModel.FilterMode = 0;
+                _viewModel.SelectedTagId = 0;
+                _viewModel.SelectedListId = null;
+
+                // 一覧を更新
+                _viewModel.TodosView.Refresh();
 
                 // 入力フォームをリセット
                 ResetInputForm();

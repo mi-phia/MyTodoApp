@@ -719,7 +719,7 @@ namespace MyTodoApp.Test
                 }
 
                 // 不正なバックアップの復元で例外が発生することを確認
-                Assert.Throws<SqliteException>(() =>
+                Assert.Throws<InvalidDataException>(() =>
                     repository.RestoreDatabase(invalidBackupPath));
 
                 // 復元前のタスクが残っていることを確認
@@ -782,7 +782,7 @@ namespace MyTodoApp.Test
                 }
 
                 // 必要な列がないため例外が発生する
-                Assert.Throws<SqliteException>(() =>
+                Assert.Throws<InvalidDataException>(() =>
                     repository.RestoreDatabase(invalidBackupPath));
 
                 // 元のタスクが残っていることを確認
@@ -804,6 +804,148 @@ namespace MyTodoApp.Test
                 }
             }
         }
+
+
+        // 4つのテーブルに必要なカラムが不足している場合、
+        // バックアップを復元できないことを確認する
+        [Theory]
+        // Todos
+        [InlineData("Todos", "Id")]
+        [InlineData("Todos", "Title")]
+        [InlineData("Todos", "IsCompleted")]
+        [InlineData("Todos", "DueDate")]
+        [InlineData("Todos", "DueTime")]
+        [InlineData("Todos", "Priority")]
+        [InlineData("Todos", "SortOrder")]
+        [InlineData("Todos", "ParentId")]
+        [InlineData("Todos", "ListId")]
+        [InlineData("Todos", "IsFavorite")]
+
+        // Tags
+        [InlineData("Tags", "Id")]
+        [InlineData("Tags", "Name")]
+        [InlineData("Tags", "Color")]
+        [InlineData("Tags", "SortOrder")]
+
+        // TodoTags
+        [InlineData("TodoTags", "TodoId")]
+        [InlineData("TodoTags", "TagId")]
+
+        // TodoLists
+        [InlineData("TodoLists", "Id")]
+        [InlineData("TodoLists", "Name")]
+        [InlineData("TodoLists", "Emoji")]
+        [InlineData("TodoLists", "SortOrder")]
+
+        public void RestoreDatabase_ShouldThrowInvalidDataException_WhenAnyRequiredColumnIsMissing(
+            string missingTable,
+            string missingColumn)
+        {
+            string testDirectory = Path.Combine(
+                Path.GetTempPath(),
+                Guid.NewGuid().ToString());
+
+            string databasePath = Path.Combine(
+                testDirectory, "test.db");
+
+            string invalidBackupPath = Path.Combine(
+                testDirectory, "invalid.db");
+
+            var repository = new TodoRepository(databasePath);
+
+            try
+            {
+                repository.InitializeDatabase();
+
+                // 復元前のタスクを登録
+                repository.InsertTodo("残すべきタスク");
+
+                // 各テーブルに必要なカラム
+                var requiredColumns =
+                    new Dictionary<string, string[]>
+                    {
+                        ["Todos"] = new[]
+                        {
+                            "Id", "Title", "IsCompleted",
+                            "DueDate", "DueTime", "Priority",
+                            "SortOrder", "ParentId", "ListId",
+                            "IsFavorite"
+                        },
+
+                        ["Tags"] = new[]
+                        {
+                            "Id", "Name", "Color", "SortOrder"
+                        },
+
+                        ["TodoTags"] = new[]
+                        {
+                            "TodoId", "TagId"
+                        },
+
+                        ["TodoLists"] = new[]
+                        {
+                            "Id", "Name", "Emoji", "SortOrder"
+                        }
+                    };
+
+                // 不足するカラムを除いたテーブルを作成
+                using (var connection = new SqliteConnection(
+                    $"Data Source={invalidBackupPath}"))
+                {
+                    connection.Open();
+
+                    foreach (var table in requiredColumns)
+                    {
+                        string[] columns = table.Value
+                            .Where(column =>
+                                table.Key != missingTable ||
+                                column != missingColumn)
+                            .ToArray();
+
+                        string columnDefinitions = string.Join(
+                            ", ",
+                            columns.Select(column =>
+                                $"\"{column}\" TEXT"));
+
+                        using var command =
+                            connection.CreateCommand();
+
+                        command.CommandText =
+                            $"CREATE TABLE \"{table.Key}\" " +
+                            $"({columnDefinitions});";
+
+                        command.ExecuteNonQuery();
+                    }
+                }
+
+                // 不足したカラムが検出されることを確認
+                InvalidDataException exception =
+                    Assert.Throws<InvalidDataException>(() =>
+                        repository.RestoreDatabase(invalidBackupPath));
+
+                Assert.Contains(missingTable, exception.Message);
+                Assert.Contains(missingColumn, exception.Message);
+
+                // 復元前のデータが残っていることを確認
+                var todos = repository.GetAllTodos();
+
+                Assert.Single(todos);
+                Assert.Equal("残すべきタスク", todos[0].Title);
+            }
+            finally
+            {
+                SqliteConnection.ClearAllPools();
+
+                try
+                {
+                    Directory.Delete(testDirectory, true);
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+
 
         // 現在のデータベース自身を復元元に指定できないことを確認する
         [Fact]

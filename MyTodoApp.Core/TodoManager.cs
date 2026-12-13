@@ -48,37 +48,20 @@ namespace MyTodoApp
                 assignedListId = parentTodo.ListId;
             }
 
-            // DBにタスクを追加
-            int id = repository.InsertTodo(
+            // DBにタスク・親タスク・タグを一括登録
+            int id = repository.InsertTodoWithRelations(
                 trimmedTitle,
                 dueDate,
                 priority,
                 parentId,
                 assignedListId,
-                dueTime);
+                dueTime,
+                tagIds);
 
-            // サブタスクを追加した場合、親タスクの完了状態も更新
+            // サブタスクを追加した場合、メモリ上の親タスクを未完了にする
             if (parentTodo != null)
             {
-                bool updated = repository.UpdateChildAndParentStatus(
-                    id,
-                    false,
-                    parentTodo.Id);
-
-                if (!updated)
-                {
-                    throw new InvalidOperationException(
-                        "親タスクの完了状態を更新できませんでした。");
-                }
-
-                // メモリ上の親タスクも未完了にする
                 parentTodo.IsCompleted = false;
-            }
-
-            // タグが指定されている場合は紐づける
-            if (tagIds != null)
-            {
-                repository.SetTodoTags(id, tagIds);
             }
 
             // タスクのオブジェクトを作成
