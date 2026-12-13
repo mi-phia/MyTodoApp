@@ -1162,7 +1162,71 @@ namespace MyTodoApp.Test
             Assert.True(savedTodos[0].IsCompleted);
         }
 
+        // タグの登録に失敗した場合、タスクの編集も取り消す
+        [Fact]
+        public void UpdateTodoDetails_ShouldRollback_WhenTagRegistrationFails()
+        {
+            using var db = new TestDatabase();
 
+            var repository = db.Repository;
+
+            // 元のタスクを登録
+            DateTime originalDueDate = new DateTime(2026, 12, 1);
+            TimeOnly originalDueTime = new TimeOnly(9, 0);
+
+            int id = repository.InsertTodo(
+                "古いタイトル",
+                originalDueDate,
+                TodoPriority.Low,
+                dueTime: originalDueTime);
+
+            // 既存のタグを登録して紐づける
+            int tagId = repository.InsertTag("既存タグ");
+
+            repository.SetTodoTags(id, new[] { tagId });
+
+            // TodoManagerにデータを読み込む
+            var manager = new TodoManager();
+            manager.LoadTodosFromDatabase(repository);
+
+            // 編集を試みるが、存在しないタグIDを指定して失敗させる
+            DateTime newDueDate = new DateTime(2026, 12, 20);
+            TimeOnly newDueTime = new TimeOnly(15, 30);
+
+            Assert.Throws<SqliteException>(() =>
+                manager.UpdateTodoDetails(
+                    id,
+                    "新しいタイトル",
+                    newDueDate,
+                    TodoPriority.High,
+                    repository,
+                    tagIds: new[] { int.MaxValue },
+                    dueTime: newDueTime));
+
+            // メモリ上のタスクが元の状態であることを確認
+            var todo = Assert.Single(manager.Todos);
+
+            Assert.Equal("古いタイトル", todo.Title);
+            Assert.Equal(originalDueDate, todo.DueDate);
+            Assert.Equal(originalDueTime, todo.DueTime);
+            Assert.Equal(TodoPriority.Low, todo.Priority);
+
+            // 既存のタグも残っていることを確認
+            Assert.Equal(tagId, Assert.Single(todo.Tags).Id);
+
+            // データベース上のタスクも元の状態であることを確認
+            var savedTodo = Assert.Single(repository.GetAllTodos());
+
+            Assert.Equal("古いタイトル", savedTodo.Title);
+            Assert.Equal(originalDueDate, savedTodo.DueDate);
+            Assert.Equal(originalDueTime, savedTodo.DueTime);
+            Assert.Equal(TodoPriority.Low, savedTodo.Priority);
+
+            // データベース上の既存タグも残っていることを確認
+            var savedTag = Assert.Single(repository.GetTagsForTodo(id));
+
+            Assert.Equal(tagId, savedTag.Id);
+        }
 
 
         // 接続準備

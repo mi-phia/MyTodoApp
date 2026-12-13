@@ -335,21 +335,16 @@ namespace MyTodoApp
             IEnumerable<int>? tagIds = null,
             TimeOnly? dueTime = null)
         {
-            // タスク本体を更新
+            // タスク本体とタグを一括更新
             if (!repository.UpdateTodoDetails(
                 id,
                 newTitle,
                 dueDate,
                 priority,
-                dueTime))
+                dueTime: dueTime,
+                tagIds: tagIds))
             {
                 return false;
-            }
-
-            // タグが指定されている場合は更新
-            if (tagIds != null)
-            {
-                repository.SetTodoTags(id, tagIds);
             }
 
             // サブタスクの展開状態を保存

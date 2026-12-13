@@ -1718,14 +1718,7 @@
                         <ListBox
                             x:Name="TodoListSelectionListBox"
 
-                            PreviewMouseLeftButtonDown="TodoListSelectionListBox_PreviewMouseLeftButtonDown"
-                            PreviewMouseMove="TodoListSelectionListBox_PreviewMouseMove"
-                            PreviewMouseLeftButtonUp="TodoListSelectionListBox_PreviewMouseLeftButtonUp"
-
                             AllowDrop="True"
-                            DragOver="TodoListSelectionListBox_DragOver"
-                            Drop="TodoListSelectionListBox_Drop"
-
                             ItemsSource="{Binding TodoLists}"
                             SelectedValuePath="Id"
                             SelectedValue="{Binding SelectedListId, Mode=TwoWay}"
@@ -2211,15 +2204,7 @@
                                     x:Name="TagManagementListBox"
                                     ItemsSource="{Binding AvailableTags}"
                                     SelectedValuePath="Id"
-
-                                    PreviewMouseLeftButtonDown="TagManagementListBox_PreviewMouseLeftButtonDown"
-                                    PreviewMouseMove="TagManagementListBox_PreviewMouseMove"
-                                    PreviewMouseLeftButtonUp="TagManagementListBox_PreviewMouseLeftButtonUp"
-
                                     AllowDrop="True"
-                                    DragOver="TagManagementListBox_DragOver"
-                                    Drop="TagManagementListBox_Drop"
-
                                     SelectedValue="{Binding SelectedTagId, Mode=TwoWay}"
                                     SelectionMode="Single"
                                     BorderThickness="0"
@@ -4492,13 +4477,7 @@
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             ScrollViewer.CanContentScroll="False"
                                 
-                            AllowDrop="True"
-                            DragOver="TaskListBox_DragOver"
-                            Drop="TaskListBox_Drop"
-                                
-                            PreviewMouseLeftButtonDown="TaskListBox_PreviewMouseLeftButtonDown"
-                            PreviewMouseMove="TaskListBox_PreviewMouseMove"
-                            PreviewMouseLeftButtonUp="TaskListBox_PreviewMouseLeftButtonUp" >
+                            AllowDrop="True">
 
                             <!-- 共通スクロールバーを適用 -->
                             <ListBox.Resources>

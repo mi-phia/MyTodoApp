@@ -705,8 +705,7 @@ namespace MyTodoApp
             return checked((int)id);
         }
 
-
-        // タスク・親タスク・タグを一括登録
+        // より安全な追加
         public int InsertTodoWithRelations(
             string title,
             DateTime? dueDate = null,
@@ -880,33 +879,62 @@ namespace MyTodoApp
             }
         }
 
-
-
         // リストの獲得(同期の準備)
+        // タスクとタグを一括取得
         public List<TodoItem> GetAllTodos()
         {
             List<TodoItem> todos = new();
+
+            // IDからタスクを取得できるようにする
+            Dictionary<int, TodoItem> todoDictionary = new();
 
             using var connection = CreateConnection();
             connection.Open();
 
             using var command = connection.CreateCommand();
 
+            // タスクとタグを一度に取得
             command.CommandText = @"
-                SELECT Id, Title, IsCompleted, DueDate, DueTime, Priority,
-                       ParentId, ListId, IsFavorite, SortOrder
-                FROM Todos
-                ORDER BY Id ASC;
-            ";
+        SELECT
+            Todos.Id,
+            Todos.Title,
+            Todos.IsCompleted,
+            Todos.DueDate,
+            Todos.DueTime,
+            Todos.Priority,
+            Todos.ParentId,
+            Todos.ListId,
+            Todos.IsFavorite,
+            Todos.SortOrder,
+            Tags.Id,
+            Tags.Name,
+            Tags.Color,
+            Tags.SortOrder
+        FROM Todos
+        LEFT JOIN TodoTags
+            ON Todos.Id = TodoTags.TodoId
+        LEFT JOIN Tags
+            ON TodoTags.TagId = Tags.Id
+        ORDER BY
+            Todos.Id ASC,
+            Tags.SortOrder ASC,
+            Tags.Id ASC;
+    ";
 
-            // タスクを取得
-            using (var reader = command.ExecuteReader())
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
             {
-                while (reader.Read())
+                int todoId = reader.GetInt32(0);
+
+                // 初めて取得するタスクの場合
+                if (!todoDictionary.TryGetValue(
+                    todoId,
+                    out TodoItem? todo))
                 {
-                    TodoItem todo = new TodoItem
+                    todo = new TodoItem
                     {
-                        Id = reader.GetInt32(0),
+                        Id = todoId,
                         Title = reader.GetString(1),
                         IsCompleted = reader.GetBoolean(2),
 
@@ -917,7 +945,6 @@ namespace MyTodoApp
                                 "yyyy-MM-dd",
                                 CultureInfo.InvariantCulture),
 
-                        // 時刻
                         DueTime = reader.IsDBNull(4)
                             ? null
                             : TimeOnly.ParseExact(
@@ -927,34 +954,34 @@ namespace MyTodoApp
 
                         Priority = (TodoPriority)reader.GetInt32(5),
 
-                        // 親タスクID
                         ParentId = reader.IsDBNull(6)
                             ? null
                             : reader.GetInt32(6),
 
-                        // 所属リストID
                         ListId = reader.IsDBNull(7)
                             ? null
                             : reader.GetInt32(7),
 
-                        // お気に入り状態
                         IsFavorite = reader.GetBoolean(8),
 
-                        // 並び順
                         SortOrder = reader.GetInt32(9)
                     };
 
+                    todoDictionary.Add(todoId, todo);
                     todos.Add(todo);
                 }
-            }
 
-            // 各タスクに付いているタグを取得
-            foreach (TodoItem todo in todos)
-            {
-                List<Tag> tags = GetTagsForTodo(todo.Id);
-
-                foreach (Tag tag in tags)
+                // タグが存在する場合
+                if (!reader.IsDBNull(10))
                 {
+                    Tag tag = new Tag
+                    {
+                        Id = reader.GetInt32(10),
+                        Name = reader.GetString(11),
+                        Color = reader.GetString(12),
+                        SortOrder = reader.GetInt32(13)
+                    };
+
                     todo.Tags.Add(tag);
                 }
             }
@@ -962,7 +989,7 @@ namespace MyTodoApp
             return todos;
         }
 
-    // 完了
+        // 完了
         public bool UpdateTodoStatus(int id, bool isCompleted)
         {
             using var connection = CreateConnection();
@@ -1157,64 +1184,127 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // 編集
+        // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
             DateTime? dueDate,
             TodoPriority priority,
-            TimeOnly? dueTime = null)
+            TimeOnly? dueTime = null,
+            IEnumerable<int>? tagIds = null)
         {
+            // タグIDの重複を除去
+            List<int>? uniqueTagIds =
+                tagIds?.Distinct().ToList();
+
             using var connection = CreateConnection();
             connection.Open();
 
-            using var command = connection.CreateCommand();
+            // タスク本体とタグの更新をまとめる
+            using var transaction = connection.BeginTransaction();
 
-            command.CommandText = @"
-                UPDATE Todos
-                SET Title = $title,
-                    DueDate = $dueDate,
-                    DueTime = $dueTime,
-                    Priority = $priority
-                WHERE Id = $id;
-             ";
-
-            command.Parameters.AddWithValue("$title", newTitle);
-
-            if (dueDate.HasValue)
+            try
             {
-                command.Parameters.AddWithValue(
-                    "$dueDate", 
-                    dueDate.Value.ToString("yyyy-MM-dd"));
-            }
-            else
-            {
-                command.Parameters.AddWithValue("$dueDate", DBNull.Value);
-            }
+                // ① タスク本体を更新
+                using (var command = connection.CreateCommand())
+                {
+                    command.Transaction = transaction;
 
-            // 時刻を更新
-            if (dueTime.HasValue)
-            {
-                command.Parameters.AddWithValue(
-                    "$dueTime",
-                    dueTime.Value.ToString(
-                        "HH:mm",
-                        CultureInfo.InvariantCulture));
-            }
-            else
-            {
-                command.Parameters.AddWithValue(
-                    "$dueTime",
-                    DBNull.Value);
-            }
+                    command.CommandText = @"
+                        UPDATE Todos
+                        SET Title = $title,
+                            DueDate = $dueDate,
+                            DueTime = $dueTime,
+                            Priority = $priority
+                        WHERE Id = $id;
+                    ";
 
-            command.Parameters.AddWithValue("$priority", (int)priority);
-            command.Parameters.AddWithValue("$id", id);
+                    command.Parameters.AddWithValue("$title", newTitle);
 
-            return command.ExecuteNonQuery() == 1;
+                    command.Parameters.AddWithValue(
+                        "$dueDate",
+                        dueDate.HasValue
+                            ? dueDate.Value.ToString("yyyy-MM-dd")
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue(
+                        "$dueTime",
+                        dueTime.HasValue
+                            ? dueTime.Value.ToString(
+                                "HH:mm",
+                                CultureInfo.InvariantCulture)
+                            : DBNull.Value);
+
+                    command.Parameters.AddWithValue(
+                        "$priority",
+                        (int)priority);
+
+                    command.Parameters.AddWithValue("$id", id);
+
+                    // 対象のタスクが存在しない場合
+                    if (command.ExecuteNonQuery() != 1)
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+                }
+
+                // ② タグが指定されている場合は紐づけを更新
+                if (uniqueTagIds != null)
+                {
+                    // 既存のタグを削除
+                    using (var deleteCommand = connection.CreateCommand())
+                    {
+                        deleteCommand.Transaction = transaction;
+
+                        deleteCommand.CommandText = @"
+                    DELETE FROM TodoTags
+                    WHERE TodoId = $todoId;
+                ";
+
+                        deleteCommand.Parameters.AddWithValue(
+                            "$todoId", id);
+
+                        deleteCommand.ExecuteNonQuery();
+                    }
+
+                    // 新しいタグを登録
+                    foreach (int tagId in uniqueTagIds)
+                    {
+                        using var insertCommand = connection.CreateCommand();
+
+                        insertCommand.Transaction = transaction;
+
+                        insertCommand.CommandText = @"
+                    INSERT INTO TodoTags(TodoId, TagId)
+                    VALUES ($todoId, $tagId);
+                ";
+
+                        insertCommand.Parameters.AddWithValue(
+                            "$todoId", id);
+
+                        insertCommand.Parameters.AddWithValue(
+                            "$tagId", tagId);
+
+                        insertCommand.ExecuteNonQuery();
+                    }
+                }
+
+                // ③ 全て成功したら確定
+                transaction.Commit();
+
+                return true;
+            }
+            catch
+            {
+                // 失敗した場合は全て取り消す
+                transaction.Rollback();
+
+                throw;
+            }
         }
 
-    // 検索
+        // 検索
         public List<TodoItem> SearchTodos(string keyword)
         {
             List<TodoItem> todos = new();
