@@ -1261,6 +1261,10 @@ namespace MyTodoApp.Wpf
                     Visibility.Visible;
 
                 SidebarToggleButton.Content = "◀";
+
+                // ロゴを表示
+                LogoImage.Visibility =
+                    Visibility.Visible;
             }
 
             // アニメーションを作成
@@ -1299,6 +1303,10 @@ namespace MyTodoApp.Wpf
                         Visibility.Visible;
 
                     SidebarToggleButton.Content = "▶";
+
+                    // ロゴを表示
+                    LogoImage.Visibility =
+                        Visibility.Collapsed;
                 }
                 else
                 {
@@ -1311,6 +1319,10 @@ namespace MyTodoApp.Wpf
                         Visibility.Collapsed;
 
                     SidebarToggleButton.Content = "◀";
+
+                    // ロゴを表示
+                    LogoImage.Visibility =
+                        Visibility.Visible;
                 }
             };
 
@@ -1347,6 +1359,11 @@ namespace MyTodoApp.Wpf
             SidebarToggleButton.Content = collapsed
                 ? "▶"
                 : "◀";
+
+            // ロゴを表示
+            LogoImage.Visibility = collapsed
+                ? Visibility.Collapsed
+                : Visibility.Visible;
         }
 
     // 【コンパクトメニュー】がクリックされたときの処理

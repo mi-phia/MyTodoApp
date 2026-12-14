@@ -1340,12 +1340,153 @@ namespace MyTodoApp.Test
                 searchedTodo.DueDate);
         }
 
-        // 接続準備
+        // バックアップからすべてのデータを復元できること
+        [Fact]
+        public void RestoreDatabase_ShouldRestoreAllData_AndBackupCurrentDatabase()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 復元対象となるデータを登録
+            int listId = repository.InsertTodoList("仕事", "💼");
+
+            int tagId = repository.InsertTag(
+                "重要",
+                "#FF0000");
+
+            DateTime dueDate = new DateTime(2026, 12, 20);
+            TimeOnly dueTime = new TimeOnly(9, 30);
+
+            int todoId = repository.InsertTodo(
+                "バックアップ対象のタスク",
+                dueDate,
+                TodoPriority.High,
+                listId: listId,
+                dueTime: dueTime);
+
+            repository.SetTodoTags(
+                todoId,
+                new[] { tagId });
+
+            // バックアップを作成
+            string backupPath = repository.BackupDatabase();
+
+            // バックアップ作成後に別のデータを追加
+            repository.InsertTodo("復元後に追加されたタスク");
+            repository.InsertTag("復元後のタグ");
+            repository.InsertTodoList("復元後のリスト");
+
+            // バックアップから復元
+            repository.RestoreDatabase(backupPath);
+
+            // タスクがバックアップ時点の内容に戻っていること
+            TodoItem restoredTodo = Assert.Single(
+                repository.GetAllTodos());
+
+            Assert.Equal(todoId, restoredTodo.Id);
+            Assert.Equal("バックアップ対象のタスク", restoredTodo.Title);
+            Assert.Equal(dueDate, restoredTodo.DueDate);
+            Assert.Equal(dueTime, restoredTodo.DueTime);
+            Assert.Equal(TodoPriority.High, restoredTodo.Priority);
+            Assert.Equal(listId, restoredTodo.ListId);
+
+            // タスクに登録されていたタグも復元されていること
+            Tag restoredTag = Assert.Single(restoredTodo.Tags);
+
+            Assert.Equal(tagId, restoredTag.Id);
+            Assert.Equal("重要", restoredTag.Name);
+            Assert.Equal("#FF0000", restoredTag.Color);
+
+            // タグ一覧も復元されていること
+            Tag tag = Assert.Single(repository.GetAllTags());
+
+            Assert.Equal(tagId, tag.Id);
+            Assert.Equal("重要", tag.Name);
+
+            // リスト一覧も復元されていること
+            TodoList restoredList = Assert.Single(
+                repository.GetAllTodoLists());
+
+            Assert.Equal(listId, restoredList.Id);
+            Assert.Equal("仕事", restoredList.Name);
+            Assert.Equal("💼", restoredList.Emoji);
+
+            // 復元前のデータベースが安全用バックアップとして保存されていること
+            string backupDirectory = Path.Combine(
+                db.DirectoryPath,
+                "Backups");
+
+            string[] backupFiles = Directory.GetFiles(
+                backupDirectory,
+                "*.db");
+
+            Assert.Equal(2, backupFiles.Length);
+
+            bool safetyBackupExists = backupFiles.Any(path =>
+            {
+                var backupRepository = new TodoRepository(path);
+
+                return backupRepository.GetAllTodos()
+                    .Any(todo =>
+                        todo.Title == "復元後に追加されたタスク");
+            });
+
+            Assert.True(safetyBackupExists);
+        }
+
+        // 不正なバックアップでは安全用バックアップを作成しないこと
+        [Fact]
+        public void RestoreDatabase_ShouldNotCreateSafetyBackup_WhenBackupSchemaIsInvalid()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 現在のデータを登録
+            repository.InsertTodo("現在のタスク");
+
+            // テーブルが存在しないSQLiteデータベースを作成
+            string invalidBackupPath = Path.Combine(
+                db.DirectoryPath,
+                "invalid.db");
+
+            using (var connection = new SqliteConnection(
+                $"Data Source={invalidBackupPath}"))
+            {
+                connection.Open();
+            }
+
+            // 不正なバックアップなので例外が発生する
+            Assert.Throws<InvalidDataException>(() =>
+                repository.RestoreDatabase(invalidBackupPath));
+
+            // 現在のデータが維持されていること
+            TodoItem todo = Assert.Single(
+                repository.GetAllTodos());
+
+            Assert.Equal("現在のタスク", todo.Title);
+
+            // 安全用バックアップフォルダが作成されていないこと
+            string backupDirectory = Path.Combine(
+                db.DirectoryPath,
+                "Backups");
+
+            Assert.False(Directory.Exists(backupDirectory));
+        }
+
+
+
+        // テスト用データベース
         private sealed class TestDatabase : IDisposable
         {
+            // テストごとに専用フォルダを作成
+            public string DirectoryPath { get; } =
+                Path.Combine(
+                    Path.GetTempPath(),
+                    $"MyTodoApp_Test_{Guid.NewGuid():N}");
+
             // テスト用データベースの保存先
-            public string DatabasePath { get; } =
-                Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.db");
+            public string DatabasePath =>
+                Path.Combine(DirectoryPath, "todos.db");
 
             // テストで使用するRepository
             public TodoRepository Repository { get; }
@@ -1353,18 +1494,29 @@ namespace MyTodoApp.Test
             // データベースを作成・初期化
             public TestDatabase()
             {
+                Directory.CreateDirectory(DirectoryPath);
+
                 Repository = new TodoRepository(DatabasePath);
+
                 Repository.InitializeDatabase();
             }
 
-            // テスト終了後にデータベースを削除
+            // テスト終了後にフォルダごと削除
             public void Dispose()
             {
                 try
                 {
-                    File.Delete(DatabasePath);
+                    if (Directory.Exists(DirectoryPath))
+                    {
+                        Directory.Delete(
+                            DirectoryPath,
+                            recursive: true);
+                    }
                 }
                 catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
                 {
                 }
             }
