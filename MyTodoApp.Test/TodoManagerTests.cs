@@ -398,6 +398,72 @@ namespace MyTodoApp.Test
             Assert.Empty(repository.GetAllTodos());
         }
 
+        // リスト内のタスクとすべてのサブタスクを削除し、他のリストは残す
+        [Fact]
+        public void DeleteTodosInList_ShouldDeleteAllTasksAndSubtasks_AndKeepOtherLists()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 2つのリストを作成
+            int targetListId = repository.InsertTodoList("仕事", "💼");
+            int otherListId = repository.InsertTodoList("個人", "🏠");
+
+            var manager = new TodoManager();
+
+            // 削除対象リストに親・子・孫タスクを登録
+            manager.AddTodo(
+                "仕事の親タスク",
+                repository,
+                listId: targetListId);
+
+            int parentId = manager.Todos.Single().Id;
+
+            manager.AddTodo(
+                "仕事のサブタスク",
+                repository,
+                parentId: parentId);
+
+            int childId = manager.Todos
+                .First(todo => todo.ParentId == parentId)
+                .Id;
+
+            manager.AddTodo(
+                "仕事の孫タスク",
+                repository,
+                parentId: childId);
+
+            // 別のリストにもタスクを登録
+            manager.AddTodo(
+                "個人のタスク",
+                repository,
+                listId: otherListId);
+
+            // 対象リスト内のタスクをすべて削除
+            bool result = manager.DeleteTodosInList(
+                targetListId,
+                repository);
+
+            // 削除に成功したこと
+            Assert.True(result);
+
+            // アプリ内では別リストのタスクだけが残る
+            TodoItem remainingTodo = Assert.Single(manager.Todos);
+            Assert.Equal("個人のタスク", remainingTodo.Title);
+            Assert.Equal(otherListId, remainingTodo.ListId);
+
+            // データベースでも対象リストのタスクがすべて削除されている
+            TodoItem savedTodo = Assert.Single(repository.GetAllTodos());
+            Assert.Equal("個人のタスク", savedTodo.Title);
+            Assert.Equal(otherListId, savedTodo.ListId);
+
+            // リスト自体は削除されていない
+            var savedLists = repository.GetAllTodoLists();
+            Assert.Equal(2, savedLists.Count);
+            Assert.Contains(savedLists, list => list.Id == targetListId);
+            Assert.Contains(savedLists, list => list.Id == otherListId);
+        }
+
         // 存在しないIDでは削除処理に失敗する
         [Fact]
         public void DeleteTodoById_ShouldReturnFalse_WhenIdDoesNotExist()

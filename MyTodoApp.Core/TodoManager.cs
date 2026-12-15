@@ -324,6 +324,62 @@ namespace MyTodoApp
             return true;
         }
 
+    // リスト内のタスクをすべて削除
+        public bool DeleteTodosInList(
+            int listId,
+            TodoRepository repository)
+        {
+            // 削除対象リストに所属するタスクIDを取得
+            var deletedIds = new HashSet<int>(
+                _todos
+                    .Where(todo => todo.ListId == listId)
+                    .Select(todo => todo.Id));
+
+            // サブタスクを含む子孫タスクも削除対象に追加
+            bool added;
+
+            do
+            {
+                added = false;
+
+                foreach (TodoItem todo in _todos)
+                {
+                    if (todo.ParentId.HasValue &&
+                        deletedIds.Contains(todo.ParentId.Value) &&
+                        deletedIds.Add(todo.Id))
+                    {
+                        added = true;
+                    }
+                }
+
+            } while (added);
+
+            // 削除対象がない場合
+            if (deletedIds.Count == 0)
+            {
+                return false;
+            }
+
+            // データベースから対象リストのタスクを一括削除
+            if (!repository.DeleteTodosByListId(listId))
+            {
+                return false;
+            }
+
+            // アプリ内のタスク一覧からも削除
+            foreach (TodoItem todo in _todos
+                .Where(item => deletedIds.Contains(item.Id))
+                .ToList())
+            {
+                _todos.Remove(todo);
+            }
+
+            // 親子関係の情報を更新
+            RefreshParentChildInfo();
+
+            return true;
+        }
+
 
     // 編集
         public bool UpdateTodoDetails(

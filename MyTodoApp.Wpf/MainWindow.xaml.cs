@@ -802,6 +802,100 @@ namespace MyTodoApp.Wpf
         }
 
 
+    // リスト操作の「…」ボタンがクリックされたとき
+        private void ListTaskActionsButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            if (sender is not Button button ||
+                button.ContextMenu is not ContextMenu contextMenu)
+            {
+                return;
+            }
+
+            // ボタンの直下にメニューを表示
+            contextMenu.PlacementTarget = button;
+            contextMenu.Placement = PlacementMode.Bottom;
+            contextMenu.IsOpen = true;
+        }
+
+    // リスト操作メニューの「すべて削除」がクリックされたとき
+        private void DeleteAllTodosInList_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // リストが選択されていない場合は何もしない
+            if (!_viewModel.SelectedListId.HasValue)
+            {
+                return;
+            }
+
+            int listId = _viewModel.SelectedListId.Value;
+            string listName = _viewModel.CurrentListName;
+
+            // サブタスクを含めた削除対象の件数
+            int taskCount = _viewModel.Todos.Count(
+                todo => todo.ListId == listId);
+
+            if (taskCount == 0)
+            {
+                return;
+            }
+
+            // 一括削除の確認
+            MessageBoxResult result = MessageBox.Show(
+                $"「{listName}」のタスクをすべて削除しますか？\n\n" +
+                $"{taskCount}件のタスク（サブタスクを含む）が削除されます。\n" +
+                "リスト自体は削除されません。\n\n" +
+                "この操作は取り消せません。",
+                "タスク一括削除の確認",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                // 選択中のリストに所属するタスクを一括削除
+                bool deleted = _manager.DeleteTodosInList(
+                    listId,
+                    _repository);
+
+                if (!deleted)
+                {
+                    MessageBox.Show(
+                        "タスクを削除できませんでした。もう一度お試しください。",
+                        "削除エラー",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+
+                    return;
+                }
+
+                // タスク一覧と件数を更新
+                _viewModel.TodosView.Refresh();
+                _viewModel.RefreshCurrentListTotalCount();
+
+                // 操作結果を表示
+                ShowBubbleMessage(
+                    "すべてのタスクを削除しました",
+                    $"「{listName}」のタスクをすべて削除しました。");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"タスクの一括削除に失敗しました。\n{ex.Message}",
+                    "削除エラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+
 //時計関連
     // 時刻選択機能の初期化
         private void InitializeDueTimePicker()

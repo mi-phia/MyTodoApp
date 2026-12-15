@@ -1184,6 +1184,46 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
+    // 指定したリストに所属するタスクとサブタスクを一括削除
+        public bool DeleteTodosByListId(int listId)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            // 一括削除をトランザクションで実行
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+
+            command.Transaction = transaction;
+
+            // 指定リストのタスクと、そのすべての子孫タスクを取得して削除
+            command.CommandText = @"
+                WITH RECURSIVE TodoTree(Id) AS
+                (
+                    SELECT Id
+                    FROM Todos
+                    WHERE ListId = $listId
+
+                    UNION
+
+                    SELECT child.Id
+                    FROM Todos AS child
+                    INNER JOIN TodoTree AS parent
+                        ON child.ParentId = parent.Id
+                )
+                DELETE FROM Todos
+                WHERE Id IN (SELECT Id FROM TodoTree);
+            ";
+
+            command.Parameters.AddWithValue("$listId", listId);
+
+            int deletedCount = command.ExecuteNonQuery();
+
+            transaction.Commit();
+
+            return deletedCount > 0;
+        }
+
         // 編集
         public bool UpdateTodoDetails(
             int id,

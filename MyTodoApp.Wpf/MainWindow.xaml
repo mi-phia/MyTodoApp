@@ -4590,41 +4590,79 @@
 
                                 </Border.Style>
 
-                                <CheckBox
-                                    IsThreeState="False"
-                                    IsChecked="{Binding CurrentListCompletionState, Mode=OneWay}"
-                                    Click="AllTasksCheckBox_Click"
-                                    Foreground="#858ba1"
-                                    FontWeight="DemiBold">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                                    <CheckBox.Style>
-                                        <Style
-                                            TargetType="{x:Type CheckBox}"
-                                            BasedOn="{StaticResource TaskCheckBoxStyle}">
+                                    <CheckBox
+                                        Grid.Column="0"
+                                        IsThreeState="False"
+                                        IsChecked="{Binding CurrentListCompletionState, Mode=OneWay}"
+                                        Click="AllTasksCheckBox_Click"
+                                        Foreground="#858ba1"
+                                        FontWeight="DemiBold">
 
-                                            <!-- 未完了時の文字 -->
-                                            <Setter
-                                                Property="Content"
-                                                Value="すべて完了にする"/>
+                                        <CheckBox.Style>
+                                            <Style
+                                                TargetType="{x:Type CheckBox}"
+                                                BasedOn="{StaticResource TaskCheckBoxStyle}">
 
-                                            <Style.Triggers>
+                                                <!-- 未完了時の文字 -->
+                                                <Setter
+                                                    Property="Content"
+                                                    Value="すべて完了にする"/>
 
-                                                <!-- 完了時の文字 -->
-                                                <DataTrigger
-                                                    Binding="{Binding CurrentListCompletionState}"
-                                                    Value="True">
+                                                <Style.Triggers>
 
-                                                    <Setter
-                                                        Property="Content"
-                                                        Value="すべて未完了にする"/>
+                                                    <!-- 完了時の文字 -->
+                                                    <DataTrigger
+                                                        Binding="{Binding CurrentListCompletionState}"
+                                                        Value="True">
 
-                                                </DataTrigger>
+                                                        <Setter
+                                                            Property="Content"
+                                                            Value="すべて未完了にする"/>
 
-                                            </Style.Triggers>
+                                                    </DataTrigger>
 
-                                        </Style>
-                                    </CheckBox.Style>
-                                </CheckBox>
+                                                </Style.Triggers>
+
+                                            </Style>
+                                        </CheckBox.Style>
+                                    </CheckBox>
+
+                                    <!-- リスト操作メニュー -->
+                                    <Button
+                                        Grid.Column="1"
+                                        x:Name="ListTaskActionsButton"
+                                        Content="…"
+                                        Width="34"
+                                        MinWidth="34"
+                                        Height="30"
+                                        Padding="0"
+                                        FontSize="18"
+                                        FontWeight="Bold"
+                                        Background="#F1F5F9"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        ToolTip="リストの操作"
+                                        Click="ListTaskActionsButton_Click">
+
+                                        <Button.ContextMenu>
+                                            <ContextMenu
+                                                Placement="Bottom"
+                                                Style="{StaticResource TodoListMoveContextMenuStyle}">
+
+                                                <MenuItem
+                                                    Header="すべて削除"
+                                                    Style="{StaticResource TodoListMoveMenuItemStyle}"
+                                                    Click="DeleteAllTodosInList_Click"/>
+
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                </Grid>
 
                             </Border>
 
