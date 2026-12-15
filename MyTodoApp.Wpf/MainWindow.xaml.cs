@@ -844,9 +844,9 @@ namespace MyTodoApp.Wpf
 
             // 一括削除の確認
             MessageBoxResult result = MessageBox.Show(
-                $"「{listName}」のタスクをすべて削除しますか？\\n\\n" +
-                $"{taskCount}件のタスク（サブタスクを含む）が削除されます。\\n" +
-                "リスト自体は削除されません。\\n\\n" +
+                $"「{listName}」のタスクをすべて削除しますか？\n\n" +
+                $"{taskCount}件のタスク（サブタスクを含む）が削除されます。\n" +
+                "リスト自体は削除されません。\n\n" +
                 "この操作は取り消せません。",
                 "タスク一括削除の確認",
                 MessageBoxButton.YesNo,
@@ -888,7 +888,7 @@ namespace MyTodoApp.Wpf
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    $"タスクの一括削除に失敗しました。\\n{ex.Message}",
+                    $"タスクの一括削除に失敗しました。\n{ex.Message}",
                     "削除エラー",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
