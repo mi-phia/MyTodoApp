@@ -486,6 +486,106 @@ namespace MyTodoApp.Test
             Assert.Equal("買い物", savedTodo.Title);
         }
 
+        // 指定したリストのタスクとサブタスクをすべて削除できる
+        [Fact]
+        public void DeleteAllTodosInList_ShouldDeleteOnlySelectedListTasksAndChildren()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            var manager = new TodoManager();
+            TodoList targetList = manager.AddTodoList("仕事", repository);
+            TodoList otherList = manager.AddTodoList("個人", repository);
+
+            // 対象リストに親・子・孫タスクを登録
+            int parentId = repository.InsertTodo(
+                "親タスク",
+                listId: targetList.Id);
+
+            int childId = repository.InsertTodo(
+                "子タスク",
+                parentId: parentId,
+                listId: targetList.Id);
+
+            repository.InsertTodo(
+                "孫タスク",
+                parentId: childId,
+                listId: targetList.Id);
+
+            repository.InsertTodo(
+                "別の親タスク",
+                listId: targetList.Id);
+
+            // 別リストと通常一覧のタスク
+            int otherListTodoId = repository.InsertTodo(
+                "個人のタスク",
+                listId: otherList.Id);
+
+            int unassignedTodoId = repository.InsertTodo(
+                "通常のタスク");
+
+            manager.LoadTodosFromDatabase(repository);
+
+            // 対象リストのタスクをすべて削除
+            bool result = manager.DeleteAllTodosInList(
+                targetList.Id,
+                repository);
+
+            Assert.True(result);
+
+            // 対象リスト以外のタスクは残る
+            int[] expectedRemainingIds =
+            {
+                otherListTodoId,
+                unassignedTodoId
+            };
+
+            Assert.Equal(
+                expectedRemainingIds.OrderBy(id => id),
+                manager.Todos.Select(todo => todo.Id).OrderBy(id => id));
+
+            Assert.Equal(
+                expectedRemainingIds.OrderBy(id => id),
+                repository.GetAllTodos().Select(todo => todo.Id).OrderBy(id => id));
+
+            // リスト自体は削除されない
+            Assert.Contains(
+                manager.TodoLists,
+                todoList => todoList.Id == targetList.Id);
+
+            Assert.Contains(
+                repository.GetAllTodoLists(),
+                todoList => todoList.Id == targetList.Id);
+        }
+
+        // タスクがないリストでは削除処理に失敗する
+        [Fact]
+        public void DeleteAllTodosInList_ShouldReturnFalse_WhenListIsEmpty()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            var manager = new TodoManager();
+            TodoList emptyList = manager.AddTodoList("空のリスト", repository);
+
+            int unassignedTodoId = repository.InsertTodo("通常のタスク");
+            manager.LoadTodosFromDatabase(repository);
+
+            bool result = manager.DeleteAllTodosInList(
+                emptyList.Id,
+                repository);
+
+            Assert.False(result);
+
+            var remainingTodo = Assert.Single(manager.Todos);
+            Assert.Equal(unassignedTodoId, remainingTodo.Id);
+            Assert.Single(repository.GetAllTodos());
+
+            Assert.Contains(
+                manager.TodoLists,
+                todoList => todoList.Id == emptyList.Id);
+        }
+
 // 編集
         // タスクの内容を更新できる
         [Fact]

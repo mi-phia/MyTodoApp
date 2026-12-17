@@ -47,6 +47,10 @@ namespace MyTodoApp.Wpf
         // 編集対象リストIDの保存用
         private int? _editingTodoListId;
 
+        // すべて削除する対象リストの保存用
+        private int? _deletingAllTasksListId;
+        private string? _deletingAllTasksListName;
+
 
         // 現在表示しているテスト番号（-1は未選択）
         private int _currentBubbleTestIndex = -1;
@@ -109,7 +113,8 @@ namespace MyTodoApp.Wpf
 
 
 // 以下、イベント
-    // 【追加ボタン】がクリックされたときの処理
+    // 追加関係
+        // 【追加ボタン】がクリックされたときの処理
         private void AddButtun_Click(
             object sender,
             RoutedEventArgs e)
@@ -121,22 +126,6 @@ namespace MyTodoApp.Wpf
             if (string.IsNullOrWhiteSpace(taskTitle))
             {
                 MessageBox.Show("タスク名を入力してください");
-                return;
-            }
-
-            // 重複チェック
-            int excludeId = _editingTodo?.Id ?? 0;
-
-            if (_repository.ExistsTodoTitle(
-                taskTitle,
-                excludeId))
-            {
-                MessageBox.Show(
-                    "同じ名前のタスクが既に登録されています。\n別の名前を入力してください。",
-                    "入力内容の確認",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-
                 return;
             }
 
@@ -285,7 +274,7 @@ namespace MyTodoApp.Wpf
             ShowInputPanelGuide(reportHeader, reportBody);
         }
 
-    // 【リセットボタン】がクリックされたときの処理
+        // 【リセットボタン】がクリックされたときの処理
         private void ResetButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -294,7 +283,7 @@ namespace MyTodoApp.Wpf
             ResetInputForm();
         }
 
-    // 【キャンセルボタン】がクリックされたときの処理
+        // 【キャンセルボタン】がクリックされたときの処理
         private void CancelTaskInputButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -307,7 +296,7 @@ namespace MyTodoApp.Wpf
             ShowInputPanelGuide();
         }
 
-    // 入力フォームをリセットする処理
+        // 入力フォームをリセットする処理
         private void ResetInputForm()
         {
             // タスク名を空欄にする
@@ -326,7 +315,7 @@ namespace MyTodoApp.Wpf
             TagSelectionListBox.SelectedItems.Clear();
         }
 
-    //入力モードをリセットする処理
+        //入力モードをリセットする処理
         private void ResetInputMode()
         {
             // 編集モードを解除
@@ -339,8 +328,7 @@ namespace MyTodoApp.Wpf
             AddButton.Content = "追加";
         }
 
-
-    // 【編集ボタン】がクリックされた時の処理
+        // 【編集ボタン】がクリックされた時の処理
         private void EditButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -402,6 +390,51 @@ namespace MyTodoApp.Wpf
             AddButton.Content = "更新";
         }
 
+        // 【サブタスク追加ボタン】がクリックされたときの処理
+        private void AddSubtaskButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // クリックされたボタンから親タスクを取得
+            if (sender is not Button button ||
+                button.DataContext is not TodoItem parent)
+            {
+                return;
+            }
+
+            // タスク操作メニューを閉じる
+            CloseTaskActionsPopup(button);
+
+            // サブタスクを親にすることはできない
+            if (parent.IsSubtask)
+            {
+                return;
+            }
+
+            // 以前の入力状態をリセット
+            ResetInputForm();
+            ResetInputMode();
+
+            // 追加先の親タスクを保存
+            _subtaskParent = parent;
+
+            // 入力フォームを表示する
+            ShowTaskInputPanel();
+
+            // 入力欄にフォーカス
+            TaskInputTextBox.Focus();
+        }
+
+        // 【タスク追加ボタン】がクリックされたときの処理
+        private void OpenTaskInputPanelButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 入力フォームを表示する
+            ShowTaskInputPanel();
+        }
+
+    // 削除関係 
         // 【削除ボタン】がクリックされた時の処理
         private void DeleteButton_Click(
             object sender,
@@ -417,6 +450,8 @@ namespace MyTodoApp.Wpf
             CloseTaskActionsPopup(button);
 
             // 削除対象を保存
+            _deletingAllTasksListId = null;
+            _deletingAllTasksListName = null;
             _deletingTodo = todo;
 
             // 入力フォームが開いていた場合は終了
@@ -453,6 +488,47 @@ namespace MyTodoApp.Wpf
             object sender,
             RoutedEventArgs e)
         {
+            // リスト全体の削除が確認された場合
+            if (_deletingAllTasksListId.HasValue)
+            {
+                int listId = _deletingAllTasksListId.Value;
+                string listName =
+                    _deletingAllTasksListName ?? "選択中のリスト";
+
+                bool allTasksDeleted =
+                    _manager.DeleteAllTodosInList(
+                        listId,
+                        _repository);
+
+                // 確認画面と削除対象をリセット
+                BubbleDeleteConfirmationPanel.Visibility =
+                    Visibility.Collapsed;
+
+                _deletingAllTasksListId = null;
+                _deletingAllTasksListName = null;
+                _deletingTodo = null;
+
+                // 削除に失敗した場合
+                if (!allTasksDeleted)
+                {
+                    ShowBubbleMessage(
+                        "削除に失敗しました",
+                        $"「{listName}」のタスクを削除できませんでした。");
+
+                    return;
+                }
+
+                // タスク一覧を更新
+                _viewModel.TodosView.Refresh();
+
+                ShowBubbleMessage(
+                    "すべてのタスクを削除しました",
+                    $"「{listName}」のタスクをすべて削除しました。");
+
+                return;
+            }
+
+            // 通常の1件削除
             if (_deletingTodo == null)
             {
                 return;
@@ -496,6 +572,28 @@ namespace MyTodoApp.Wpf
             object sender,
             RoutedEventArgs e)
         {
+            // リスト全体の削除をキャンセルした場合
+            if (_deletingAllTasksListId.HasValue)
+            {
+                string listName =
+                    _deletingAllTasksListName ?? "選択中のリスト";
+
+                // 削除確認欄を閉じる
+                BubbleDeleteConfirmationPanel.Visibility =
+                    Visibility.Collapsed;
+
+                // 削除対象を解除
+                _deletingAllTasksListId = null;
+                _deletingAllTasksListName = null;
+
+                ShowBubbleMessage(
+                    "削除をキャンセルしました",
+                    $"「{listName}」のタスクは削除されていません。");
+
+                return;
+            }
+
+            // 通常の1件削除
             if (_deletingTodo == null)
             {
                 return;
@@ -510,48 +608,13 @@ namespace MyTodoApp.Wpf
             // 削除対象を解除
             _deletingTodo = null;
 
-            // キャンセル結果を表示
             ShowBubbleMessage(
                 "削除をキャンセルしました",
                 $"「{todo.Title}」は削除されていません。");
         }
 
-        // 【サブタスク追加ボタン】がクリックされたときの処理
-        private void AddSubtaskButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // クリックされたボタンから親タスクを取得
-            if (sender is not Button button ||
-                button.DataContext is not TodoItem parent)
-            {
-                return;
-            }
-
-            // タスク操作メニューを閉じる
-            CloseTaskActionsPopup(button);
-
-            // サブタスクを親にすることはできない
-            if (parent.IsSubtask)
-            {
-                return;
-            }
-
-            // 以前の入力状態をリセット
-            ResetInputForm();
-            ResetInputMode();
-
-            // 追加先の親タスクを保存
-            _subtaskParent = parent;
-
-            // 入力フォームを表示する
-            ShowTaskInputPanel();
-
-            // 入力欄にフォーカス
-            TaskInputTextBox.Focus();
-        }
-
-    // 【お気に入りボタン】がクリックされたとき
+// その他
+        // 【お気に入りボタン】がクリックされたとき
         private void FavoriteButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -600,7 +663,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // タスク操作メニューを閉じる
+        // タスク操作メニューを閉じる
         private void CloseTaskActionsPopup(Button menuButton)
         {
             DependencyObject? current = menuButton;
@@ -628,7 +691,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 【サブタスク開閉ボタン】がクリックされたときの処理
+        // 【サブタスク開閉ボタン】がクリックされたときの処理
         private void ToggleSubtasksButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -642,15 +705,6 @@ namespace MyTodoApp.Wpf
 
             // ViewModelで表示状態を切り替える
             _viewModel.ToggleSubtasks(parent);
-        }
-
-    // 【タスク追加ボタン】がクリックされたときの処理
-        private void OpenTaskInputPanelButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 入力フォームを表示する
-            ShowTaskInputPanel();
         }
 
         // 【チェックボックス】がクリックされた時の処理
@@ -801,9 +855,83 @@ namespace MyTodoApp.Wpf
                 $"すべて{(isCompleted ? "完了" : "未完了")}にしました。");
         }
 
+        // リスト操作メニューを開く
+        private void AllTasksMenuButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            if (sender is not Button button ||
+                button.ContextMenu == null)
+            {
+                return;
+            }
 
-//時計関連
-    // 時刻選択機能の初期化
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.Placement = PlacementMode.Bottom;
+            button.ContextMenu.IsOpen = true;
+        }
+
+        // 「すべて削除」が選択されたとき
+        private void DeleteAllTasksMenuItem_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // リストが選択されていない場合は何もしない
+            if (!_viewModel.SelectedListId.HasValue ||
+                BubbleDeleteConfirmationPanel.Visibility
+                    == Visibility.Visible)
+            {
+                return;
+            }
+
+            int listId = _viewModel.SelectedListId.Value;
+
+            // タスクがない場合は何もしない
+            if (!_viewModel.Todos.Any(todo => todo.ListId == listId))
+            {
+                return;
+            }
+
+            string listName = _viewModel.CurrentListName;
+
+            // 削除対象を保存
+            _deletingTodo = null;
+            _deletingAllTasksListId = listId;
+            _deletingAllTasksListName = listName;
+
+            // 入力フォームが開いていた場合は終了
+            if (TaskInputPanel.Visibility == Visibility.Visible)
+            {
+                ResetInputMode();
+                ResetInputForm();
+            }
+
+            // 入力フォームと通常案内を非表示
+            TaskInputPanel.Visibility = Visibility.Collapsed;
+            InputPanelGuidePanel.Visibility = Visibility.Collapsed;
+
+            // 削除確認メッセージ
+            InputPanelHeaderTextBlock.Text = "すべて削除の確認";
+
+            BubbleDeleteConfirmationTextBlock.Text =
+                $"「{listName}」のタスクをすべて削除しますか？\n" +
+                "サブタスクもすべて削除されます。\n" +
+                "この操作は取り消せません。";
+
+            // 確認ボタン
+            ConfirmTaskDeleteButton.Content = "すべて削除";
+
+            ConfirmTaskDeleteButton.Style =
+                (Style)FindResource("DangerButtonStyle");
+
+            // 削除確認欄を表示
+            BubbleDeleteConfirmationPanel.Visibility =
+                Visibility.Visible;
+        }
+
+
+        //時計関連
+        // 時刻選択機能の初期化
         private void InitializeDueTimePicker()
         {
             // 0～23時を登録
@@ -834,8 +962,10 @@ namespace MyTodoApp.Wpf
             DueTimePickerPopup.Opened += DueTimePickerPopup_Opened;
         }
 
-    // 時計ボタンを押したとき
-        private void OpenDueTimePickerButton_Click(object sender, RoutedEventArgs e)
+        // 時計ボタンを押したとき
+        private void OpenDueTimePickerButton_Click(
+            object sender, 
+            RoutedEventArgs e)
         {
             // 最初に選択状態を解除する
             DueHourListBox.SelectedIndex = -1;
@@ -860,15 +990,17 @@ namespace MyTodoApp.Wpf
             DueTimePickerPopup.IsOpen = true;
         }
 
-    // ポップアップが開いたとき
-        private void DueTimePickerPopup_Opened(object? sender, EventArgs e)
+        // ポップアップが開いたとき
+        private void DueTimePickerPopup_Opened(
+            object? sender,
+            EventArgs e)
         {
             // 時と分をそれぞれ中央付近に表示する
             ScrollSelectedItemToCenter(DueHourListBox);
             ScrollSelectedItemToCenter(DueMinuteListBox);
         }
 
-    // 選択されている項目を中央にスクロールする
+        // 選択されている項目を中央にスクロールする
         private void ScrollSelectedItemToCenter(ListBox listBox)
         {
             // 選択されていない場合
@@ -928,7 +1060,7 @@ namespace MyTodoApp.Wpf
             scrollViewer.ScrollToVerticalOffset(targetOffset);
         }
 
-    // VisualTreeの中から指定した部品を探す
+        // VisualTreeの中から指定した部品を探す
         private T? FindVisualChild<T>(DependencyObject parent)
             where T : DependencyObject
         {
@@ -960,7 +1092,7 @@ namespace MyTodoApp.Wpf
             return null;
         }
 
-    // 時刻を決定する
+        // 時刻を決定する
         private void ApplyDueTimeButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -987,7 +1119,7 @@ namespace MyTodoApp.Wpf
             DueTimePickerPopup.IsOpen = false;
         }
 
-    // 時刻をクリアする
+        // 時刻をクリアする
         private void ClearDueTimeButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1002,13 +1134,6 @@ namespace MyTodoApp.Wpf
             // ポップアップを閉じる
             DueTimePickerPopup.IsOpen = false;
         }
-
-
-    // 期限切れ状態を定期的に更新するタイマー
-        private readonly DispatcherTimer _overdueTimer = new()
-        {
-            Interval = TimeSpan.FromSeconds(30)
-        };
 
         // 期限切れ状態を定期的に更新
         private void OverdueTimer_Tick(
@@ -1029,8 +1154,15 @@ namespace MyTodoApp.Wpf
             }
         }
 
+        // 期限切れ状態を定期的に更新するタイマー
+        private readonly DispatcherTimer _overdueTimer = new()
+        {
+            Interval = TimeSpan.FromSeconds(30)
+        };
+
+
 // ふきだし関連
-    // ふきだしに入力フォームを表示する
+        // ふきだしに入力フォームを表示する
         private void ShowTaskInputPanel()
         {
             // 入力フォームを表示
@@ -1060,7 +1192,7 @@ namespace MyTodoApp.Wpf
             TaskInputTextBox.Focus();
         }
 
-    // ふきだしの表示を切り替える
+        // ふきだしの表示を切り替える
         private void ShowInputPanelGuide(
             string header = "",
             string body = "")
@@ -1080,7 +1212,7 @@ namespace MyTodoApp.Wpf
             InputPanelBodyTextBlock.Text = body;
         }
 
-    // 操作結果をふきだしに表示する
+        // 操作結果をふきだしに表示する
         private void ShowBubbleMessage(
             string header,
             string body)
@@ -1103,7 +1235,49 @@ namespace MyTodoApp.Wpf
             InputPanelGuidePanel.Visibility = Visibility.Visible;
         }
 
-    // 画像アイコンがクリックされたとき
+        // ViewModelの表示状態が変更されたとき
+        private void ViewModel_PropertyChanged(
+            object? sender,
+            PropertyChangedEventArgs e)
+        {
+            // 選択リストの変更以外は無視
+            if (e.PropertyName != nameof(TodoListViewModel.SelectedListId))
+            {
+                return;
+            }
+
+            // 削除確認画面が表示されている場合は優先する
+            if (BubbleDeleteConfirmationPanel.Visibility
+                == Visibility.Visible)
+            {
+                return;
+            }
+
+            // 吹き出しの説明が表示されている場合だけ更新する
+            if (InputPanelGuidePanel.Visibility != Visibility.Visible)
+            {
+                return;
+            }
+
+            // カスタムリストを表示している場合
+            if (_viewModel.SelectedListId.HasValue)
+            {
+                string listName = _viewModel.CurrentListName;
+
+                ShowInputPanelGuide(
+                    listName,
+                    $"「{listName}」リストのタスクを表示しています。");
+            }
+            // 通常のタスク一覧を表示している場合
+            else
+            {
+                ShowInputPanelGuide(
+                    "タスク一覧",
+                    "タスクを追加したり、編集したりできます。");
+            }
+        }
+
+        // 画像アイコンがクリックされたとき
         private void BubbleIconButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1156,88 +1330,8 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // ViewModelの表示状態が変更されたとき
-        private void ViewModel_PropertyChanged(
-            object? sender,
-            PropertyChangedEventArgs e)
-        {
-            // 選択リストの変更以外は無視
-            if (e.PropertyName != nameof(TodoListViewModel.SelectedListId))
-            {
-                return;
-            }
 
-            // 削除確認画面が表示されている場合は優先する
-            if (BubbleDeleteConfirmationPanel.Visibility
-                == Visibility.Visible)
-            {
-                return;
-            }
-
-            // 吹き出しの説明が表示されている場合だけ更新する
-            if (InputPanelGuidePanel.Visibility != Visibility.Visible)
-            {
-                return;
-            }
-
-            // カスタムリストを表示している場合
-            if (_viewModel.SelectedListId.HasValue)
-            {
-                string listName = _viewModel.CurrentListName;
-
-                ShowInputPanelGuide(
-                    listName,
-                    $"「{listName}」リストのタスクを表示しています。");
-            }
-            // 通常のタスク一覧を表示している場合
-            else
-            {
-                ShowInputPanelGuide(
-                    "タスク一覧",
-                    "タスクを追加したり、編集したりできます。");
-            }
-        }
-
-
-        // 【保存フォルダーを開くボタン】がクリックされたとき
-        private void OpenBackupFolderButton_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            // 保存先のフォルダーを取得
-            if (sender is not Button button ||
-                button.Tag is not string folderPath ||
-                !Directory.Exists(folderPath))
-            {
-                MessageBox.Show(
-                    "保存先フォルダーが見つかりません。");
-
-                return;
-            }
-
-            try
-            {
-                // エクスプローラーでフォルダーを開く
-                System.Diagnostics.Process.Start(
-                    new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = folderPath,
-                        UseShellExecute = true
-                    });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"フォルダーを開けませんでした。\n\n詳細：\n{ex.Message}",
-                    "フォルダーを開く際のエラー",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-
-
-        // サイドバー関連
+// サイドバー関連
         // サイドバーの【開閉ボタン】がクリックされたときの処理
         private void SidebarToggleButton_Click(
             object sender,
@@ -1332,7 +1426,7 @@ namespace MyTodoApp.Wpf
                 animation);
         }
 
-    // サイドバーの状態を即時反映する
+        // サイドバーの状態を即時反映する
         private void ApplySidebarState(bool collapsed)
         {
             // アニメーションを解除
@@ -1366,7 +1460,7 @@ namespace MyTodoApp.Wpf
                 : Visibility.Visible;
         }
 
-    // 【コンパクトメニュー】がクリックされたときの処理
+        // 【コンパクトメニュー】がクリックされたときの処理
         private void SidebarCompactMenuButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1423,7 +1517,7 @@ namespace MyTodoApp.Wpf
 
 
 // タグ関係
-    // タグ入力フォームの【追加ボタン】がクリックされたときの処理
+        // タグ入力フォームの【追加ボタン】がクリックされたときの処理
         private void SidebarAddTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1558,14 +1652,14 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // タグ入力フォームの【キャンセルボタン】がクリックされたときの処理
+        // タグ入力フォームの【キャンセルボタン】がクリックされたときの処理
         private void CancelTagEditorButton_Click(object sender, RoutedEventArgs e)
         {
             // 入力フォームを初期状態に戻す
             ResetTagEditor();
         }
 
-    // タグ入力フォームを初期状態に戻す
+        // タグ入力フォームを初期状態に戻す
         private void ResetTagEditor()
         {
             // 編集状態を解除
@@ -1587,7 +1681,7 @@ namespace MyTodoApp.Wpf
             SidebarTagEditorPanel.Visibility = Visibility.Collapsed;
         }
 
-    // タグ管理画面の【追加ボタン】がクリックされたときの処理
+        // タグ管理画面の【追加ボタン】がクリックされたときの処理
         private void AddNewTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1608,7 +1702,7 @@ namespace MyTodoApp.Wpf
                 SidebarTagNameTextBox.Text.Length;
         }
 
-    // タグ管理画面の【編集ボタン】がクリックされたときの処理
+        // タグ管理画面の【編集ボタン】がクリックされたときの処理
         private void EditTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1648,7 +1742,7 @@ namespace MyTodoApp.Wpf
             SidebarTagNameTextBox.SelectAll();
         }
 
-    // タグ管理画面の【削除ボタン】がクリックされたときの処理
+        // タグ管理画面の【削除ボタン】がクリックされたときの処理
         private void DeleteTagButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1725,7 +1819,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // タスク追加画面の【タグ追加ボタン】がクリックされたときの処理
+        // タスク追加画面の【タグ追加ボタン】がクリックされたときの処理
         private void OpenTagEditorFromTaskButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1748,7 +1842,7 @@ namespace MyTodoApp.Wpf
 
       
 // バックアップ関連
-    // 【バックアップ作成ボタン】がクリックされたときの処理
+        // 【バックアップ作成ボタン】がクリックされたときの処理
         private void BackupButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1786,7 +1880,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 【バックアップ復元ボタン】がクリックされたときの処理
+        // 【バックアップ復元ボタン】がクリックされたときの処理
         private void RestoreButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1903,9 +1997,45 @@ namespace MyTodoApp.Wpf
             }
         }
 
+        // 【保存フォルダーを開くボタン】がクリックされたとき
+        private void OpenBackupFolderButton_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            // 保存先のフォルダーを取得
+            if (sender is not Button button ||
+                button.Tag is not string folderPath ||
+                !Directory.Exists(folderPath))
+            {
+                MessageBox.Show(
+                    "保存先フォルダーが見つかりません。");
+
+                return;
+            }
+
+            try
+            {
+                // エクスプローラーでフォルダーを開く
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = folderPath,
+                        UseShellExecute = true
+                    });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"フォルダーを開けませんでした。\n\n詳細：\n{ex.Message}",
+                    "フォルダーを開く際のエラー",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
 
 // リスト関連
-    // リスト管理画面の【追加ボタン】
+        // リスト管理画面の【追加ボタン】
         private void AddNewTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1925,7 +2055,7 @@ namespace MyTodoApp.Wpf
             SidebarTodoListNameTextBox.Focus();
         }
 
-    // リスト管理画面の【編集ボタン】
+        // リスト管理画面の【編集ボタン】
         private void EditTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -1973,7 +2103,7 @@ namespace MyTodoApp.Wpf
             SidebarTodoListNameTextBox.SelectAll();
         }
 
-    // 絵文字ピッカーで絵文字を選択したとき
+        // 絵文字ピッカーで絵文字を選択したとき
         private void SidebarTodoListEmojiPicker_Picked(
             object sender,
             Emoji.Wpf.EmojiPickedEventArgs e)
@@ -1982,7 +2112,7 @@ namespace MyTodoApp.Wpf
             SidebarTodoListEmojiTextBox.Text = e.Emoji;
         }
 
-    // リスト入力フォームの【保存ボタン】
+        // リスト入力フォームの【保存ボタン】
         private void SaveTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -2082,7 +2212,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // リスト入力フォームの【キャンセルボタン】
+        // リスト入力フォームの【キャンセルボタン】
         private void CancelTodoListEditorButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -2117,7 +2247,7 @@ namespace MyTodoApp.Wpf
                 Visibility.Collapsed;
         }
 
-    // リスト管理画面の【削除ボタン】
+        // リスト管理画面の【削除ボタン】
         private void DeleteTodoListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -2178,7 +2308,7 @@ namespace MyTodoApp.Wpf
                 $"「{todoList.Name}」と所属タスクを削除しました。");
         }
 
-    // 【リストへ移動ボタン】がクリックされたとき
+        // 【リストへ移動ボタン】がクリックされたとき
         private void MoveTodoToListButton_Click(
             object sender,
             RoutedEventArgs e)
@@ -2269,7 +2399,7 @@ namespace MyTodoApp.Wpf
             moveMenu.IsOpen = true;
         }
 
-    // タスクを指定したリストへ移動
+        // タスクを指定したリストへ移動
         private void MoveTodoToList(
             TodoItem todo,
             int? listId)
@@ -2328,7 +2458,7 @@ namespace MyTodoApp.Wpf
 
 
 // ウィンドウ情報関連
-    // ウィンドウを閉じるときの処理
+        // ウィンドウを閉じるときの処理
         private void Window_Closing(
             object? sender,
             System.ComponentModel.CancelEventArgs e)
@@ -2337,7 +2467,7 @@ namespace MyTodoApp.Wpf
             SaveWindowSettings();
         }
 
-    // ウィンドウ設定を保存する処理
+        // ウィンドウ設定を保存する処理
         private void SaveWindowSettings()
         {
             try
@@ -2383,7 +2513,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // ウィンドウ設定を読み込む処理
+        // ウィンドウ設定を読み込む処理
         private void LoadWindowSettings()
         {
             // 保存ファイルが存在しない場合は何もしない
@@ -2488,7 +2618,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // ウィンドウ設定を保存するためのクラス
+        // ウィンドウ設定を保存するためのクラス
         private sealed class WindowSettings
         {
             // ウィンドウの大きさ

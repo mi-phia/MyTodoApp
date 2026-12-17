@@ -48,7 +48,7 @@ namespace MyTodoApp
 
 
 /// 以下、初期化まとめ
-    // 初期化設定
+        // 初期化設定
         public void InitializeDatabase()
         {
             // 接続準備→開始
@@ -107,7 +107,7 @@ namespace MyTodoApp
             }
         }
 
-    // テーブル作成
+        // テーブル作成
         private void CreateTodoTable(SqliteConnection connection,SqliteTransaction transaction)
         {
             using var command = connection.CreateCommand();
@@ -138,7 +138,7 @@ namespace MyTodoApp
             command.ExecuteNonQuery();
         }
 
-    // インデックス作成
+        // インデックス作成
         private void CreateTodoIndex(SqliteConnection connection, SqliteTransaction transaction)
         {
             using var command = connection.CreateCommand();
@@ -146,10 +146,15 @@ namespace MyTodoApp
             command.Transaction = transaction;
 
             command.CommandText = @"
-                CREATE UNIQUE INDEX IF NOT EXISTS
+                -- 以前の重複禁止インデックスを削除
+                DROP INDEX IF EXISTS IX_Todos_Title_NoCase;
+
+                -- 重複を許可する通常のインデックスを作成
+                CREATE INDEX IF NOT EXISTS
                     IX_Todos_Title_NoCase
                 ON Todos (Title COLLATE NOCASE);
 
+                -- リスト用インデックス
                 CREATE INDEX IF NOT EXISTS
                     IX_Todos_ListId
                 ON Todos (ListId);
@@ -159,7 +164,7 @@ namespace MyTodoApp
         }
 
 
-    // タグ用テーブルの作成
+        // タグ用テーブルの作成
         private void CreateTagTables(
             SqliteConnection connection,
             SqliteTransaction transaction)
@@ -591,7 +596,7 @@ namespace MyTodoApp
 
 
 /// 操作メソッドまとめ(追加、獲得、完了、削除、編集、検索)
-    // 追加
+        // 追加
         public int InsertTodo(
             string title,
             DateTime? dueDate = null,
@@ -880,7 +885,6 @@ namespace MyTodoApp
         }
 
         // リストの獲得(同期の準備)
-        // タスクとタグを一括取得
         public List<TodoItem> GetAllTodos()
         {
             List<TodoItem> todos = new();
@@ -1009,7 +1013,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // 親タスクとサブタスクの完了状態を一括更新
+        // 親タスクとサブタスクの完了状態を一括更新
         public bool UpdateTodoStatusWithChildren(
             int id,
             bool isCompleted)
@@ -1080,7 +1084,7 @@ namespace MyTodoApp
             }
         }
 
-    // 子タスクと親タスクの完了状態を更新
+        // 子タスクと親タスクの完了状態を更新
         public bool UpdateChildAndParentStatus(
             int childId,
             bool childIsCompleted,
@@ -1166,7 +1170,7 @@ namespace MyTodoApp
             }
         }
 
-    // 削除
+        // 削除
         public bool DeleteTodo(int id)
         {
             using var connection = CreateConnection();
@@ -1182,6 +1186,37 @@ namespace MyTodoApp
             command.Parameters.AddWithValue("$id", id);
 
             return command.ExecuteNonQuery() == 1;
+        }
+
+        // リスト内のタスクとサブタスクをすべて削除
+        public bool DeleteTodosByListId(int listId)
+        {
+            using var connection = CreateConnection();
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+
+            command.CommandText = @"
+                WITH RECURSIVE TodoTree(Id) AS
+                (
+                    SELECT Id
+                    FROM Todos
+                    WHERE ListId = $listId
+
+                    UNION
+
+                    SELECT child.Id
+                    FROM Todos AS child
+                    INNER JOIN TodoTree AS parent
+                        ON child.ParentId = parent.Id
+                )
+                DELETE FROM Todos
+                WHERE Id IN (SELECT Id FROM TodoTree);
+            ";
+
+            command.Parameters.AddWithValue("$listId", listId);
+
+            return command.ExecuteNonQuery() > 0;
         }
 
         // 編集
@@ -1374,7 +1409,7 @@ namespace MyTodoApp
             return todos;
         }
 
-    // タスクの並び順をまとめて更新
+        // タスクの並び順をまとめて更新
         public void UpdateTodoSortOrders(List<TodoItem> todos)
         {
             // DBに接続
@@ -1433,7 +1468,7 @@ namespace MyTodoApp
 
 
 /// バックアップまとめ(作成、復元)
-    // 作成
+        // 作成
         public string BackupDatabase()
         {
             string backupDirectory = Path.Combine(
@@ -1470,7 +1505,7 @@ namespace MyTodoApp
             return backupPath;
         }
 
-    // 復元
+        // 復元
         public void RestoreDatabase(string backupPath)
         {
             // 参照元の入力エラー
@@ -1530,7 +1565,6 @@ namespace MyTodoApp
 
             sourceConnection.BackupDatabase(destinationConnection);
         }
-
 
         // バックアップのテーブル構造を検証
         private void ValidateBackupSchema(
@@ -1621,7 +1655,7 @@ namespace MyTodoApp
 
 
 /// タグ用操作
-    // タグの追加
+        // タグの追加
         public int InsertTag(
             string name,
             string color = "#2563EB")
@@ -1675,7 +1709,7 @@ namespace MyTodoApp
             return Convert.ToInt32(command.ExecuteScalar());
         }
 
-    // すべてのタグを取得
+        // すべてのタグを取得
         public List<Tag> GetAllTags()
         {
             List<Tag> tags = new();
@@ -1709,7 +1743,7 @@ namespace MyTodoApp
             return tags;
         }
 
-    // 指定したタスクのタグを取得
+        // 指定したタスクのタグを取得
         public List<Tag> GetTagsForTodo(int todoId)
         {
             List<Tag> tags = new();
@@ -1748,7 +1782,7 @@ namespace MyTodoApp
             return tags;
         }
 
-    // タグの削除
+        // タグの削除
         public bool DeleteTag(int id)
         {
             using var connection = CreateConnection();
@@ -1766,7 +1800,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // タスクに付けるタグを更新
+        // タスクに付けるタグを更新
         public void SetTodoTags(
             int todoId,
             IEnumerable<int> tagIds)
@@ -1829,7 +1863,7 @@ namespace MyTodoApp
             }
         }
 
-    // タグの色を更新
+        // タグの色を更新
         public bool UpdateTagColor(int id, string color)
         {
             // 色の形式を確認
@@ -1860,7 +1894,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // タグ名を更新
+        // タグ名を更新
         public bool UpdateTagName(int id, string name)
         {
             // 空欄チェック
@@ -1914,7 +1948,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // タグの並び順をまとめて更新
+        // タグの並び順をまとめて更新
         public void UpdateTagSortOrders(List<Tag> tags)
         {
             // DBに接続
@@ -2037,7 +2071,7 @@ namespace MyTodoApp
             return checked((int)id);
         }
 
-    // すべてのリストを取得
+        // すべてのリストを取得
         public List<TodoList> GetAllTodoLists()
         {
             List<TodoList> lists = new();
@@ -2071,7 +2105,7 @@ namespace MyTodoApp
             return lists;
         }
 
-    // リスト名を更新
+        // リスト名を更新
         public bool UpdateTodoListName(
             int id,
             string name,
@@ -2136,7 +2170,7 @@ namespace MyTodoApp
             return command.ExecuteNonQuery() == 1;
         }
 
-    // リストの削除
+        // リストの削除
         public bool DeleteTodoList(int id)
         {
             using var connection = CreateConnection();
@@ -2297,13 +2331,13 @@ namespace MyTodoApp
 
 
 /// その他まとめ
-    // データベースの保存先表示
+        // データベースの保存先表示
         public string ShowSavePath()
         {
             return _databasePath;
         }
 
-    // 重複チェック
+        // 重複チェック
         public bool ExistsTodoTitle(string title, int excludeId = 0)
         {
             using var connection = CreateConnection();
@@ -2328,7 +2362,7 @@ namespace MyTodoApp
             return result == 1;
         }
 
-    // お気に入り状態を更新
+        // お気に入り状態を更新
         public bool UpdateTodoFavorite(int id, bool isFavorite)
         {
             using var connection = CreateConnection();

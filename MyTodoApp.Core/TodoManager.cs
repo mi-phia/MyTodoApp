@@ -16,7 +16,7 @@ namespace MyTodoApp
 
 
 /// タスクの操作(追加、表示、完了、削除、編集)
-     // 追加
+        // 追加
         public void AddTodo(
             string trimmedTitle,
             TodoRepository repository,
@@ -105,7 +105,7 @@ namespace MyTodoApp
             RefreshParentChildInfo();
         }
 
-    // 表示(絞り込み、並び替え)
+        // 表示(絞り込み、並び替え)
         public List<TodoItem> GetFilteredAndSortedTodos(
             int filter = 0,
             int sortOption = 0)
@@ -147,7 +147,7 @@ namespace MyTodoApp
             return filteredTodos;
         }
 
-    // 完了(タスク番号)
+        // 完了(タスク番号)
         public bool CompleteTodo(
             int number,
             TodoRepository repository)
@@ -165,7 +165,7 @@ namespace MyTodoApp
                 repository);
         }
 
-    // 完了(データベースID)(検索用)
+        // 完了(データベースID)(検索用)
         public bool CompleteTodoById(
             int id,
             TodoRepository repository)
@@ -184,7 +184,7 @@ namespace MyTodoApp
                 repository);
         }
 
-    // 完了状態を更新(データベースID)(チェックマーク用)
+        // 完了状態を更新(データベースID)(チェックマーク用)
         public bool UpdateTodoStatusById(
             int id,
             bool isCompleted,
@@ -268,7 +268,7 @@ namespace MyTodoApp
             return true;
         }
 
-    // 削除（タスク番号）
+        // 削除（タスク番号）
         public bool DeleteTodo(
             int number,
             TodoRepository repository)
@@ -283,7 +283,7 @@ namespace MyTodoApp
             return DeleteTodoById(todo.Id, repository);
         }
 
-    // 削除(データベースID)(検索用)
+        // 削除(データベースID)(検索用)
         public bool DeleteTodoById(
             int id,
             TodoRepository repository)
@@ -324,8 +324,63 @@ namespace MyTodoApp
             return true;
         }
 
+        // リスト内のすべてのタスクを削除（サブタスクも含む）
+        public bool DeleteAllTodosInList(
+            int listId,
+            TodoRepository repository)
+        {
+            // 対象リストに所属するタスクを取得
+            var deletedIds = new HashSet<int>(
+                _todos
+                    .Where(todo => todo.ListId == listId)
+                    .Select(todo => todo.Id));
 
-    // 編集
+            // 対象タスクが存在しない場合
+            if (deletedIds.Count == 0)
+            {
+                return false;
+            }
+
+            // 親タスクに紐づくサブタスクも削除対象にする
+            bool added;
+
+            do
+            {
+                added = false;
+
+                foreach (TodoItem todo in _todos)
+                {
+                    if (todo.ParentId.HasValue &&
+                        deletedIds.Contains(todo.ParentId.Value) &&
+                        deletedIds.Add(todo.Id))
+                    {
+                        added = true;
+                    }
+                }
+
+            } while (added);
+
+            // データベースからリスト内のタスクを一括削除
+            if (!repository.DeleteTodosByListId(listId))
+            {
+                return false;
+            }
+
+            // アプリ内のタスク一覧から削除
+            foreach (TodoItem todo in _todos
+                .Where(todo => deletedIds.Contains(todo.Id))
+                .ToList())
+            {
+                _todos.Remove(todo);
+            }
+
+            // 親子関係の情報を更新
+            RefreshParentChildInfo();
+
+            return true;
+        }
+
+        // 編集
         public bool UpdateTodoDetails(
             int id,
             string newTitle,
@@ -448,7 +503,7 @@ namespace MyTodoApp
 
 
 // リスト関連
-    // リストを追加
+        // リストを追加
         public TodoList AddTodoList(
             string name,
             TodoRepository repository,
@@ -471,7 +526,7 @@ namespace MyTodoApp
             return todoList;
         }
 
-    // リスト名を変更
+        // リスト名を変更
         public bool UpdateTodoListName(
             int id,
             string name,
@@ -511,7 +566,7 @@ namespace MyTodoApp
             return true;
         }
 
-    // リストを削除
+        // リストを削除
         public bool DeleteTodoList(
             int id,
             TodoRepository repository)
@@ -575,7 +630,7 @@ namespace MyTodoApp
             return true;
         }
 
-    // タスクを別のリストへ移動
+        // タスクを別のリストへ移動
         public bool MoveTodoToList(
             int id,
             int? listId,
@@ -646,7 +701,7 @@ namespace MyTodoApp
             return true;
         }
 
-    // データベースからリスト一覧を読み込む
+        // データベースからリスト一覧を読み込む
         public void LoadTodoListsFromDatabase(
             TodoRepository repository)
         {

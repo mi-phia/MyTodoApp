@@ -6,7 +6,7 @@ namespace MyTodoApp.Test
 {
     public class TodoRepositoryTests
     {
-        // 追加
+// 追加
         // 期日や優先度を設定して追加する
         [Fact]
         public void InsertTodo_ShouldSaveAllProperties()
@@ -63,28 +63,31 @@ namespace MyTodoApp.Test
             Assert.Equal(2, secondId);
         }
 
-        // 重複するタイトルは登録できないことを確認する
+        // 重複するタイトルでも登録できることを確認
         [Fact]
-        public void InsertTodo_ShouldThrowException_WhenTitleAlreadyExists()
+        public void InsertTodo_ShouldAllowDuplicateTitles()
         {
             using var db = new TestDatabase();
             var repository = db.Repository;
 
-            // タスクを登録
-            repository.InsertTodo("買い物");
+            // 同じ名前のタスクを2件登録
+            int firstId = repository.InsertTodo("買い物");
+            int secondId = repository.InsertTodo("買い物");
 
-            // 重複するタイトルを登録すると例外が発生する
-            Assert.Throws<SqliteException>(() =>
-                repository.InsertTodo("買い物"));
+            // 異なるIDが割り当てられていることを確認
+            Assert.NotEqual(firstId, secondId);
 
-            // 元のタスクだけが残っていることを確認
+            // 2件とも登録されていることを確認
             var todos = repository.GetAllTodos();
 
-            Assert.Single(todos);
-            Assert.Equal("買い物", todos[0].Title);
+            Assert.Equal(2, todos.Count);
+
+            // 2件とも同じタイトルであることを確認
+            Assert.All(todos, todo =>
+                Assert.Equal("買い物", todo.Title));
         }
 
-        // 完了
+// 完了
         // タスクの完了状態を更新する
         [Fact]
         public void UpdateTodoStatus_ShouldUpdateStatus()
@@ -120,7 +123,7 @@ namespace MyTodoApp.Test
             Assert.False(result);
         }
 
-        // 削除
+// 削除
         // タスクを削除してみる
         [Fact]
         public void DeleteTodo_ShouldDeleteTodo()
@@ -153,7 +156,87 @@ namespace MyTodoApp.Test
             Assert.False(result);
         }
 
-        // 編集
+        // リスト内のタスクとサブタスクをすべて削除できる
+        [Fact]
+        public void DeleteTodosByListId_ShouldDeleteOnlySelectedListTasks()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 2つのリストを作成
+            int targetListId = repository.InsertTodoList("仕事");
+            int otherListId = repository.InsertTodoList("個人");
+
+            // 削除対象リストに親・子・孫タスクを登録
+            int parentId = repository.InsertTodo(
+                "親タスク",
+                listId: targetListId);
+
+            int childId = repository.InsertTodo(
+                "子タスク",
+                parentId: parentId,
+                listId: targetListId);
+
+            repository.InsertTodo(
+                "孫タスク",
+                parentId: childId,
+                listId: targetListId);
+
+            // 別のリストのタスク
+            repository.InsertTodo(
+                "個人のタスク",
+                listId: otherListId);
+
+            // 通常一覧のタスク
+            repository.InsertTodo("通常のタスク");
+
+            // 仕事リストのタスクをすべて削除
+            bool result = repository.DeleteTodosByListId(targetListId);
+
+            // 削除に成功したことを確認
+            Assert.True(result);
+
+            // 残っているタスクを取得
+            var remainingTodos = repository.GetAllTodos();
+
+            // 別リストと通常一覧の2件だけ残る
+            Assert.Equal(2, remainingTodos.Count);
+
+            Assert.Contains(
+                remainingTodos,
+                todo => todo.Title == "個人のタスク");
+
+            Assert.Contains(
+                remainingTodos,
+                todo => todo.Title == "通常のタスク");
+        }
+
+        // タスクが存在しないリストではfalseを返す
+        [Fact]
+        public void DeleteTodosByListId_ShouldReturnFalse_WhenListIsEmpty()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 空のリストを作成
+            int listId = repository.InsertTodoList("空のリスト");
+
+            // 削除を実行
+            bool result = repository.DeleteTodosByListId(listId);
+
+            // falseが返ることを確認
+            Assert.False(result);
+
+            // タスクが存在しないことを確認
+            Assert.Empty(repository.GetAllTodos());
+
+            // リスト自体は残っていることを確認
+            Assert.Contains(
+                repository.GetAllTodoLists(),
+                list => list.Id == listId);
+        }
+
+// 編集
         // タスクの詳細を更新してみる
         [Fact]
         public void UpdateTodoDetails_ShouldUpdateAllProperties()
@@ -193,9 +276,9 @@ namespace MyTodoApp.Test
             Assert.False(result);
         }
 
-        // 重複するタイトルには更新できないことを確認する
+        // 重複するタイトルでも更新できることを確認
         [Fact]
-        public void UpdateTodoDetails_ShouldThrowException_WhenTitleAlreadyExists()
+        public void UpdateTodoDetails_ShouldAllowDuplicateTitles()
         {
             using var db = new TestDatabase();
             var repository = db.Repository;
@@ -204,19 +287,32 @@ namespace MyTodoApp.Test
             int firstId = repository.InsertTodo("買い物");
             int secondId = repository.InsertTodo("掃除");
 
-            // 重複タイトルへの更新で例外が発生することを確認
-            Assert.Throws<SqliteException>(() =>
-                repository.UpdateTodoDetails(
-                    secondId, "買い物", null, TodoPriority.High));
+            // 2件目を1件目と同じタイトルに変更
+            bool result = repository.UpdateTodoDetails(
+                secondId,
+                "買い物",
+                null,
+                TodoPriority.High);
 
-            // 元のタイトルが維持されていることを確認
-            var todo = repository.GetAllTodos()
-                .Single(t => t.Id == secondId);
+            // 更新に成功したことを確認
+            Assert.True(result);
 
-            Assert.Equal("掃除", todo.Title);
+            // 2件とも保存されていることを確認
+            var todos = repository.GetAllTodos();
+
+            Assert.Equal(2, todos.Count);
+
+            // 1件目のタイトルを確認
+            var firstTodo = todos.Single(t => t.Id == firstId);
+            Assert.Equal("買い物", firstTodo.Title);
+
+            // 2件目も同じタイトルになったことを確認
+            var secondTodo = todos.Single(t => t.Id == secondId);
+            Assert.Equal("買い物", secondTodo.Title);
+            Assert.Equal(TodoPriority.High, secondTodo.Priority);
         }
 
-        // 検索
+// 検索
         // キーワードに一致するタスクを検索する
         [Fact]
         public void SearchTodos_ShouldReturnMatchingTodos()
@@ -321,7 +417,7 @@ namespace MyTodoApp.Test
             Assert.Equal(title, todos[0].Title);
         }
 
-        // 重複
+// 重複
         // 登録済みのタイトルが存在することを確認する
         [Fact]
         public void ExistsTodoTitle_ShouldReturnTrue_WhenTitleExists()
@@ -390,7 +486,7 @@ namespace MyTodoApp.Test
             Assert.True(result);
         }
 
-        // 表示
+// 表示
         // タスクがない場合は空のリストを返す
         [Fact]
         public void GetAllTodos_ShouldReturnEmpty_WhenNoTodosExist()
@@ -512,7 +608,7 @@ namespace MyTodoApp.Test
             Assert.Equal(priority, todo.Priority);
         }
 
-        // バックアップ
+// バックアップ
         // バックアップが作成され、データも保存されることを確認する
         [Fact]
         public void BackupDatabase_ShouldCreateBackupWithData()
@@ -806,8 +902,7 @@ namespace MyTodoApp.Test
         }
 
 
-        // 4つのテーブルに必要なカラムが不足している場合、
-        // バックアップを復元できないことを確認する
+        // 4つのテーブルに必要なカラムが不足している場合、バックアップを復元できないことを確認する
         [Theory]
         // Todos
         [InlineData("Todos", "Id")]
@@ -946,7 +1041,6 @@ namespace MyTodoApp.Test
             }
         }
 
-
         // 現在のデータベース自身を復元元に指定できないことを確認する
         [Fact]
         public void RestoreDatabase_ShouldThrowException_WhenUsingCurrentDatabase()
@@ -1020,6 +1114,139 @@ namespace MyTodoApp.Test
 
             // 保存先が正しいことを確認
             Assert.Equal(db.DatabasePath, path);
+        }
+
+        // バックアップからすべてのデータを復元できること
+        [Fact]
+        public void RestoreDatabase_ShouldRestoreAllData_AndBackupCurrentDatabase()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 復元対象となるデータを登録
+            int listId = repository.InsertTodoList("仕事", "💼");
+
+            int tagId = repository.InsertTag(
+                "重要",
+                "#FF0000");
+
+            DateTime dueDate = new DateTime(2026, 12, 20);
+            TimeOnly dueTime = new TimeOnly(9, 30);
+
+            int todoId = repository.InsertTodo(
+                "バックアップ対象のタスク",
+                dueDate,
+                TodoPriority.High,
+                listId: listId,
+                dueTime: dueTime);
+
+            repository.SetTodoTags(
+                todoId,
+                new[] { tagId });
+
+            // バックアップを作成
+            string backupPath = repository.BackupDatabase();
+
+            // バックアップ作成後に別のデータを追加
+            repository.InsertTodo("復元後に追加されたタスク");
+            repository.InsertTag("復元後のタグ");
+            repository.InsertTodoList("復元後のリスト");
+
+            // バックアップから復元
+            repository.RestoreDatabase(backupPath);
+
+            // タスクがバックアップ時点の内容に戻っていること
+            TodoItem restoredTodo = Assert.Single(
+                repository.GetAllTodos());
+
+            Assert.Equal(todoId, restoredTodo.Id);
+            Assert.Equal("バックアップ対象のタスク", restoredTodo.Title);
+            Assert.Equal(dueDate, restoredTodo.DueDate);
+            Assert.Equal(dueTime, restoredTodo.DueTime);
+            Assert.Equal(TodoPriority.High, restoredTodo.Priority);
+            Assert.Equal(listId, restoredTodo.ListId);
+
+            // タスクに登録されていたタグも復元されていること
+            Tag restoredTag = Assert.Single(restoredTodo.Tags);
+
+            Assert.Equal(tagId, restoredTag.Id);
+            Assert.Equal("重要", restoredTag.Name);
+            Assert.Equal("#FF0000", restoredTag.Color);
+
+            // タグ一覧も復元されていること
+            Tag tag = Assert.Single(repository.GetAllTags());
+
+            Assert.Equal(tagId, tag.Id);
+            Assert.Equal("重要", tag.Name);
+
+            // リスト一覧も復元されていること
+            TodoList restoredList = Assert.Single(
+                repository.GetAllTodoLists());
+
+            Assert.Equal(listId, restoredList.Id);
+            Assert.Equal("仕事", restoredList.Name);
+            Assert.Equal("💼", restoredList.Emoji);
+
+            // 復元前のデータベースが安全用バックアップとして保存されていること
+            string backupDirectory = Path.Combine(
+                db.DirectoryPath,
+                "Backups");
+
+            string[] backupFiles = Directory.GetFiles(
+                backupDirectory,
+                "*.db");
+
+            Assert.Equal(2, backupFiles.Length);
+
+            bool safetyBackupExists = backupFiles.Any(path =>
+            {
+                var backupRepository = new TodoRepository(path);
+
+                return backupRepository.GetAllTodos()
+                    .Any(todo =>
+                        todo.Title == "復元後に追加されたタスク");
+            });
+
+            Assert.True(safetyBackupExists);
+        }
+
+        // 不正なバックアップでは安全用バックアップを作成しないこと
+        [Fact]
+        public void RestoreDatabase_ShouldNotCreateSafetyBackup_WhenBackupSchemaIsInvalid()
+        {
+            using var db = new TestDatabase();
+            var repository = db.Repository;
+
+            // 現在のデータを登録
+            repository.InsertTodo("現在のタスク");
+
+            // テーブルが存在しないSQLiteデータベースを作成
+            string invalidBackupPath = Path.Combine(
+                db.DirectoryPath,
+                "invalid.db");
+
+            using (var connection = new SqliteConnection(
+                $"Data Source={invalidBackupPath}"))
+            {
+                connection.Open();
+            }
+
+            // 不正なバックアップなので例外が発生する
+            Assert.Throws<InvalidDataException>(() =>
+                repository.RestoreDatabase(invalidBackupPath));
+
+            // 現在のデータが維持されていること
+            TodoItem todo = Assert.Single(
+                repository.GetAllTodos());
+
+            Assert.Equal("現在のタスク", todo.Title);
+
+            // 安全用バックアップフォルダが作成されていないこと
+            string backupDirectory = Path.Combine(
+                db.DirectoryPath,
+                "Backups");
+
+            Assert.False(Directory.Exists(backupDirectory));
         }
 
 // タグ関連
@@ -1181,8 +1408,7 @@ namespace MyTodoApp.Test
         [InlineData("#GGGGGG")]
         [InlineData("")]
         [InlineData(null)]
-        public void UpdateTagColor_ShouldThrowException_WhenColorIsInvalid(
-    string? color)
+        public void UpdateTagColor_ShouldThrowException_WhenColorIsInvalid(string? color)
         {
             using var db = new TestDatabase();
             var repository = db.Repository;
@@ -1293,6 +1519,7 @@ namespace MyTodoApp.Test
                 repository.UpdateTagName(tagId, name!));
         }
 
+
         // 時刻の保存・更新・検索ができることを確認する
         [Fact]
         public void DueTime_ShouldBeSavedUpdatedAndReturnedBySearch()
@@ -1339,140 +1566,6 @@ namespace MyTodoApp.Test
                 new DateTime(2026, 12, 11),
                 searchedTodo.DueDate);
         }
-
-        // バックアップからすべてのデータを復元できること
-        [Fact]
-        public void RestoreDatabase_ShouldRestoreAllData_AndBackupCurrentDatabase()
-        {
-            using var db = new TestDatabase();
-            var repository = db.Repository;
-
-            // 復元対象となるデータを登録
-            int listId = repository.InsertTodoList("仕事", "💼");
-
-            int tagId = repository.InsertTag(
-                "重要",
-                "#FF0000");
-
-            DateTime dueDate = new DateTime(2026, 12, 20);
-            TimeOnly dueTime = new TimeOnly(9, 30);
-
-            int todoId = repository.InsertTodo(
-                "バックアップ対象のタスク",
-                dueDate,
-                TodoPriority.High,
-                listId: listId,
-                dueTime: dueTime);
-
-            repository.SetTodoTags(
-                todoId,
-                new[] { tagId });
-
-            // バックアップを作成
-            string backupPath = repository.BackupDatabase();
-
-            // バックアップ作成後に別のデータを追加
-            repository.InsertTodo("復元後に追加されたタスク");
-            repository.InsertTag("復元後のタグ");
-            repository.InsertTodoList("復元後のリスト");
-
-            // バックアップから復元
-            repository.RestoreDatabase(backupPath);
-
-            // タスクがバックアップ時点の内容に戻っていること
-            TodoItem restoredTodo = Assert.Single(
-                repository.GetAllTodos());
-
-            Assert.Equal(todoId, restoredTodo.Id);
-            Assert.Equal("バックアップ対象のタスク", restoredTodo.Title);
-            Assert.Equal(dueDate, restoredTodo.DueDate);
-            Assert.Equal(dueTime, restoredTodo.DueTime);
-            Assert.Equal(TodoPriority.High, restoredTodo.Priority);
-            Assert.Equal(listId, restoredTodo.ListId);
-
-            // タスクに登録されていたタグも復元されていること
-            Tag restoredTag = Assert.Single(restoredTodo.Tags);
-
-            Assert.Equal(tagId, restoredTag.Id);
-            Assert.Equal("重要", restoredTag.Name);
-            Assert.Equal("#FF0000", restoredTag.Color);
-
-            // タグ一覧も復元されていること
-            Tag tag = Assert.Single(repository.GetAllTags());
-
-            Assert.Equal(tagId, tag.Id);
-            Assert.Equal("重要", tag.Name);
-
-            // リスト一覧も復元されていること
-            TodoList restoredList = Assert.Single(
-                repository.GetAllTodoLists());
-
-            Assert.Equal(listId, restoredList.Id);
-            Assert.Equal("仕事", restoredList.Name);
-            Assert.Equal("💼", restoredList.Emoji);
-
-            // 復元前のデータベースが安全用バックアップとして保存されていること
-            string backupDirectory = Path.Combine(
-                db.DirectoryPath,
-                "Backups");
-
-            string[] backupFiles = Directory.GetFiles(
-                backupDirectory,
-                "*.db");
-
-            Assert.Equal(2, backupFiles.Length);
-
-            bool safetyBackupExists = backupFiles.Any(path =>
-            {
-                var backupRepository = new TodoRepository(path);
-
-                return backupRepository.GetAllTodos()
-                    .Any(todo =>
-                        todo.Title == "復元後に追加されたタスク");
-            });
-
-            Assert.True(safetyBackupExists);
-        }
-
-        // 不正なバックアップでは安全用バックアップを作成しないこと
-        [Fact]
-        public void RestoreDatabase_ShouldNotCreateSafetyBackup_WhenBackupSchemaIsInvalid()
-        {
-            using var db = new TestDatabase();
-            var repository = db.Repository;
-
-            // 現在のデータを登録
-            repository.InsertTodo("現在のタスク");
-
-            // テーブルが存在しないSQLiteデータベースを作成
-            string invalidBackupPath = Path.Combine(
-                db.DirectoryPath,
-                "invalid.db");
-
-            using (var connection = new SqliteConnection(
-                $"Data Source={invalidBackupPath}"))
-            {
-                connection.Open();
-            }
-
-            // 不正なバックアップなので例外が発生する
-            Assert.Throws<InvalidDataException>(() =>
-                repository.RestoreDatabase(invalidBackupPath));
-
-            // 現在のデータが維持されていること
-            TodoItem todo = Assert.Single(
-                repository.GetAllTodos());
-
-            Assert.Equal("現在のタスク", todo.Title);
-
-            // 安全用バックアップフォルダが作成されていないこと
-            string backupDirectory = Path.Combine(
-                db.DirectoryPath,
-                "Backups");
-
-            Assert.False(Directory.Exists(backupDirectory));
-        }
-
 
 
         // テスト用データベース

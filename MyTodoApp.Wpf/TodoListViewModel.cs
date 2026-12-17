@@ -62,7 +62,7 @@ namespace MyTodoApp.Wpf
             PlusPropertyChanged();
         }
 
-    // 監視処理の追加一覧
+        // 監視処理の追加一覧
         private void PlusPropertyChanged()
         {
             // リスト名の変更を監視
@@ -143,7 +143,7 @@ namespace MyTodoApp.Wpf
         public int FilteredCount =>
             TodosView.Cast<TodoItem>().Count();
 
-    // 検索用の文字列
+        // 検索用の文字列
         private string _searchText = "";
 
         public string SearchText 
@@ -166,7 +166,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 絞り込み条件
+        // 絞り込み条件
         private int _filterMode = 0;
 
         public int FilterMode
@@ -186,7 +186,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 並び替え条件
+        // 並び替え条件
         private int _sortMode = 0;
 
         public int SortMode
@@ -247,7 +247,7 @@ namespace MyTodoApp.Wpf
 
 
 // 以下、処理メソッド
-    // 検索・絞り込み処理
+        // 検索・絞り込み処理
         private bool FilterTodos(object item)
         {
             if (item is not TodoItem todo)
@@ -290,7 +290,7 @@ namespace MyTodoApp.Wpf
             return false;
         }
 
-    // 検索・絞り込み条件の確認
+        // 検索・絞り込み条件の確認
         private bool MatchesFilters(TodoItem todo)
         {
             // キーワード検索
@@ -336,7 +336,7 @@ namespace MyTodoApp.Wpf
                 todo.Tags.Any(tag => tag.Id == SelectedTagId);
         }
 
-    // 並び替え処理
+        // 並び替え処理
         private void ApplySort()
         {
             // 親子関係を維持する並び替え
@@ -345,7 +345,7 @@ namespace MyTodoApp.Wpf
             TodosView.Refresh();
         }
 
-    // タスクの比較
+        // タスクの比較
         private int CompareTodos(TodoItem a, TodoItem b)
         {
             TodoItem parentA = GetRootTodo(a);
@@ -418,7 +418,7 @@ namespace MyTodoApp.Wpf
                 : parentA.Id.CompareTo(parentB.Id);
         }
 
-    // 期限（日付・時刻）の比較
+        // 期限（日付・時刻）の比較
         private static int CompareDueDateAndTime(
             DateTime? dateA,
             TimeOnly? timeA,
@@ -457,7 +457,7 @@ namespace MyTodoApp.Wpf
             return CompareDueTimes(timeA, timeB);
         }
 
-    // 時刻の比較
+        // 時刻の比較
         private static int CompareDueTimes(
             TimeOnly? a,
             TimeOnly? b)
@@ -483,7 +483,7 @@ namespace MyTodoApp.Wpf
             return a.Value.CompareTo(b.Value);
         }
 
-    // 親子関係を維持する比較クラス
+        // 親子関係を維持する比較クラス
         private sealed class TodoComparer : IComparer
         {
             private readonly TodoListViewModel _viewModel;
@@ -505,7 +505,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 親タスクを取得
+        // 親タスクを取得
         private TodoItem GetRootTodo(TodoItem todo)
         {
             if (!todo.ParentId.HasValue)
@@ -519,7 +519,7 @@ namespace MyTodoApp.Wpf
 
 
 // タグ関連
-    // 選択中のタグID
+        // 選択中のタグID
         private int _selectedTagId = 0;
 
         public int SelectedTagId
@@ -541,7 +541,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // タグ一覧を読み込む
+        // タグ一覧を読み込む
         public void LoadTags(TodoRepository repository)
         {
             // 既存の一覧をクリア
@@ -567,11 +567,11 @@ namespace MyTodoApp.Wpf
 
 
 // リスト関連
-    // 現在表示している一覧の総件数
+        // 現在表示している一覧の総件数
         public int CurrentListTotalCount =>
             Todos.Count(todo => todo.ListId == SelectedListId);
 
-    // 選択中のリストID
+        // 選択中のリストID
         private int? _selectedListId = null;
 
         public int? SelectedListId
@@ -604,7 +604,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 現在表示しているリストの名前
+        // 現在表示しているリストの名前
         public string CurrentListName
         {
             get
@@ -621,7 +621,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // リスト名・絵文字の変更を検知
+        // リスト名・絵文字の変更を検知
         private void TodoList_PropertyChanged(
             object? sender,
             PropertyChangedEventArgs e)
@@ -646,7 +646,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 現在表示しているリストの絵文字
+        // 現在表示しているリストの絵文字
         public string CurrentListEmoji
         {
             get
@@ -663,7 +663,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 現在のリストの件数を更新
+        // 現在のリストの件数を更新
         public void RefreshCurrentListTotalCount()
         {
             OnPropertyChanged(nameof(CurrentListTotalCount));
@@ -671,7 +671,7 @@ namespace MyTodoApp.Wpf
             OnPropertyChanged(nameof(FilteredCount));
         }
 
-    // タスクのプロパティ変更を検知
+        // タスクのプロパティ変更を検知
         private void TodoItem_PropertyChanged(
             object? sender,
             PropertyChangedEventArgs e)
@@ -718,7 +718,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 現在のリスト全体の完了状態
+        // 現在のリスト全体の完了状態
         public bool CurrentListCompletionState
         {
             get
@@ -748,7 +748,7 @@ namespace MyTodoApp.Wpf
 
 
 // その他まとめ
-    // サブタスクの表示を切り替える
+        // サブタスクの表示を切り替える
         public void ToggleSubtasks(TodoItem parent)
         {
             // 子タスクが存在しない場合は何もしない
@@ -767,7 +767,7 @@ namespace MyTodoApp.Wpf
             OnPropertyChanged(nameof(FilteredCount));
         }
 
-    // お気に入りによる絞り込み
+        // お気に入りによる絞り込み
         private bool _showFavoritesOnly = false;
 
         public bool ShowFavoritesOnly
@@ -790,7 +790,7 @@ namespace MyTodoApp.Wpf
             }
         }
 
-    // 期限切れ状態の一覧更新が予約されているか
+        // 期限切れ状態の一覧更新が予約されているか
         private bool _overdueRefreshPending = false;
 
 

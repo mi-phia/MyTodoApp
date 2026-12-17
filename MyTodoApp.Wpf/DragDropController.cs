@@ -137,6 +137,7 @@ namespace MyTodoApp.Wpf
         }
 
 
+    // タスク用
         // タスクのドラッグが始まったとき
         private void TaskListBox_PreviewMouseLeftButtonDown(
             object sender,
@@ -174,7 +175,6 @@ namespace MyTodoApp.Wpf
             _taskDragCandidate = todo;
             _taskDragStartPoint = e.GetPosition(_taskListBox);
         }
-
 
         // マウスが動いたとき
         private void TaskListBox_PreviewMouseMove(
@@ -234,7 +234,6 @@ namespace MyTodoApp.Wpf
             }
         }
 
-
         // マウスボタンを離したとき
         private void TaskListBox_PreviewMouseLeftButtonUp(
             object sender,
@@ -242,7 +241,6 @@ namespace MyTodoApp.Wpf
         {
             ResetTaskDragState();
         }
-
 
         // ドラッグ用アイコンの上で押されたか確認
         private bool IsTaskDragHandle(DependencyObject? element)
@@ -261,7 +259,6 @@ namespace MyTodoApp.Wpf
             return false;
         }
 
-
         // ドラッグ情報をリセット
         private void ResetTaskDragState()
         {
@@ -271,7 +268,6 @@ namespace MyTodoApp.Wpf
             _taskDragStarted = false;
             _taskDragStartPoint = new Point();
         }
-
 
         // 手動並び替えが可能な状態か確認
         private bool CanManuallyReorderTasks()
@@ -283,7 +279,6 @@ namespace MyTodoApp.Wpf
                 _viewModel.SelectedTagId == 0 &&
                 !_viewModel.ShowFavoritesOnly;
         }
-
 
         // ドロップ先のタスクを取得
         private TodoItem? GetTaskDropTarget(DragEventArgs e)
@@ -298,7 +293,6 @@ namespace MyTodoApp.Wpf
 
             return item?.DataContext as TodoItem;
         }
-
 
         // ドラッグ中の処理
         private void TaskListBox_DragOver(
@@ -354,7 +348,6 @@ namespace MyTodoApp.Wpf
 
             e.Handled = true;
         }
-
 
         // ドロップしたときの処理
         private void TaskListBox_Drop(
@@ -496,7 +489,6 @@ namespace MyTodoApp.Wpf
             e.Handled = true;
         }
 
-
         // ドロップ先のタスクを強調表示
         private void SetTaskDropTargetHighlight(ListBoxItem? item)
         {
@@ -531,7 +523,6 @@ namespace MyTodoApp.Wpf
             border.BorderThickness = new Thickness(2);
         }
 
-
         // タスクの外側のBorderを探す
         private Border? FindTaskItemBorder(DependencyObject parent)
         {
@@ -559,7 +550,6 @@ namespace MyTodoApp.Wpf
             return null;
         }
 
-
         // ドロップ先の強調表示を解除
         private void ClearTaskDropTargetHighlight()
         {
@@ -581,6 +571,7 @@ namespace MyTodoApp.Wpf
         }
 
 
+    // タグ用
         // タグ管理画面のタグが押されたとき
         private void TagListBox_PreviewMouseLeftButtonDown(
             object sender,
@@ -934,6 +925,7 @@ namespace MyTodoApp.Wpf
         }
 
 
+    // リスト用
         // リストが押されたとき
         private void TodoListListBox_PreviewMouseLeftButtonDown(
             object sender,
