@@ -16,7 +16,7 @@ using System.Windows.Threading;
 
 namespace MyTodoApp.Wpf
 {
-    partial class MainWindow
+    public partial class MainWindow
     {
         // ふきだしに入力フォームを表示する
         private void ShowTaskInputPanel()
@@ -212,8 +212,5 @@ namespace MyTodoApp.Wpf
                     break;
             }
         }
-
-
-
     }
 }

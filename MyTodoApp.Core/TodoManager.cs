@@ -45,6 +45,13 @@ namespace MyTodoApp
                         "親タスクが見つかりません。");
                 }
 
+                // サブタスクを親タスクにすることはできない
+                if (parentTodo.IsSubtask)
+                {
+                    throw new InvalidOperationException(
+                        "サブタスクを親タスクに指定することはできません。");
+                }
+                
                 assignedListId = parentTodo.ListId;
             }
 
