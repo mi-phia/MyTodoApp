@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
@@ -66,11 +67,15 @@ namespace MyTodoApp.Wpf
                 "MyTodoApp",
                 "window-settings.json");
 
+
         // コンストラクター(初期化設定)
         public MainWindow()
         {
             // 画面の部品に関する初期化処理
             InitializeComponent();
+
+            // 通常時の画像を設定
+            SetBubbleIcon("ウナ仮1.png");
 
             // 時刻選択機能を初期化
             InitializeDueTimePicker();
@@ -271,7 +276,10 @@ namespace MyTodoApp.Wpf
             ResetInputMode();
 
             // 操作結果をふきだしに表示
-            ShowInputPanelGuide(reportHeader, reportBody);
+            ShowInputPanelGuide(
+                reportHeader,
+                reportBody,
+                "ウナ仮3.png");
         }
 
         // 【リセットボタン】がクリックされたときの処理
@@ -1165,6 +1173,9 @@ namespace MyTodoApp.Wpf
         // ふきだしに入力フォームを表示する
         private void ShowTaskInputPanel()
         {
+            // 入力画面用の画像に変更
+            SetBubbleIcon("ウナ仮2.png");
+
             // 入力フォームを表示
             TaskInputPanel.Visibility = Visibility.Visible;
 
@@ -1192,11 +1203,15 @@ namespace MyTodoApp.Wpf
             TaskInputTextBox.Focus();
         }
 
-        // ふきだしの表示を切り替える
+        // ふきだしの表示を元に戻す
         private void ShowInputPanelGuide(
             string header = "",
-            string body = "")
+            string body = "",
+            string imageFileName = "ウナ仮1.png")
         {
+            // 画像を切り替える
+            SetBubbleIcon(imageFileName);
+
             // 入力フォームを非表示
             TaskInputPanel.Visibility = Visibility.Collapsed;
 
@@ -1233,6 +1248,9 @@ namespace MyTodoApp.Wpf
 
             // ふきだしの案内部分を表示
             InputPanelGuidePanel.Visibility = Visibility.Visible;
+
+            // 操作結果の報告用画像に変更
+            SetBubbleIcon("ウナ仮3.png");
         }
 
         // ViewModelの表示状態が変更されたとき
@@ -1275,6 +1293,22 @@ namespace MyTodoApp.Wpf
                     "タスク一覧",
                     "タスクを追加したり、編集したりできます。");
             }
+        }
+
+        // ふきだしの画像を切り替える
+        private void SetBubbleIcon(string imageFileName)
+        {
+            // 画像の読み込み先を指定
+            Uri imageUri = new Uri(
+                $"pack://application:,,,/Assets/{imageFileName}",
+                UriKind.Absolute);
+
+            // 画像を設定
+            BubbleIconRectangle.Fill = new ImageBrush
+            {
+                ImageSource = new BitmapImage(imageUri),
+                Stretch = Stretch.UniformToFill
+            };
         }
 
         // 画像アイコンがクリックされたとき

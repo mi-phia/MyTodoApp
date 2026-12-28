@@ -3133,7 +3133,7 @@
                                 <!-- 見出し部分 -->
                                 <TextBlock
                                     x:Name="InputPanelHeaderTextBlock"
-                                    Text="見出しをここに表示"
+                                    Text="おはようございます！"
                                     FontSize="18"
                                     FontWeight="Bold"
                                     Foreground="#52627F"
@@ -3152,7 +3152,7 @@
 
                                     <TextBlock
                                         x:Name="InputPanelBodyTextBlock"
-                                        Text="本文をここに表示"
+                                        Text="今日は何をしましょうか？"
                                         FontSize="13.5"
                                         Foreground="#858ba1"
                                         TextWrapping="Wrap"/>
@@ -4093,6 +4093,8 @@
 
                                     <!-- 角丸四角形の画像 -->
                                     <Rectangle
+                                        x:Name="BubbleIconRectangle"
+                                        RenderOptions.BitmapScalingMode="HighQuality"
                                         RadiusX="12"
                                         RadiusY="12"
                                         HorizontalAlignment="Stretch"
@@ -4100,7 +4102,7 @@
 
                                         <Rectangle.Fill>
                                             <ImageBrush
-                                                ImageSource="/Assets/icon.png"
+                                                ImageSource="/Assets/ウナ仮1.png"
                                                 Stretch="UniformToFill"/>
                                         </Rectangle.Fill>
 
@@ -5566,7 +5568,6 @@
                                                     Width="32"
                                                     Height="30"
                                                     Padding="0"
-                                                    Background="Transparent"
                                                     BorderThickness="0"
                                                     Margin="3,0,0,0"
                                                     Cursor="Hand"
@@ -5588,26 +5589,6 @@
 
                                                             </Border>
 
-                                                            <ControlTemplate.Triggers>
-
-                                                                <!-- マウスを乗せたとき -->
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter
-                                                                        TargetName="ButtonBorder"
-                                                                        Property="Background"
-                                                                        Value="#deecfa"/>
-                                                                </Trigger>
-
-                                                                <!-- メニューを開いているとき -->
-                                                                <Trigger Property="IsPressed" Value="True">
-                                                                    <Setter
-                                                                        TargetName="ButtonBorder"
-                                                                        Property="Background"
-                                                                        Value="#deecfa"/>
-                                                                </Trigger>
-
-                                                            </ControlTemplate.Triggers>
-
                                                         </ControlTemplate>
 
                                                     </Button.Template>
@@ -5623,6 +5604,10 @@
                                                             <Setter
                                                                 Property="Foreground"
                                                                 Value="#94A3B8"/>
+
+                                                            <Setter
+                                                                Property="Background"
+                                                                Value="Transparent"/>
 
                                                             <Style.Triggers>
 
@@ -5676,6 +5661,87 @@
                                                                     </Setter>
 
                                                                 </DataTrigger>
+
+                                                                <!-- お気に入り登録済み：ボタン自体にマウスが乗ったとき -->
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsMouseOver,
+                                                                                RelativeSource={RelativeSource Self}}"
+                                                                            Value="True"/>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsFavorite}"
+                                                                            Value="True"/>
+
+                                                                    </MultiDataTrigger.Conditions>
+
+                                                                    <Setter
+                                                                        Property="Background"
+                                                                        Value="#FFF3CD"/>
+                                                                </MultiDataTrigger>
+
+                                                                <!-- お気に入り未登録：ボタン自体にマウスが乗ったとき -->
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsMouseOver,
+                                                                                RelativeSource={RelativeSource Self}}"
+                                                                            Value="True"/>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsFavorite}"
+                                                                            Value="False"/>
+
+                                                                    </MultiDataTrigger.Conditions>
+
+                                                                    <Setter
+                                                                        Property="Background"
+                                                                        Value="#deecfa"/>
+                                                                </MultiDataTrigger>
+
+                                                                <!-- お気に入り登録済み：ボタンを押しているとき -->
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsPressed,
+                                                                                RelativeSource={RelativeSource Self}}"
+                                                                            Value="True"/>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsFavorite}"
+                                                                            Value="True"/>
+
+                                                                    </MultiDataTrigger.Conditions>
+
+                                                                    <Setter
+                                                                        Property="Background"
+                                                                        Value="#FFF3CD"/>
+                                                                </MultiDataTrigger>
+
+                                                                <!-- お気に入り未登録：ボタンを押しているとき -->
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsPressed,
+                                                                                RelativeSource={RelativeSource Self}}"
+                                                                            Value="True"/>
+
+                                                                        <Condition
+                                                                            Binding="{Binding IsFavorite}"
+                                                                            Value="False"/>
+
+                                                                    </MultiDataTrigger.Conditions>
+
+                                                                    <Setter
+                                                                        Property="Background"
+                                                                        Value="#deecfa"/>
+                                                                </MultiDataTrigger>
+
 
                                                             </Style.Triggers>
 
@@ -5834,12 +5900,104 @@
                                                         x:Name="TaskActionsToggle"
                                                         Width="32"
                                                         Height="30"
-                                                        Background="Transparent"
                                                         Foreground="#858ba1"
                                                         BorderThickness="0"
                                                         Cursor="Hand"
                                                         FocusVisualStyle="{x:Null}"
                                                         ToolTip="タスク操作">
+
+                                                        <ToggleButton.Style>
+                                                            <Style TargetType="{x:Type ToggleButton}">
+
+                                                                <!-- 通常時の背景色 -->
+                                                                <Setter
+                                                                    Property="Background"
+                                                                    Value="Transparent"/>
+
+                                                                <Style.Triggers>
+
+                                                                    <!-- 通常タスク：マウスオーバー -->
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition
+                                                                                Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}"
+                                                                                Value="True"/>
+                                                                            <Condition
+                                                                                Binding="{Binding IsFavorite}"
+                                                                                Value="False"/>
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="Background" Value="#deecfa"/>
+                                                                    </MultiDataTrigger>
+
+                                                                    <!-- お気に入りタスク：マウスオーバー -->
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition
+                                                                                Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}"
+                                                                                Value="True"/>
+                                                                            <Condition
+                                                                                Binding="{Binding IsFavorite}"
+                                                                                Value="True"/>
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="Background" Value="#FFF3CD"/>
+                                                                    </MultiDataTrigger>
+
+                                                                    <!-- 通常タスク：押下中 -->
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition
+                                                                                Binding="{Binding IsPressed, RelativeSource={RelativeSource Self}}"
+                                                                                Value="True"/>
+                                                                            <Condition
+                                                                                Binding="{Binding IsFavorite}"
+                                                                                Value="False"/>
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="Background" Value="#deecfa"/>
+                                                                    </MultiDataTrigger>
+
+                                                                    <!-- お気に入りタスク：押下中 -->
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition
+                                                                                Binding="{Binding IsPressed, RelativeSource={RelativeSource Self}}"
+                                                                                Value="True"/>
+                                                                            <Condition
+                                                                                Binding="{Binding IsFavorite}"
+                                                                                Value="True"/>
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="Background" Value="#FFF3CD"/>
+                                                                    </MultiDataTrigger>
+
+                                                                    <!-- 通常タスク：メニューを開いているとき -->
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition
+                                                                                Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}"
+                                                                                Value="True"/>
+                                                                            <Condition
+                                                                                Binding="{Binding IsFavorite}"
+                                                                                Value="False"/>
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="Background" Value="#deecfa"/>
+                                                                    </MultiDataTrigger>
+
+                                                                    <!-- お気に入りタスク：メニューを開いているとき -->
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition
+                                                                                Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}"
+                                                                                Value="True"/>
+                                                                            <Condition
+                                                                                Binding="{Binding IsFavorite}"
+                                                                                Value="True"/>
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="Background" Value="#FFF3CD"/>
+                                                                    </MultiDataTrigger>
+
+                                                                </Style.Triggers>
+                                                            </Style>
+
+                                                        </ToggleButton.Style>
 
                                                         <!-- 3つの丸 -->
                                                         <StackPanel
@@ -5882,26 +6040,6 @@
                                                                         VerticalAlignment="Center"/>
 
                                                                 </Border>
-
-                                                                <ControlTemplate.Triggers>
-
-                                                                    <!-- マウスを乗せたとき -->
-                                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter
-                                                                            TargetName="ButtonBorder"
-                                                                            Property="Background"
-                                                                            Value="#deecfa"/>
-                                                                    </Trigger>
-
-                                                                    <!-- メニューを開いているとき -->
-                                                                    <Trigger Property="IsChecked" Value="True">
-                                                                        <Setter
-                                                                            TargetName="ButtonBorder"
-                                                                            Property="Background"
-                                                                            Value="#deecfa"/>
-                                                                    </Trigger>
-
-                                                                </ControlTemplate.Triggers>
 
                                                             </ControlTemplate>
 

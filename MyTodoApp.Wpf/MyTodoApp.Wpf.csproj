@@ -10,7 +10,9 @@
 
   <ItemGroup>
     <None Remove="Assets\background.jpg" />
-    <None Remove="Assets\icon.png" />
+    <None Remove="Assets\ウナ仮1.png" />
+	<None Remove="Assets\ウナ仮2.png" />
+    <None Remove="Assets\ウナ仮3.png" />
     <None Remove="Assets\logo.png" />
   </ItemGroup>
 
@@ -26,9 +28,15 @@
     <Resource Include="Assets\background.jpg">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="Assets\icon.png">
+    <Resource Include="Assets\ウナ仮1.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
+	<Resource Include="Assets\ウナ仮2.png">
+	  <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	</Resource>
+	<Resource Include="Assets\ウナ仮3.png">
+	  <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	</Resource>
     <Resource Include="Assets\logo.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
